@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.10.0'
+$AppVersion = '3.11.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -3095,16 +3095,25 @@ function Get-DsItems {
     if ($script:PadText -or ($DS.seen -and $DS.seen.ContainsKey('n:pad'))) { $o['n:pad'] = [ordered]@{ text = [string]$script:PadText; updated = [string]$DS.padAt } }
     return $o
 }
+# 바뀜 확인용 가벼운 글 (JSON 변환 없이 이어 붙여서 빠르게)
+function Get-DsSig {
+    $o = @{}; $sep = [char]31
+    foreach ($t in $Todos) { $o['t:' + $t.id] = [string]::Join($sep, @([string]$t.title, (Iso-OrNull $t.due), [string][bool]$t.hasTime, [string][bool]$t.done, (Iso-OrNull $t.doneAt), [string][bool]$t.pri, [string]$t.rep, [string][bool]$t.remind)) }
+    foreach ($m in $Memos) { $o['m:' + $m.id] = [string]::Join($sep, @([string]$m.text, [string][bool]([string]$m.img))) }
+    foreach ($n in $Notes) { $o['n:' + $n.id] = [string]$n.text }
+    if ($script:PadText -or ($DS.seen -and $DS.seen.ContainsKey('n:pad'))) { $o['n:pad'] = [string]$script:PadText }
+    return $o
+}
 function Stamp-DS {
     if ($DS.applying) { return }
-    $cur = Get-DsItems; $t = [long]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()); $ch = $false
+    $cur = Get-DsSig; $t = [long]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()); $ch = $false
     if ($null -eq $DS.seen) { $DS.seen = @{} }
     foreach ($k in @($cur.Keys)) {
-        $h = Get-DsHash (ConvertTo-Json -InputObject $cur[$k] -Compress -Depth 3)
+        $h = Get-DsHash $cur[$k]
         if ($DS.seen[$k] -ne $h) { $DS.seen[$k] = $h; $DS.dirty[$k] = $t; $DS.dirty.Remove('-' + $k); $ch = $true }
     }
     foreach ($k in @($DS.seen.Keys)) { if (-not $cur.ContainsKey($k)) { $DS.seen.Remove($k); $DS.dirty['-' + $k] = $t; $DS.dirty.Remove($k); $ch = $true } }
-    if ($ch) { Save-DS; $soon = (Get-Date).AddSeconds(5); if ($DS.next -gt $soon) { $DS.next = $soon } }
+    if ($ch) { Save-DS; $soon = (Get-Date).AddSeconds(1.5); if ($DS.next -gt $soon) { $DS.next = $soon } }
 }
 function To-B64Url([string]$sx) { return [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($sx)).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
 $script:DsPart = 1500
@@ -3122,7 +3131,7 @@ function Sync-DS {
     }
     $json = ConvertTo-Json -InputObject ([ordered]@{ since = $DS.rev; ch = @($ch) }) -Compress -Depth 5
     $body = To-B64Url $json
-    $DS.busy = $true; $DS.sent = $sent; $DS.next = (Get-Date).AddMinutes([Math]::Max(1, [int]$Cfg.syncMin))
+    $DS.busy = $true; $DS.sent = $sent; $DS.next = (Get-Date).AddSeconds(20)
     if ($body.Length -le $script:DsPart) { [void](Send-Gas 'data' @{ d = $body } $null); return }
     $n = [int][Math]::Ceiling($body.Length / $script:DsPart)
     $DS.up = @{ k = [guid]::NewGuid().ToString('N').Substring(0, 12); n = $n; body = $body }
@@ -3191,12 +3200,13 @@ function Apply-DS($d) {
         if ($chT) { Save-Todos }; if ($chM) { Save-Memos }; if ($chN) { Save-Notes }
     } finally { $DS.applying = $false }
     # 받은 내용은 '바뀐 것'으로 다시 보내지 않게 기준을 맞춤
-    $cur = Get-DsItems; $DS.seen = @{}
-    foreach ($k in @($cur.Keys)) { $DS.seen[$k] = Get-DsHash (ConvertTo-Json -InputObject $cur[$k] -Compress -Depth 3) }
+    $cur = Get-DsSig; $DS.seen = @{}
+    foreach ($k in @($cur.Keys)) { $DS.seen[$k] = Get-DsHash $cur[$k] }
     if ($null -ne $d.rev) { $DS.rev = [long]$d.rev }
     Save-DS
     if ($got -gt 0) { Write-Log "휴대폰과 맞춤: $got 개 받음" }
-    if ($DS.dirty.Count -gt 0) { $DS.next = (Get-Date).AddSeconds(2) }
+    $DS.next = (Get-Date).AddSeconds(20)
+    if ($DS.dirty.Count -gt 0) { $DS.next = (Get-Date).AddSeconds(1.5) }
 }
 function Remove-NoteSilent([string]$id) {
     $fx = $script:NoteForms[$id]

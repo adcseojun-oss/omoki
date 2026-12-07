@@ -1,11 +1,11 @@
 {
- "version": "3.10.0",
- "notes": "메모장 창과 바탕화면 메모를 제목만 남기고 접을 수 있어요. (제목줄 두 번 클릭 또는 ▴)",
+ "version": "3.11.0",
+ "notes": "휴대폰 앱·다른 PC와 할 일·메모·메모장 실시간 동기화, 말로 시키기 110가지 (브리핑·퇴근 정리, 할 일 완료·미루기, 메모장에 적기, 말로 계산, 남은 시간 등)",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "f8160af48ee4004be933696133d41701c8bcb02f53216e3a291b5c6f7551d6d3"
+    "sha256": "90be9b61f1ec53dbe67fdcdd6bddc98542ecf146375495f7e9d86b94bd6ae099"
    },
    {
     "path": "README.txt",
@@ -13,7 +13,7 @@
    },
    {
     "path": "google/Code.gs",
-    "sha256": "2b13cb6dafb2dc80120bf6fd75911804fbbb1d0a3ff5f9dd3c19fe5ed442a5b9"
+    "sha256": "5e42861f268e7be777f21c638a1fd042f462a43b11f49c64f0873fb8282cc900"
    },
    {
     "path": "google/SETUP_GOOGLE.txt",
@@ -177,7 +177,7 @@
    },
    {
     "path": "ui/assistant.json",
-    "sha256": "b2fd2a0eaadfd60a53de244fd956eff9a6719eab8bd6b33e7f23bbcc818d4067"
+    "sha256": "0a5c162e0b556579ec45551efa9a1ba9b8b0bcfcafb0badecd2e37b08b15e300"
    },
    {
     "path": "ui/index.html",
@@ -186,12 +186,12 @@
   ]
  },
  "mac": {
-  "version": "3.10.0",
+  "version": "3.11.0",
   "shell": 9,
   "res": [
    {
     "path": "core.js",
-    "sha256": "adf2552423d38562c0afbf0032462d8a0122ebab9d63a08ace72f99ffcc58c76"
+    "sha256": "f7d7407ef8472f84f888bd7772f5fab32a477a539a7656dfb18920d790d38312"
    },
    {
     "path": "sounds/chirp_alert.wav",
@@ -331,7 +331,7 @@
    },
    {
     "path": "ui/assistant.json",
-    "sha256": "b2fd2a0eaadfd60a53de244fd956eff9a6719eab8bd6b33e7f23bbcc818d4067"
+    "sha256": "0a5c162e0b556579ec45551efa9a1ba9b8b0bcfcafb0badecd2e37b08b15e300"
    },
    {
     "path": "ui/index.html",
@@ -349,7 +349,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "ac67a8a961ce1353733aeef7762757f3f3b28d1f4ef1bf97369f3b5a329b3b4b"
+    "sha256": "d30f1520c6b70aa635e37a22df030c16723c65eb74814c5e751fe40eeed95b7a"
    },
    {
     "path": "dmg/background.png",
@@ -361,7 +361,7 @@
    },
    {
     "path": "google/Code.gs",
-    "sha256": "2b13cb6dafb2dc80120bf6fd75911804fbbb1d0a3ff5f9dd3c19fe5ed442a5b9"
+    "sha256": "5e42861f268e7be777f21c638a1fd042f462a43b11f49c64f0873fb8282cc900"
    },
    {
     "path": "install.command",
@@ -409,7 +409,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "adf2552423d38562c0afbf0032462d8a0122ebab9d63a08ace72f99ffcc58c76"
+    "sha256": "f7d7407ef8472f84f888bd7772f5fab32a477a539a7656dfb18920d790d38312"
    },
    {
     "path": "res/sounds/chirp_alert.wav",
@@ -549,7 +549,7 @@
    },
    {
     "path": "res/ui/assistant.json",
-    "sha256": "b2fd2a0eaadfd60a53de244fd956eff9a6719eab8bd6b33e7f23bbcc818d4067"
+    "sha256": "0a5c162e0b556579ec45551efa9a1ba9b8b0bcfcafb0badecd2e37b08b15e300"
    },
    {
     "path": "res/ui/index.html",

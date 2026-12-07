@@ -1390,7 +1390,7 @@ function dsStamp() {
   if (!DS.seen) DS.seen = {};
   for (k in cur) { var h = dsHash(JSON.stringify(cur[k])); if (DS.seen[k] !== h) { DS.seen[k] = h; DS.dirty[k] = t; delete DS.dirty['-' + k]; ch = true; } }
   for (k in DS.seen) if (!cur[k]) { delete DS.seen[k]; DS.dirty['-' + k] = t; delete DS.dirty[k]; ch = true; }
-  if (ch) { dsSave(); DS.next = Math.min(DS.next, Date.now() + 5000); }
+  if (ch) { dsSave(); DS.next = Math.min(DS.next, Date.now() + 1500); }
 }
 function b64url(str) {
   var bin = unescape(encodeURIComponent(str)), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', out = '', i;
@@ -1402,7 +1402,7 @@ function b64url(str) {
   }
   return out;
 }
-var DS_PART = 1500;
+var DS_PART = 1500, DS_POLL = 20000;   // 다른 기기 변경 확인 20초마다 (바뀐 게 없으면 서버가 바로 답해요)
 function dsSync() {
   if (DS.busy || !gasReady()) return;
   if (DS.seen === null) dsStamp();
@@ -1416,7 +1416,7 @@ function dsSync() {
     if (ch.length >= 120) break;
   }
   var body = b64url(JSON.stringify({ since: DS.rev, ch: ch }));
-  DS.busy = true; DS.sent = sent; DS.next = Date.now() + Math.max(1, Cfg.syncMin) * 60000;
+  DS.busy = true; DS.sent = sent; DS.next = Date.now() + DS_POLL;
   if (body.length <= DS_PART) { sendGas('data', { d: body }, null); return; }
   DS.up = { k: uid().slice(0, 12), n: Math.ceil(body.length / DS_PART), body: body };
   sendGas('up', { k: DS.up.k, i: 0, n: DS.up.n, d: body.slice(0, DS_PART) }, { i: 0 });
@@ -1478,7 +1478,8 @@ function dsApply(d) {
   if (typeof d.rev === 'number') DS.rev = d.rev;
   dsSave();
   if (got && DS.rev > 0) log('휴대폰과 맞춤: ' + got + '개 받음');
-  for (k in DS.dirty) { DS.next = Date.now() + 2000; break; }
+  DS.next = Date.now() + DS_POLL;
+  for (k in DS.dirty) { DS.next = Date.now() + 1500; break; }
 }
 function mailName(from) { var m = /^\s*"?([^"<]+?)"?\s*</.exec(from || ''); return m ? m[1].trim() : String(from || '').trim(); }
 function ymdToDate(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }

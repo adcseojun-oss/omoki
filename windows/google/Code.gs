@@ -305,6 +305,11 @@ function cleanItem_(c, v) {
 }
 function data_(body) {
   body = body || {};
+  // 빠른 길: 보낼 것도 없고 서버도 그대로면 바로 끝 (실시간 확인용, 아주 가벼움)
+  if (!(Array.isArray(body.ch) && body.ch.length)) {
+    const st = US_(), r0 = +(st.getProperty('R') || 0), p0 = +(st.getProperty('P') || 0), since0 = +body.since || 0;
+    if (since0 === r0 && since0 >= p0) return { ok: true, rev: r0, full: false, items: [], applied: 0 };
+  }
   const lock = LockService.getUserLock(); lock.waitLock(20000);
   try {
     const store = US_();

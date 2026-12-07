@@ -112,7 +112,7 @@ object Reminders {
     fun syncSoon(ctx: Context) {
         val c = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         WorkManager.getInstance(ctx).enqueueUniqueWork("omoki-sync-now", ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<SyncWorker>().setInitialDelay(3, TimeUnit.SECONDS).setConstraints(c).build())
+            OneTimeWorkRequestBuilder<SyncWorker>().setInitialDelay(1, TimeUnit.SECONDS).setConstraints(c).build())
     }
 }
 

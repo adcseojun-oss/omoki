@@ -91,5 +91,9 @@ for ($i = 0; $i -lt 40; $i++) { [void](Add-Todo ("긴 할 일 $i " + ('가나다
 $script:Sent.Clear(); $DS.busy = $false; Sync-DS
 Check '조각 보내기' ($script:Sent[0].kind -eq 'up' -and [int]$script:Sent[0].p.n -gt 1) ("$($script:Sent[0].kind) n=$($script:Sent[0].p.n)")
 
+# 속도: 할 일 300개에서 바뀜 확인
+for ($i = 0; $i -lt 260; $i++) { [void]$Todos.Add((New-Todo "속도 시험 $i" (Get-Date) $false)) }
+$ms = (Measure-Command { Stamp-DS }).TotalMilliseconds; $ms2 = (Measure-Command { Stamp-DS }).TotalMilliseconds
+Check "바뀜 확인 속도 (처음 $([int]$ms)ms, 다음 $([int]$ms2)ms)" ($ms2 -lt 400)
 Remove-Item $tmp -Recurse -Force
 if ($fail) { "실패 $fail 개"; exit 1 } else { "모두 통과" }

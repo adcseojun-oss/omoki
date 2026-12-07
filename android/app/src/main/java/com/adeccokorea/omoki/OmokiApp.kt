@@ -30,7 +30,7 @@ class OmokiApp : Application() {
                 Widgets.updateAll(this@OmokiApp)
                 Reminders.schedule(this@OmokiApp)
                 val d = Store.s.dirty
-                if (d.isNotEmpty() && d != lastDirty && Store.s.account.signedIn) { lastDirty = d; delay(1200); Reminders.syncSoon(this@OmokiApp) }
+                if (d.isNotEmpty() && d != lastDirty && Store.s.account.signedIn) { lastDirty = d; delay(600); Reminders.syncSoon(this@OmokiApp) }
                 if (d.isEmpty()) lastDirty = d
             }
         }

@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.adeccokorea.omoki.data.Sync
 import com.adeccokorea.omoki.data.Store
 import com.adeccokorea.omoki.ui.AppVm
 import com.adeccokorea.omoki.ui.C
@@ -94,6 +97,18 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
         }
         setContent { OmokiTheme { Root(vm) } }
+        // 앱을 보고 있는 동안: 다른 기기(PC) 변경을 20초마다 확인 (바뀐 게 없으면 서버가 바로 답해요)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    delay(20_000)
+                    if (Store.s.account.signedIn && !Store.s.syncing) {
+                        Sync.run(withCal = System.currentTimeMillis() - Store.s.lastCal > 3 * 60_000)
+                        Widgets.updateAll(this@MainActivity)
+                    }
+                }
+            }
+        }
         lifecycleScope.launch {
             val last = Store.prefs.optLong("updAt")
             if (System.currentTimeMillis() - last > 6 * 3600_000L) { Store.setPref("updAt", System.currentTimeMillis()); val m = Updater.check(this@MainActivity); if (m.isNotEmpty()) vm.toast = m }
