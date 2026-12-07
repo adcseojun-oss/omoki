@@ -53,6 +53,16 @@ function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// 휴대폰 앱: POST 로 JSON 보내기 { token, action, ... }
+function doPost(e) {
+  let out;
+  try {
+    const p = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    out = handle_(p);
+  } catch (err) { out = { ok: false, code: 'error', error: String((err && err.message) || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
 // 오목이 요청: 기기 토큰 → 아이디 → 상태 확인
 function handle_(p) {
   const token = String(p.token || '');
@@ -70,6 +80,8 @@ function handle_(p) {
   }
   if (p.action === 'add') return addEvent_(p);
   if (p.action === 'ping') return { ok: true, user: me_(), id: id, name: u.name || '' };
+  if (p.action === 'data') return data_(typeof p.body === 'object' && p.body ? p.body : decodeBody_(p.d));
+  if (p.action === 'up') return upload_(p);
   const r = sync_(); r.user = me_(); r.id = id; r.name = u.name || ''; return r;
 }
 
@@ -240,6 +252,108 @@ function sync_() {
     return { id: t.getId(), subject: t.getFirstMessageSubject() || '(제목 없음)', from: last.getFrom(), date: t.getLastMessageDate().toISOString() };
   });
   return { ok: true, now: now.toISOString(), events: events, mail: { unread: GmailApp.getInboxUnreadCount(), items: items } };
+}
+
+// ---------------- 할 일 · 메모 · 메모장 동기화 (PC ↔ 휴대폰) ----------------
+// 사람마다 따로 저장 (웹 앱을 쓰는 사람의 사용자 속성). 항목마다 바뀐 시각(u)이 늦은 쪽이 이겨요.
+// 저장 형식: 'R' = 마지막 번호, 'P' = 지운 흔적을 정리한 번호, '<c>:<id>' = {u, r, d?, v?}
+//   c: t 할 일, m 메모, n 메모장 (n:pad = 바탕화면 메모장)
+const DATA_PART = 2500;              // 속성 하나에 넣는 글자 수 (한글 3바이트 × 2500 < 9KB)
+const DATA_TOMB_DAYS = 30;           // 지운 항목 흔적 보관 기간
+function US_() { return PropertiesService.getUserProperties(); }
+function decodeBody_(d) {
+  if (!d) return {};
+  const s = Utilities.newBlob(Utilities.base64DecodeWebSafe(String(d))).getDataAsString('UTF-8');
+  return JSON.parse(s);
+}
+// PC 오목이(GET 주소 길이 제한): 긴 내용을 여러 조각으로 나눠 보냄
+function upload_(p) {
+  const k = String(p.k || ''), i = +p.i, n = +p.n;
+  if (!/^[A-Za-z0-9]{4,40}$/.test(k) || !(n >= 1 && n <= 200) || !(i >= 0 && i < n)) return { ok: false, error: '잘못된 조각이에요.' };
+  const cache = CacheService.getUserCache();
+  cache.put('up:' + k + ':' + i, String(p.d || ''), 900);
+  if (i < n - 1) return { ok: true, part: i };
+  const keys = []; for (let j = 0; j < n; j++) keys.push('up:' + k + ':' + j);
+  const got = cache.getAll(keys);
+  let s = ''; for (let j = 0; j < n; j++) { const x = got[keys[j]]; if (x == null) return { ok: false, code: 'retry', error: '조각이 빠졌어요. 다시 보낼게요.' }; s += x; }
+  cache.removeAll(keys);
+  return data_(decodeBody_(s));
+}
+function dRead_(all, key) {
+  const s = all[key]; if (s == null) return null;
+  let j = s;
+  if (s.charAt(0) === '~') { const n = +s.slice(1); j = ''; for (let i = 0; i < n; i++) j += (all[key + '#' + i] || ''); }
+  try { return JSON.parse(j); } catch (e) { return null; }
+}
+function dWrite_(all, set, del, key, rec) {
+  const old = all[key];
+  const oldN = old && old.charAt(0) === '~' ? +old.slice(1) : 0;
+  const s = JSON.stringify(rec);
+  let n = 0;
+  if (s.length <= DATA_PART) set[key] = s;
+  else { n = Math.ceil(s.length / DATA_PART); set[key] = '~' + n; for (let i = 0; i < n; i++) set[key + '#' + i] = s.slice(i * DATA_PART, (i + 1) * DATA_PART); }
+  for (let i = n; i < oldN; i++) del.push(key + '#' + i);
+}
+function clip_(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; }
+function iso_(s) { if (!s) return null; const d = new Date(s); return isNaN(d.getTime()) ? null : d.toISOString(); }
+function cleanItem_(c, v) {
+  v = v || {};
+  if (c === 't') return { title: clip_(v.title, 300), due: iso_(v.due), hasTime: !!v.hasTime, done: !!v.done, doneAt: iso_(v.doneAt), pri: !!v.pri,
+    rep: clip_(v.rep, 40), remind: !!v.remind, created: iso_(v.created) || new Date().toISOString() };
+  if (c === 'm') return { text: clip_(v.text, 5000), created: iso_(v.created) || new Date().toISOString(), img: !!v.img };
+  return { text: clip_(v.text, 20000), updated: iso_(v.updated) || new Date().toISOString() };
+}
+function data_(body) {
+  body = body || {};
+  const lock = LockService.getUserLock(); lock.waitLock(20000);
+  try {
+    const store = US_();
+    const all = store.getProperties();
+    let rev = +all.R || 0; const purged = +all.P || 0;
+    const set = {}, del = [];
+    const ch = Array.isArray(body.ch) ? body.ch.slice(0, 500) : [];
+    const applied = [];
+    ch.forEach(function (x) {
+      if (!x || !/^[tmn]$/.test(x.c) || !/^[A-Za-z0-9_.-]{1,64}$/.test(String(x.id || ''))) return;
+      const key = x.c + ':' + x.id, cur = dRead_(all, key);
+      const u = +x.u || Date.now();
+      if (cur && cur.u > u) return;                       // 서버 쪽이 더 최근
+      rev++;
+      const rec = { u: u, r: rev };
+      if (x.del) rec.d = 1; else rec.v = cleanItem_(x.c, x.v);
+      dWrite_(all, set, del, key, rec);
+      applied.push(x.c + ':' + x.id);
+    });
+    // 오래된 지운 흔적 정리
+    let newPurge = purged;
+    const lim = Date.now() - DATA_TOMB_DAYS * 86400000;
+    Object.keys(all).forEach(function (k) {
+      if (!/^[tmn]:[^#]+$/.test(k) || set[k]) return;
+      const r = dRead_(all, k);
+      if (r && r.d && r.u < lim) { del.push(k); if (all[k].charAt(0) === '~') for (let i = 0; i < +all[k].slice(1); i++) del.push(k + '#' + i); newPurge = Math.max(newPurge, r.r); }
+    });
+    if (applied.length || newPurge !== purged) {
+      set.R = String(rev); if (newPurge !== purged) set.P = String(newPurge);
+      try { store.setProperties(set); } catch (e) { return { ok: false, code: 'full', error: '저장 공간이 가득 찼어요. 오래된 메모장을 정리해 주세요.' }; }
+      del.forEach(function (k) { if (!set[k]) store.deleteProperty(k); });
+    }
+    // 바뀐 것 돌려주기 (since 가 정리 번호보다 오래됐으면 전체)
+    const since = +body.since || 0, full = since < newPurge || since > rev;
+    const merged = {}; Object.keys(all).forEach(function (k) { merged[k] = all[k]; }); Object.keys(set).forEach(function (k) { merged[k] = set[k]; });
+    del.forEach(function (k) { if (!set[k]) delete merged[k]; });
+    const items = [];
+    Object.keys(merged).forEach(function (k) {
+      if (!/^[tmn]:[^#]+$/.test(k)) return;
+      const r = dRead_(merged, k); if (!r) return;
+      if (!full && r.r <= since) return;
+      if (full && r.d) return;
+      const i = k.indexOf(':');
+      const o = { c: k.slice(0, i), id: k.slice(i + 1), u: r.u, r: r.r }; if (r.d) o.del = 1; else o.v = r.v;
+      items.push(o);
+    });
+    items.sort(function (a, b) { return a.r - b.r; });
+    return { ok: true, rev: rev, full: full, items: items, applied: applied.length };
+  } finally { lock.releaseLock(); }
 }
 
 function addEvent_(p) {
