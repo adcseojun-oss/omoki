@@ -1,11 +1,11 @@
 {
- "version": "3.13.0",
- "notes": "/ 를 치면 명령 목록, 존댓말·요청형도 알아듣기, '그거'로 앞 할 일 이어받기, 한 문장에 여러 요청, 방금 거 되돌리기, 한 번 더, 모르는 질문엔 '혹시 이거요?'",
+ "version": "3.13.1",
+ "notes": "설치 직후 '지정된 파일을 찾을 수 없습니다' 오류로 오목이가 안 켜지던 문제 고침",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "bbfde9f08cc89a11cc507eef2df2d5ca1a1289b1a106a07b769e77330330446b"
+    "sha256": "b1f5b558faf49a5ad5256142ab7219820eb572348667fa6759c187d39b597d36"
    },
    {
     "path": "README.txt",
@@ -169,7 +169,7 @@
    },
    {
     "path": "start.vbs",
-    "sha256": "a587f11dbe6d98157f58dd48a1ebda6fd80024d8160943a4b6e19580c287e44c"
+    "sha256": "7bfcad3e036dff261f15f7b54e36873b3fdd6c0a72efd0f243413ae97659cde3"
    },
    {
     "path": "start_debug.bat",
@@ -186,7 +186,7 @@
   ]
  },
  "mac": {
-  "version": "3.13.0",
+  "version": "3.13.1",
   "shell": 11,
   "res": [
    {
@@ -349,7 +349,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "3713acffd953d571bccbe163951aeef988a75f945c049b7fba53f080311267fa"
+    "sha256": "775b7eb1f0c63876a8e68d85bf955a2738b0ef9e1b1d5c46278f506bd1fc04ca"
    },
    {
     "path": "dmg/background.png",
