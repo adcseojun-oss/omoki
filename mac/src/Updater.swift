@@ -6,7 +6,7 @@ import CryptoKit
 //  2) 앱 뼈대(Swift)가 바뀌면: GitHub 이 미리 만들어 둔 완성 앱(zip)을 받아서 교체
 final class Updater {
     static let shared = Updater()
-    static let shellVersion = 7          // Swift 코드가 바뀌면 이 숫자를 올려요
+    static let shellVersion = 8          // Swift 코드가 바뀌면 이 숫자를 올려요
     let base = "https://raw.githubusercontent.com/adcseojun-oss/omoki/main/"
     var status = ""
     var latest = ""

@@ -82,6 +82,12 @@ final class Core {
         let widgetShow: @convention(block) (String) -> Void = { md in DispatchQueue.main.async { Widget.shared.show(mode: md) } }
         let widgetHide: @convention(block) () -> Void = { DispatchQueue.main.async { Widget.shared.hide() } }
         let widgetMode: @convention(block) (String) -> Void = { md in DispatchQueue.main.async { Widget.shared.setMode(md) } }
+        let noteShow: @convention(block) (String, String, String) -> Void = { i, t, m in DispatchQueue.main.async { Widget.shared.noteShow(i, t, m) } }
+        let noteHide: @convention(block) (String) -> Void = { i in DispatchQueue.main.async { Widget.shared.noteHide(i) } }
+        let noteDrop: @convention(block) (String) -> Void = { i in DispatchQueue.main.async { Widget.shared.noteDrop(i) } }
+        let noteMode: @convention(block) (String, String) -> Void = { i, m in DispatchQueue.main.async { Widget.shared.noteMode(i, m) } }
+        let noteTitle: @convention(block) (String, String) -> Void = { i, t in DispatchQueue.main.async { Widget.shared.noteTitle(i, t) } }
+        let noteVisible: @convention(block) (String) -> Bool = { i in Widget.shared.noteVisible(i) }
         let appVersion: @convention(block) () -> String = { Updater.shared.currentVersion }
         let updateState: @convention(block) () -> String = { Updater.shared.stateJSON() }
         let updateCheck: @convention(block) (Bool) -> Void = { m in Updater.shared.check(manual: m) }
@@ -96,7 +102,7 @@ final class Core {
         put("makeZip", makeZip); put("pill", pill); put("hearts", hearts); put("seasonCheck", seasonCheck); put("configChanged", configChanged)
         put("setHotkey", setHotkey); put("setStartup", setStartup); put("isStartup", isStartup); put("appList", appList)
         put("secretGet", secretGet); put("secretSet", secretSet); put("port", port); put("key", key); put("ensureBridge", ensureBridge); put("linkRun", linkRun); put("openLogin", openLogin); put("closeLogin", closeLogin)
-        put("uiVer", uiVer); put("dictate", dictate); put("axTrusted", axTrusted); put("askAx", askAx); put("screenTrusted", screenTrusted); put("askScreen", askScreen); put("askAll", askAll); put("relaunch", relaunch); put("widgetShow", widgetShow); put("widgetHide", widgetHide); put("widgetMode", widgetMode); put("resText", resText); put("appVersion", appVersion); put("updateState", updateState); put("updateCheck", updateCheck)
+        put("uiVer", uiVer); put("dictate", dictate); put("axTrusted", axTrusted); put("askAx", askAx); put("screenTrusted", screenTrusted); put("askScreen", askScreen); put("askAll", askAll); put("relaunch", relaunch); put("widgetShow", widgetShow); put("widgetHide", widgetHide); put("widgetMode", widgetMode); put("noteShow", noteShow); put("noteHide", noteHide); put("noteDrop", noteDrop); put("noteMode", noteMode); put("noteTitle", noteTitle); put("noteVisible", noteVisible); put("resText", resText); put("appVersion", appVersion); put("updateState", updateState); put("updateCheck", updateCheck)
         ctx.setObject(native, forKeyedSubscript: "native" as NSString)
 
         guard let src = try? String(contentsOf: Paths.res.appendingPathComponent("core.js"), encoding: .utf8) else {

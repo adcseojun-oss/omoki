@@ -42,6 +42,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if self.notebook.win == nil { self.notebook.prepare(port: self.server.port, key: self.server.key) }
             let c = Core.shared.config()
             if (c["widgetOn"] as? Bool) == true { Widget.shared.show(mode: (c["widgetMode"] as? String) ?? "desk") }   // 지난번에 띄워 둔 메모 위젯
+            Core.shared.call("reopenNotes")
         }
         server.start()
         Updater.shared.start()

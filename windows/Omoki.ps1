@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.8.0'
+$AppVersion = '3.9.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -2015,6 +2015,7 @@ function Get-UiState([string]$mode) {
         return $qx
     }
     if ($mode -eq 'widget') { return Get-WidgetState }
+    if ($mode -eq 'note') { return Get-NoteState ([string]$j.id) }
     $UI.lastPing = $now
     $evs = @($S.events | Where-Object { $_.end -gt $today } | ForEach-Object {
         $day = if ($_.allDay) { $_.start.Date } else { $_.start.Date }
@@ -2360,6 +2361,19 @@ function Invoke-Api([string]$path, $j) {
         '/api/update' { Start-UpdateCheck $true; return @{ ok = $true; message = '새 버전이 있는지 확인할게요' } }
         '/api/weather' { $Wx.nextTry = Get-Date; $Wx.err = $null; return @{ ok = $true; message = '날씨를 새로 받아올게요' } }
         '/api/pad' { Save-Pad ([string]$j.text); return @{ ok = $true } }
+        '/api/note' {
+            $nid = [string]$j.id
+            switch ([string]$j.op) {
+                'new' { return @{ ok = $true; id = (New-Note) } }
+                'open' { [void](Show-Note $nid) }
+                'close' { Close-Note $nid }
+                'toggle' { $nf = $script:NoteForms[$nid]; if ($nf -and $nf.Visible) { Close-Note $nid } else { [void](Show-Note $nid) } }
+                'delete' { Remove-Note $nid }
+                'save' { Save-NoteText $nid ([string]$j.text) }
+                'mode' { Set-NoteMode $nid ([string]$j.mode); $nn = Find-Note $nid; return @{ ok = $true; mode = $(if ($nn) { [string]$nn.mode } else { 'desk' }) } }
+            }
+            return @{ ok = $true }
+        }
         '/api/widget' {
             switch ([string]$j.op) {
                 'show' { Show-Widget } 'hide' { Hide-Widget } 'toggle' { Toggle-Widget }
@@ -2552,6 +2566,7 @@ function Toggle-Notebook {
 }
 function Check-Notebook {
     if ($UI.widgetAt -and (Get-Date) -ge $UI.widgetAt) { $UI.widgetAt = $null; try { Show-Widget } catch { Write-Log "메모 위젯 오류: $_" } }
+    if ($UI.notesAt -and (Get-Date) -ge $UI.notesAt) { $UI.notesAt = $null; foreach ($n in @($Notes | Where-Object { $_.open })) { try { [void](Show-Note $n.id) } catch { Write-Log "메모장 창 오류: $_" } } }
     if ($UI.firstOpenAt -and (Get-Date) -ge $UI.firstOpenAt) { $UI.firstOpenAt = $null; try { Open-Notebook '' } catch { } }
     if (-not $script:UseWv) { Check-NotebookChrome; return }
     if ($UI.vtAt -ne [datetime]::MinValue -and (Get-Date) -ge $UI.vtAt) {
@@ -2631,31 +2646,30 @@ function Save-WidgetBounds {
     try { $Cfg.widgetX = $fx.Left; $Cfg.widgetY = $fx.Top; $Cfg.widgetW = $fx.Width; $Cfg.widgetH = $fx.Height } finally { [OmokiWin]::LeaveDpi($old) }
     Save-Settings
 }
-function Init-Widget {
-    if ($script:WgForm) { return $true }
-    if (-not (Load-WebView2)) { return $false }
+# 위젯·메모장 창 공통: 제목줄(끌기)·닫기·가장자리 크기 조절이 있는 WebView2 창. Tag 가 비면 위젯, 있으면 메모장 id
+function New-PanelForm([string]$tag, [string]$title, [string]$query, $bx, $by, [int]$bw, [int]$bh, [int]$cascade = 0) {
     $old = [OmokiWin]::EnterPerMonitor()
     try {
         $fx = New-Object OmokiWidgetForm
         $fx.FormBorderStyle = 'None'; $fx.ShowInTaskbar = $false; $fx.StartPosition = 'Manual'; $fx.AutoScaleMode = 'None'
-        $fx.Text = '오목이 메모'; $fx.Font = New-Object System.Drawing.Font('Malgun Gothic', 9)
+        $fx.Text = $title; $fx.Tag = $tag; $fx.Font = New-Object System.Drawing.Font('Malgun Gothic', 9)
         $fx.BackColor = [System.Drawing.Color]::FromArgb(24, 26, 32)
         $wk = [OmokiWidgetForm]::Work($form.Handle)
         $sc = $wk[4] / 96.0
-        $fx.MinimumSize = New-Object System.Drawing.Size([int](260 * $sc), [int](300 * $sc))
-        $w = [int]$(if ($Cfg.widgetW -ge 200) { $Cfg.widgetW } else { 340 * $sc }); $h = [int]$(if ($Cfg.widgetH -ge 200) { $Cfg.widgetH } else { 520 * $sc })
-        $x = [int]$(if ($null -ne $Cfg.widgetX -and [string]$Cfg.widgetX -ne '') { $Cfg.widgetX } else { $wk[2] - $w - 24 * $sc })
-        $y = [int]$(if ($null -ne $Cfg.widgetY -and [string]$Cfg.widgetY -ne '') { $Cfg.widgetY } else { $wk[1] + 24 * $sc })
-        if (-not [OmokiWidgetForm]::OnAnyScreen($x + 40, $y + 10)) { $x = [int]($wk[2] - $w - 24 * $sc); $y = [int]($wk[1] + 24 * $sc) }
+        $fx.MinimumSize = New-Object System.Drawing.Size([int](220 * $sc), [int](200 * $sc))
+        $w = [int]$(if ($bw -ge 200) { $bw } else { $(if ($tag) { 300 } else { 340 }) * $sc }); $h = [int]$(if ($bh -ge 200) { $bh } else { $(if ($tag) { 320 } else { 520 }) * $sc })
+        $off = $cascade * 28 * $sc
+        $x = [int]$(if ($null -ne $bx -and [string]$bx -ne '') { $bx } else { $wk[2] - $w - (24 + $(if ($tag) { 360 } else { 0 })) * $sc - $off })
+        $y = [int]$(if ($null -ne $by -and [string]$by -ne '') { $by } else { $wk[1] + 24 * $sc + $off })
+        if (-not [OmokiWidgetForm]::OnAnyScreen($x + 40, $y + 10)) { $x = [int]($wk[2] - $w - 24 * $sc - $off); $y = [int]($wk[1] + 24 * $sc + $off) }
         $fx.Bounds = New-Object System.Drawing.Rectangle($x, $y, $w, $h)
-        $fx.TopMost = ($Cfg.widgetMode -eq 'top')
         try { $fx.Icon = $TrayIcon } catch { }
         $cl = New-Object System.Windows.Forms.Label
         $fx.Cap = [int](30 * $sc); $fx.Edge = [int](7 * $sc)
         $cl.Text = '✕'; $cl.AutoSize = $false; $cl.Size = New-Object System.Drawing.Size([int](30 * $sc), [int](28 * $sc)); $cl.TextAlign = 'MiddleCenter'
         $cl.ForeColor = [System.Drawing.Color]::FromArgb(163, 169, 182); $cl.Cursor = [System.Windows.Forms.Cursors]::Hand
         $cl.Location = New-Object System.Drawing.Point([int]($w - 34 * $sc), 1); $cl.Anchor = 'Top, Right'
-        $cl.add_Click({ Hide-Widget })
+        $cl.add_Click({ param($sx, $e) $pf = $sx.FindForm(); if ($pf.Tag) { Close-Note ([string]$pf.Tag) } else { Hide-Widget } })
         $cl.add_MouseEnter({ param($sx, $e) $sx.ForeColor = [System.Drawing.Color]::FromArgb(255, 107, 110) })
         $cl.add_MouseLeave({ param($sx, $e) $sx.ForeColor = [System.Drawing.Color]::FromArgb(163, 169, 182) })
         $fx.Controls.Add($cl)
@@ -2665,15 +2679,28 @@ function Init-Widget {
         $pd = [int](5 * $sc); $tp = [int](30 * $sc)
         $wv.Location = New-Object System.Drawing.Point($pd, $tp); $wv.Size = New-Object System.Drawing.Size(($w - $pd * 2), ($h - $tp - $pd)); $wv.Anchor = 'Top, Bottom, Left, Right'
         $fx.Controls.Add($wv)
-        $fx.add_ResizeEnd({ Save-WidgetBounds })
-        $fx.add_FormClosing({ param($sx, $e) if ($e.CloseReason -eq 'UserClosing') { $e.Cancel = $true; Hide-Widget } })
+        $fx.add_ResizeEnd({ param($sx, $e) if ($sx.Tag) { Save-NoteBounds $sx } else { Save-WidgetBounds } })
+        $fx.add_FormClosing({ param($sx, $e) if ($e.CloseReason -eq 'UserClosing') { $e.Cancel = $true; if ($sx.Tag) { Close-Note ([string]$sx.Tag) } else { Hide-Widget } } })
         [void]$fx.Handle
         $wv.CreateControl()
-        $wv.Source = New-Object System.Uri("http://127.0.0.1:$($Srv.port)/?k=$($Srv.key)&mode=widget&host=wv")
-        $script:WgForm = $fx; $script:WgWv = $wv
-    } catch { Write-Log "메모 위젯 만들기 실패: $_"; return $false }
+        $wv.Source = New-Object System.Uri("http://127.0.0.1:$($Srv.port)/?k=$($Srv.key)&host=wv&" + $query)
+    } catch { Write-Log "창 만들기 실패($title): $_"; return $null }
     finally { [OmokiWin]::LeaveDpi($old) }
-    try { [OmokiWin]::RoundCorners($script:WgForm.Handle) } catch { }
+    try { [OmokiWin]::RoundCorners($fx.Handle) } catch { }
+    return $fx
+}
+function Apply-PanelMode($fx, [string]$md) {
+    if (-not $fx) { return }
+    $fx.TopMost = ($md -eq 'top')
+    $fx.DeskMode = ($md -eq 'desk')
+    if ($md -eq 'desk') { try { $fx.SendBack() } catch { } }
+}
+function Init-Widget {
+    if ($script:WgForm) { return $true }
+    if (-not (Load-WebView2)) { return $false }
+    $fx = New-PanelForm '' '오목이 메모' 'mode=widget' $Cfg.widgetX $Cfg.widgetY ([int]$Cfg.widgetW) ([int]$Cfg.widgetH)
+    if (-not $fx) { return $false }
+    $script:WgForm = $fx
     return $true
 }
 function Show-Widget {
@@ -2688,17 +2715,86 @@ function Hide-Widget {
     if ($Cfg.widgetOn) { $Cfg.widgetOn = $false; Save-Settings }
 }
 function Toggle-Widget { if ($script:WgForm -and $script:WgForm.Visible) { Hide-Widget } else { Show-Widget } }
-function Apply-WidgetMode {
-    $fx = $script:WgForm; if (-not $fx) { return }
-    $md = [string]$Cfg.widgetMode
-    $fx.TopMost = ($md -eq 'top')
-    $fx.DeskMode = ($md -eq 'desk')
-    if ($md -eq 'desk') { try { $fx.SendBack() } catch { } }
-}
+function Apply-WidgetMode { Apply-PanelMode $script:WgForm ([string]$Cfg.widgetMode) }
 function Set-WidgetMode([string]$md) {
     if ($md -notin @('desk', 'normal', 'top')) { $md = 'desk' }
     $Cfg.widgetMode = $md; $Cfg.widgetPin = ($md -eq 'top'); Save-Settings
     Apply-WidgetMode
+}
+
+# --- 메모장 창 여러 개 (포스트잇) ---
+$NoteFile = Join-Path $DataDir 'notes.json'
+$Notes = New-Object System.Collections.ArrayList
+try {
+    if (Test-Path $NoteFile) {
+        foreach ($n in @([System.IO.File]::ReadAllText($NoteFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json)) {
+            if ($n -and $n.id) { [void]$Notes.Add([pscustomobject]@{ id = [string]$n.id; text = [string]$n.text; open = [bool]$n.open; mode = $(if ($n.mode) { [string]$n.mode } else { 'desk' }); x = $n.x; y = $n.y; w = [int]$n.w; h = [int]$n.h; updated = [string]$n.updated }) }
+        }
+    }
+} catch { Write-Log "메모장 목록 읽기 실패: $_" }
+$script:NoteForms = @{}
+function Save-Notes {
+    try { [System.IO.File]::WriteAllText($NoteFile, (ConvertTo-Json -InputObject @($Notes) -Depth 3), (New-Object System.Text.UTF8Encoding($false))) } catch { Write-Log "메모장 목록 저장 실패: $_" }
+}
+function Find-Note([string]$id) { foreach ($n in $Notes) { if ($n.id -eq $id) { return $n } }; return $null }
+function Get-NoteTitle($n) {
+    foreach ($ln in ([string]$n.text -split "`n")) { $t = $ln.Trim(); if ($t) { if ($t.Length -gt 18) { return $t.Substring(0, 17) + '…' }; return $t } }
+    return '새 메모장'
+}
+function Save-NoteBounds($fx) {
+    $n = Find-Note ([string]$fx.Tag); if (-not $n -or $fx.WindowState -ne 'Normal') { return }
+    $old = [OmokiWin]::EnterPerMonitor()
+    try { $n.x = $fx.Left; $n.y = $fx.Top; $n.w = $fx.Width; $n.h = $fx.Height } finally { [OmokiWin]::LeaveDpi($old) }
+    Save-Notes
+}
+function Show-Note([string]$id) {
+    $n = Find-Note $id; if (-not $n) { return $false }
+    if (-not (Load-WebView2)) { Show-Bubble '메모장 창을 띄우지 못했어요. (WebView2 필요)' 5; return $false }
+    $fx = $script:NoteForms[$id]
+    if (-not $fx) {
+        $fx = New-PanelForm $id ('메모장 · ' + (Get-NoteTitle $n)) ('mode=note&id=' + $id) $n.x $n.y ([int]$n.w) ([int]$n.h) ($script:NoteForms.Count + 1)
+        if (-not $fx) { return $false }
+        $script:NoteForms[$id] = $fx
+    }
+    if (-not $fx.Visible) { $fx.Show() }
+    Apply-PanelMode $fx ([string]$n.mode)
+    if ($n.mode -ne 'desk') { $fx.Activate() }
+    if (-not $n.open) { $n.open = $true; Save-Notes }
+    return $true
+}
+function Close-Note([string]$id) {
+    $fx = $script:NoteForms[$id]
+    if ($fx) { Save-NoteBounds $fx; $fx.Hide() }
+    $n = Find-Note $id; if ($n -and $n.open) { $n.open = $false; Save-Notes }
+}
+function New-Note {
+    $n = [pscustomobject]@{ id = [guid]::NewGuid().ToString('N').Substring(0, 12); text = ''; open = $true; mode = 'desk'; x = $null; y = $null; w = 0; h = 0; updated = (Get-Date).ToString('o') }
+    [void]$Notes.Add($n); Save-Notes
+    [void](Show-Note $n.id)
+    return $n.id
+}
+function Remove-Note([string]$id) {
+    $fx = $script:NoteForms[$id]
+    if ($fx) { try { $fx.Hide(); $fx.Dispose() } catch { }; $script:NoteForms.Remove($id) }
+    $n = Find-Note $id; if ($n) { [void]$Notes.Remove($n); Save-Notes }
+}
+function Save-NoteText([string]$id, [string]$tx) {
+    $n = Find-Note $id; if (-not $n) { return }
+    if ($tx.Length -gt 50000) { $tx = $tx.Substring(0, 50000) }
+    $n.text = $tx; $n.updated = (Get-Date).ToString('o'); Save-Notes
+    $fx = $script:NoteForms[$id]; if ($fx) { $fx.Text = '메모장 · ' + (Get-NoteTitle $n); $fx.Invalidate() }
+}
+function Set-NoteMode([string]$id, [string]$md) {
+    if ($md -notin @('desk', 'normal', 'top')) { $md = 'desk' }
+    $n = Find-Note $id; if (-not $n) { return }
+    $n.mode = $md; Save-Notes
+    Apply-PanelMode $script:NoteForms[$id] $md
+}
+function Get-NoteState([string]$id) {
+    $n = Find-Note $id
+    if (-not $n) { return @{ ok = $false; gone = $true } }
+    return @{ ok = $true; platform = 'win'; note = @{ id = $n.id; text = $n.text; mode = [string]$n.mode; title = (Get-NoteTitle $n) }
+              uiVer = [string](Get-Item (Join-Path $UiDir 'index.html')).LastWriteTimeUtc.Ticks }
 }
 function Get-WidgetState {
     $now = Get-Date; $today = $now.Date
@@ -2711,6 +2807,7 @@ function Get-WidgetState {
     return @{ ok = $true; widget = $true; platform = 'win'
               dateLabel = ('{0}월 {1}일 {2}요일' -f $now.Month, $now.Day, $WeekKo[[int]$now.DayOfWeek])
               todos = $tdw; memos = $mmw; pad = $script:PadText; mode = [string]$Cfg.widgetMode; key = $Srv.key
+              notes = @($Notes | ForEach-Object { @{ id = $_.id; title = (Get-NoteTitle $_); open = [bool]($script:NoteForms[$_.id] -and $script:NoteForms[$_.id].Visible) } })
               uiVer = [string](Get-Item (Join-Path $UiDir 'index.html')).LastWriteTimeUtc.Ticks }
 }
 
@@ -4538,7 +4635,8 @@ $form.add_Shown({
     Start-Alert 40
     try { Play-Chirp 'hello' } catch { }
     if (-not $Cfg.onboarded) { $UI.firstOpenAt = (Get-Date).AddSeconds(4) }
-    if ($Cfg.widgetOn) { $UI.widgetAt = (Get-Date).AddSeconds(3) }   # 지난번에 띄워 둔 메모 위젯 다시 띄우기   # 처음이면 수첩을 열어 사용 방법 안내
+    if ($Cfg.widgetOn) { $UI.widgetAt = (Get-Date).AddSeconds(3) }
+    if (@($Notes | Where-Object { $_.open }).Count -gt 0) { $UI.notesAt = (Get-Date).AddSeconds(4) }   # 지난번에 띄워 둔 메모 위젯 다시 띄우기   # 처음이면 수첩을 열어 사용 방법 안내
     try { Show-UpdatedNote } catch { }
 })
 

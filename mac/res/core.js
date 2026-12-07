@@ -1337,6 +1337,27 @@ function wxState() {
 // ---------------- 바탕화면 메모 위젯 ----------------
 var PadText = ''; try { PadText = N.readFile('pad.txt') || ''; } catch (e) { }
 function savePad(t) { t = String(t || ''); if (t.length > 50000) t = t.slice(0, 50000); PadText = t; N.writeFile('pad.txt', t); }
+// 메모장 창 여러 개
+var Notes = loadJson('notes.json', []).filter(function (n) { return n && n.id; });
+function saveNotes() { saveJson('notes.json', Notes); }
+function findNote(id) { for (var i = 0; i < Notes.length; i++) if (Notes[i].id === id) return Notes[i]; return null; }
+function noteTitle(n) { var ls = String(n.text || '').split('\n'); for (var i = 0; i < ls.length; i++) { var t = ls[i].trim(); if (t) return t.length > 18 ? t.slice(0, 17) + '…' : t; } return '새 메모장'; }
+function hasNoteWin() { return typeof N.noteShow === 'function'; }
+function noteCmd(op, id, arg) {
+  var n = findNote(id);
+  if (op === 'new') { n = { id: uid().slice(0, 12), text: '', open: true, mode: 'desk', updated: now().toISOString() }; Notes.push(n); saveNotes(); if (hasNoteWin()) N.noteShow(n.id, noteTitle(n), n.mode); return { ok: true, id: n.id }; }
+  if (!n) return { ok: false };
+  if (op === 'open' || (op === 'toggle' && !(hasNoteWin() && N.noteVisible(id)))) { n.open = true; saveNotes(); if (hasNoteWin()) N.noteShow(id, noteTitle(n), n.mode || 'desk'); }
+  else if (op === 'close' || op === 'toggle') { n.open = false; saveNotes(); if (hasNoteWin()) N.noteHide(id); }
+  else if (op === 'delete') { Notes = Notes.filter(function (x) { return x.id !== id; }); saveNotes(); if (hasNoteWin()) N.noteDrop(id); }
+  else if (op === 'save') { var t = String(arg || ''); if (t.length > 50000) t = t.slice(0, 50000); n.text = t; n.updated = now().toISOString(); saveNotes(); if (hasNoteWin()) N.noteTitle(id, noteTitle(n)); }
+  else if (op === 'mode') { n.mode = ['desk', 'normal', 'top'].indexOf(arg) >= 0 ? arg : 'desk'; saveNotes(); if (hasNoteWin()) N.noteMode(id, n.mode); return { ok: true, mode: n.mode }; }
+  return { ok: true };
+}
+function noteState(id) {
+  var n = findNote(id); if (!n) return { ok: false, gone: true };
+  return { ok: true, platform: 'mac', note: { id: n.id, text: n.text || '', mode: n.mode || 'desk', title: noteTitle(n) }, uiVer: N.uiVer() };
+}
 function widgetState() {
   var nw = now(), today = dOnly(nw);
   var list = Todos.filter(function (t) { return !t.done || (t.doneAt && dOnly(t.doneAt).getTime() === today.getTime()); }).sort(function (a, b) {
@@ -1349,7 +1370,8 @@ function widgetState() {
     todos: list.map(function (t) { var ml = t.due ? (t.due - nw) / 60000 : 99999;
       return { id: t.id, title: t.title, when: formatWhen(t.due, t.hasTime), group: todoGroup(t), done: t.done, pri: t.pri, rep: formatRep(t.rep), remind: t.remind, soon: !t.done && t.hasTime && ml >= 0 && ml <= 60 }; }),
     memos: Memos.slice(0, 40).map(function (m) { return { id: m.id, text: m.text, created: (m.created.getMonth() + 1) + '월 ' + m.created.getDate() + '일 ' + hm(m.created), img: m.img || '' }; }),
-    pad: PadText, mode: Cfg.widgetMode || 'desk', key: N.key(), uiVer: N.uiVer() };
+    pad: PadText, mode: Cfg.widgetMode || 'desk', key: N.key(), uiVer: N.uiVer(),
+    notes: Notes.map(function (n) { return { id: n.id, title: noteTitle(n), open: hasNoteWin() ? !!N.noteVisible(n.id) : false }; }) };
 }
 function widgetCmd(op, on) {
   if (typeof N.widgetShow !== 'function') return false;
@@ -1404,7 +1426,8 @@ function apiCall(path, j) {
   if (!NoTouch[path]) N.touch();
   var t, m, r, i;
   switch (path) {
-    case '/api/state': return j.mode === 'quick' ? { ok: true } : j.mode === 'widget' ? widgetState() : uiState();
+    case '/api/state': return j.mode === 'quick' ? { ok: true } : j.mode === 'widget' ? widgetState() : j.mode === 'note' ? noteState(String(j.id || '')) : uiState();
+    case '/api/note': return noteCmd(String(j.op || ''), String(j.id || ''), j.op === 'save' ? j.text : j.mode);
     case '/api/pad': savePad(j.text); return { ok: true };
     case '/api/widget':
       if (!widgetCmd(String(j.op || ''), j.op === 'mode' ? String(j.mode || '') : j.on)) return { ok: false, message: '앱을 업데이트하면 쓸 수 있어요' };
@@ -1655,6 +1678,8 @@ var core = {
   onLoginTitle: onLoginTitle,
   onLoginClosed: function () { Login.open = false; },
   onWidgetClosed: function () { Cfg.widgetOn = false; saveSettings(); },
+  onNoteClosed: function (id) { var n = findNote(id); if (n) { n.open = false; saveNotes(); } },
+  reopenNotes: function () { if (!hasNoteWin()) return; Notes.forEach(function (n) { if (n.open) N.noteShow(n.id, noteTitle(n), n.mode || 'desk'); }); },
   toggleWidget: function () { widgetCmd('toggle'); },
   widgetVisible: function () { return !!Cfg.widgetOn; },
   bubbleClick: function (url) { var m = /^omoki:tab:(\w+)$/.exec(url); if (m) openNotebook(m[1]); else if (url === 'omoki:focus') startFocus(0); else if (url && url.indexOf('omoki:') !== 0) N.open(url); },
