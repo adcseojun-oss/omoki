@@ -113,9 +113,9 @@ function loginPage_(p) {
 // ---------------- 관리자 페이지 ----------------
 function adminPage_() {
   if (!isAdmin_()) {
-    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:30px">관리자만 볼 수 있어요. (' + me_() + ')</p>').setTitle('오목이 관리');
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:30px">관리자만 볼 수 있어요. (' + me_() + ')</p>').setTitle('오목이 관리').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
-  return HtmlService.createHtmlOutput(ADMIN_HTML).setTitle('오목이 관리').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return HtmlService.createHtmlOutput(ADMIN_HTML).setTitle('오목이 관리').addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);  // 아데코 오피스 허브 안에 표시
 }
 function adminCheck_() { if (!isAdmin_()) throw new Error('관리자만 할 수 있어요.'); }
 function adminList() {
