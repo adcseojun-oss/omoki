@@ -4,21 +4,19 @@
 필요한 것
 - macOS 12 (Monterey) 이상
 - 구글 크롬 (구글 캘린더·지메일 연결에 써요)
-- 처음 한 번: 개발자 도구(Command Line Tools) 설치
 
 설치 (처음 한 번)
-1. 이 폴더(OmokiMac)를 다운로드 폴더 등에 압축 풀어 두세요.
-2. '터미널' 앱을 열고 아래를 붙여 넣은 뒤 Enter 를 누르세요.
-     cd ~/Downloads/OmokiMac && bash install.command
-   (폴더 위치가 다르면 cd 뒤의 경로만 바꿔 주세요)
-3. "개발자 도구가 필요해요"라고 나오면 뜨는 창에서 [설치]를 누르고,
-   설치가 끝나면 2번을 한 번 더 하세요.
-4. 1~2분 뒤 화면 아래쪽에 오목이가 나타나면 끝이에요.
-   앱은 ~/Applications/Omoki.app 에 설치돼요. (관리자 비밀번호는 필요 없어요)
+1. https://github.com/adcseojun-oss/omoki/releases/latest/download/Omoki.dmg 받기
+2. DMG를 열고 오목이를 Applications(응용 프로그램) 폴더로 끌어다 놓기
+3. 응용 프로그램 폴더에서 오목이를 우클릭 → 열기 (처음 한 번만)
+   "확인되지 않은 개발자" 창이 계속 뜨면: 시스템 설정 → 개인정보 보호 및 보안 → [그래도 열기]
 
 업데이트
-- 새 OmokiMac 폴더를 받아서 install.command 를 다시 실행하면 돼요.
-  할 일·메모·설정은 그대로 남아요. (~/Library/Application Support/Omoki)
+- 오목이가 알아서 해요. 대부분은 바뀐 파일만 받아서 몇 초 만에 끝나요.
+- 앱 뼈대가 바뀐 버전은 GitHub 이 만들어 둔 새 앱을 받아서 바꿔 넣고 다시 켜져요.
+
+(개발용) 직접 빌드하기
+- 개발자 도구가 있으면 터미널에서  bash install.command  로 직접 만들어 설치할 수도 있어요.
 
 처음에 뜰 수 있는 허용 창
 - "오목이가 Google Chrome 을 제어하려고 합니다" → [허용]

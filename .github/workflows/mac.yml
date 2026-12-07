@@ -1,0 +1,50 @@
+name: mac-app
+
+on:
+  push:
+    branches: [main]
+    paths: ['mac/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build app (arm64 + x86_64)
+        run: |
+          set -o pipefail
+          bash mac/scripts/build_app.sh "$PWD/dist" arm64 x86_64 2>&1 | tee build.log || {
+            grep -E "^/.*\.swift:[0-9]+:[0-9]+: error:" build.log | sort -u | head -40 | while IFS= read -r line; do
+              f=$(echo "$line" | cut -d: -f1 | sed "s#^$PWD/##"); l=$(echo "$line" | cut -d: -f2); c=$(echo "$line" | cut -d: -f3)
+              m=$(echo "$line" | cut -d: -f5- | sed 's/%/%25/g')
+              echo "::error file=$f,line=$l,col=$c::$m"
+            done
+            exit 1
+          }
+
+      - name: Make DMG and update zip
+        run: |
+          VER=$(tr -d '[:space:]' < mac/VERSION)
+          SH=$(grep -Eo 'shellVersion = [0-9]+' mac/src/Updater.swift | grep -Eo '[0-9]+')
+          mkdir -p out dmgroot
+          cp -R dist/Omoki.app dmgroot/
+          ln -s /Applications dmgroot/Applications
+          hdiutil create -volname "Omoki" -srcfolder dmgroot -ov -format UDZO out/Omoki.dmg
+          ditto -c -k --keepParent dist/Omoki.app out/Omoki-app.zip
+          shasum -a 256 out/Omoki-app.zip | cut -d' ' -f1 > out/Omoki-app.zip.sha256
+          echo "$VER $SH" > out/Omoki-app.version
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          ls -la out
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete "v$VER" -y --cleanup-tag || true
+          gh release create "v$VER" out/* --latest --title "오목이 v$VER" \
+            --notes "맥: Omoki.dmg 를 열고 오목이를 응용 프로그램 폴더로 끌어다 놓으세요. 처음 열 때는 우클릭 → 열기. 윈도우 설치는 저장소 첫 화면 안내를 봐 주세요."

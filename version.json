@@ -1,11 +1,11 @@
 {
- "version": "3.2.1",
- "notes": "맥 자동 업데이트가 생겼어요.",
+ "version": "3.2.2",
+ "notes": "맥 DMG 설치와 앱 자동 교체 업데이트가 생겼어요.",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "a8d89202a86679c9b797fb9db70aab262602137691f490f39bf0d94e195babaf"
+    "sha256": "284b4a082769c1a1a8a1e2e7b0813437eb274c00087f853334eff50274918f28"
    },
    {
     "path": "README.txt",
@@ -154,8 +154,8 @@
   ]
  },
  "mac": {
-  "version": "3.2.1",
-  "shell": 1,
+  "version": "3.2.2",
+  "shell": 2,
   "res": [
    {
     "path": "core.js",
@@ -281,11 +281,11 @@
   "src": [
    {
     "path": "README_MAC.txt",
-    "sha256": "6034a6c71d017fafd043fee56a9c53d1f975e9310a1b11d78e78b7191af1fc2d"
+    "sha256": "c0d2c0914fb041321ec928a90bf3d9abf68a19daeb3dddc6ddb861acae5cd033"
    },
    {
     "path": "VERSION",
-    "sha256": "3822728783049fc2f22a56d1ee74d62352c49fbf81c6b54b50830d6f61c3af22"
+    "sha256": "79b9fb49a71869140833837e3a27ae1722a41faf59746519fde5e1346f9dd5b8"
    },
    {
     "path": "google/Code.gs",
@@ -456,6 +456,10 @@
     "sha256": "2f807ba5d44512a4ee62e0074d5fd2eb279b53594efb546b26e99a915f4c8d58"
    },
    {
+    "path": "scripts/build_app.sh",
+    "sha256": "1efde230e3e5e92a3c9f952c446f36fe5e8c97d450e5155b0a0d5f9401042be7"
+   },
+   {
     "path": "src/App.swift",
     "sha256": "be5665197684675bc7b2f3f3624e84f79a4db137520f00177670a8d03096b1e9"
    },
@@ -493,7 +497,7 @@
    },
    {
     "path": "src/Updater.swift",
-    "sha256": "5da8f60d90897dfcfb6e1b271635cc7fe315826f1e124cbb087b457ac978ab97"
+    "sha256": "208d5a830ba09c16597ebc0c105e8d8bc5eed5fc71586b4426789f3505895e6e"
    },
    {
     "path": "src/Util.swift",

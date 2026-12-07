@@ -3,10 +3,10 @@ import CryptoKit
 
 // 맥 자동 업데이트
 //  1) 화면·기능 파일(core.js, ui, 그림)이 바뀌면: 받아서 ~/Library/Application Support/Omoki/app 에 넣고 다시 켜기
-//  2) 앱 뼈대(Swift)가 바뀌면: 소스를 받아서 맥에서 조용히 다시 빌드 → 성공하면 새 앱으로 교체
+//  2) 앱 뼈대(Swift)가 바뀌면: GitHub 이 미리 만들어 둔 완성 앱(zip)을 받아서 교체
 final class Updater {
     static let shared = Updater()
-    static let shellVersion = 1          // Swift 코드가 바뀌면 이 숫자를 올려요
+    static let shellVersion = 2          // Swift 코드가 바뀌면 이 숫자를 올려요
     let base = "https://raw.githubusercontent.com/adcseojun-oss/omoki/main/"
     var status = ""
     var latest = ""
@@ -39,7 +39,7 @@ final class Updater {
         RunLoop.main.add(timer!, forMode: .common)
         DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in self?.autoCheck() }
     }
-    private var nextAuto = Date().addingTimeInterval(6 * 3600)
+    var nextAuto = Date().addingTimeInterval(6 * 3600)
     private func tick() { if Date() >= nextAuto { nextAuto = Date().addingTimeInterval(6 * 3600); autoCheck() } }
     private func autoCheck() {
         if (Core.shared.config()["autoUpdate"] as? Bool) ?? true { check(manual: false) }
@@ -65,7 +65,7 @@ final class Updater {
             let notes = (o["notes"] as? String) ?? ""
             let shell = (mac["shell"] as? NSNumber)?.intValue ?? Updater.shellVersion
             if shell > Updater.shellVersion {
-                self.rebuild(mac: mac, notes: notes)
+                self.appUpdate(mac: mac, notes: notes, shell: shell)
             } else {
                 self.resUpdate(mac: mac, notes: notes)
             }
@@ -128,37 +128,69 @@ final class Updater {
         }
     }
 
-    // ---- 2) 앱 뼈대: 다시 빌드 ----
-    private func rebuild(mac: [String: Any], notes: String) {
-        let files = (mac["src"] as? [[String: Any]]) ?? []
-        var list: [(path: String, sha: String)] = []
-        for f in files {
-            guard let p = f["path"] as? String, let h = f["sha256"] as? String, !p.contains(".."), !p.hasPrefix("/") else { continue }
-            list.append((path: p, sha: h.lowercased()))
-        }
-        if list.isEmpty { fail("업데이트 정보가 비어 있어요"); return }
-        status = "새 버전 v\(latest) 준비 중... (앱을 다시 만들어요)"
-        let dir = Paths.data.appendingPathComponent("build/src-\(latest)", isDirectory: true)
-        try? FileManager.default.removeItem(at: dir)
-        download(list, prefix: "mac/", into: dir) { [weak self] ok in
+    // ---- 2) 앱 뼈대: 완성된 앱 받아서 바꾸기 ----
+    private func appUpdate(mac: [String: Any], notes: String, shell: Int) {
+        let rel = "https://github.com/adcseojun-oss/omoki/releases/latest/download/"
+        status = "새 버전 v\(latest) 확인 중..."
+        get(rel + "Omoki-app.version?t=\(Int(Date().timeIntervalSince1970))") { [weak self] vd in
             guard let self = self else { return }
-            if !ok { self.fail("새 버전 소스를 받지 못했어요"); return }
-            Core.shared.call("noteUpdate", [notes])
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: "/bin/bash")
-            p.arguments = [dir.appendingPathComponent("install.command").path, "--auto"]
-            p.currentDirectoryURL = dir
-            let log = Paths.data.appendingPathComponent("build/auto_build.log")
-            FileManager.default.createFile(atPath: log.path, contents: nil)
-            if let h = try? FileHandle(forWritingTo: log) { p.standardOutput = h; p.standardError = h }
-            p.terminationHandler = { proc in
-                DispatchQueue.main.async {
-                    // 성공하면 설치 스크립트가 이 앱을 끄고 새 앱을 켜요. 여기까지 왔다면 실패한 것
-                    if proc.terminationStatus != 0 { self.fail("새 버전을 만들지 못했어요. 지금 버전을 계속 쓸게요. (build/auto_build.log)") }
+            let parts = (vd.flatMap { String(data: $0, encoding: .utf8) } ?? "").split(whereSeparator: { $0 == " " || $0 == "\n" })
+            let relShell = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
+            if relShell < shell {
+                // GitHub 이 아직 새 앱을 만드는 중
+                self.busy = false; self.status = "새 버전 v\(self.latest) 준비 중이에요. 잠시 뒤 다시 확인할게요."
+                self.nextAuto = Date().addingTimeInterval(30 * 60)
+                if self.manual { App.shared.bubble.show(self.status, seconds: 5, url: "") }
+                return
+            }
+            self.get(rel + "Omoki-app.zip.sha256?t=\(Int(Date().timeIntervalSince1970))") { sd in
+                let want = (sd.flatMap { String(data: $0, encoding: .utf8) } ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                if want.count != 64 { self.fail("새 앱 정보를 받지 못했어요"); return }
+                self.status = "새 버전 v\(self.latest) 받는 중..."
+                self.get(rel + "Omoki-app.zip") { zd in
+                    guard let z = zd, Updater.sha(z) == want else { self.fail("새 앱 파일이 손상됐어요"); return }
+                    self.installApp(zip: z, notes: notes)
                 }
             }
-            do { try p.run(); self.status = "새 버전 v\(self.latest) 만드는 중... (1~2분)" }
-            catch { self.fail("빌드를 시작하지 못했어요: \(error.localizedDescription)") }
+        }
+    }
+    private func installApp(zip: Data, notes: String) {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("omoki_app_" + String(randomKey().prefix(10)))
+        do {
+            try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+            let zf = tmp.appendingPathComponent("app.zip")
+            try zip.write(to: zf)
+            let un = Process()
+            un.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            un.arguments = ["-x", "-k", zf.path, tmp.path]
+            try un.run(); un.waitUntilExit()
+            let newApp = tmp.appendingPathComponent("Omoki.app")
+            guard un.terminationStatus == 0, fm.fileExists(atPath: newApp.path) else { fail("새 앱 압축을 풀지 못했어요"); return }
+            let cur = Bundle.main.bundlePath
+            let parent = (cur as NSString).deletingLastPathComponent
+            if !fm.isWritableFile(atPath: parent) {
+                fail("앱 폴더에 쓸 권한이 없어요. 새 Omoki.dmg 를 받아서 설치해 주세요."); return
+            }
+            Core.shared.call("noteUpdate", [notes])
+            writeLog("업데이트 적용 (맥 앱 교체): v\(latest)")
+            status = "v\(latest) 로 바꾸는 중... 곧 다시 켜져요"
+            // 이 앱이 꺼지면 바꿔 넣고 다시 켜는 작은 스크립트
+            let script = """
+            while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.3; done
+            rm -rf "\(cur).old"; mv "\(cur)" "\(cur).old" && mv "\(newApp.path)" "\(cur)" && rm -rf "\(cur).old"
+            [ -d "\(cur)" ] || mv "\(cur).old" "\(cur)"
+            rm -rf "\(appDir.path)"
+            /usr/bin/xattr -dr com.apple.quarantine "\(cur)" 2>/dev/null
+            /usr/bin/open "\(cur)"
+            """
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/bash")
+            p.arguments = ["-c", script]
+            try p.run()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NSApp.terminate(nil) }
+        } catch {
+            fail("새 앱을 넣지 못했어요: \(error.localizedDescription)")
         }
     }
 
