@@ -64,6 +64,8 @@ svg{flex-shrink:0}
 /* 빠른 입력 모드 (단축키 창) */
 body.quickmode{justify-content:center}
 body.bridgemode .top,body.bridgemode main,body.bridgemode #offline,body.bridgemode .toast{display:none}
+.acct{display:flex;gap:10px;align-items:center;margin-bottom:8px}.acct .av{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.acct .sub{color:var(--muted);font-size:12px}
+details.note summary{cursor:pointer}
 .bridgebox{display:none;padding:18px;font-size:13px;color:var(--muted)}
 body.bridgemode .bridgebox{display:block}
 body.quickmode .head,body.quickmode .tabs,body.quickmode main,body.quickmode #offline{display:none}
@@ -353,7 +355,7 @@ async function refresh(){
 function renderHead(){
   $('date').textContent = S.dateLabel;
   const p = $('pill'); p.className = 'pill';
-  if (!S.gas.ready){ $('pillText').textContent = '구글 연결 전'; }
+  if (!S.gas.ready){ $('pillText').textContent = '로그인 전'; }
   else if (S.gas.syncing){ p.classList.add('busy'); $('pillText').textContent = '확인 중'; }
   else if (S.gas.error){ p.classList.add('err'); $('pillText').textContent = '연결 오류'; }
   else { p.classList.add('ok'); $('pillText').textContent = S.gas.lastSync ? S.gas.lastSync + ' 확인' : '연결됨'; }
@@ -428,8 +430,8 @@ function vWelcome(){
       <div><code>내일 3시 회의</code><span>적으면 할 일·일정·메모를 알아서 골라요</span></div>
       <div><code>/집중 · =계산 · /캡처</code><span>빠른 입력에서 바로 실행</span></div>
     </div>
-    <div class="note">구글 캘린더·지메일을 연결하면 일정 알림과 새 메일 알림도 받을 수 있어요. 새 버전은 오목이가 알아서 업데이트해요.</div>
-    <div class="actions" style="margin:0">${S.gas.ready ? '' : '<button class="btn primary" data-act="tab" data-tab="set">구글 연결하기</button>'}<button class="btn" data-act="welcomeDone">알겠어요</button></div></div>`;
+    <div class="note">관리자에게 받은 아이디로 로그인하면 일정 알림과 새 메일 알림도 받을 수 있어요. 새 버전은 오목이가 알아서 업데이트해요.</div>
+    <div class="actions" style="margin:0">${S.gas.ready ? '' : '<button class="btn primary" data-act="tab" data-tab="set">로그인하기</button>'}<button class="btn" data-act="welcomeDone">알겠어요</button></div></div>`;
 }
 function vStatus(){
   if (S.focus && S.focus.on) return `<div class="banner ${S.focus.mode === 'focus' ? 'blue' : 'green'}"><b>${S.focus.mode === 'focus' ? '집중 중' : '쉬는 시간'}</b><span class="fcount">${mmss(focusLeft())}</span> 남음<button class="btn ghost" data-act="focusStop">그만</button></div>`;
@@ -457,7 +459,7 @@ function vToday(){
     <button class="stat" data-act="tab" data-tab="todo"><b>${tds.length}</b><span>남은 할 일</span></button>
     <button class="stat" data-act="gmail"><b>${S.gas.ready ? S.mail.unread : '–'}</b><span>안 읽은 메일</span></button></div>`;
   h += `<div class="section"><div class="sec-head"><h2>오늘 일정</h2><span class="count">${evs.length}</span></div><div class="card">`;
-  if (!S.gas.ready) h += `<div class="empty">구글을 연결하면 캘린더 일정이 보여요<div class="actions" style="justify-content:center"><button class="btn primary" data-act="tab" data-tab="set">구글 연결하기</button></div></div>`;
+  if (!S.gas.ready) h += `<div class="empty">로그인하면 구글 캘린더 일정이 보여요<div class="actions" style="justify-content:center"><button class="btn primary" data-act="tab" data-tab="set">로그인하기</button></div></div>`;
   else h += evs.length ? evs.map(e => eventRow(e)).join('') : `<div class="empty">오늘은 일정이 없어요</div>`;
   h += `</div></div>`;
   h += `<div class="section"><div class="sec-head"><h2>할 일</h2><span class="count">${tds.length}</span></div><div class="card">`;
@@ -528,7 +530,7 @@ function renderEvent(){
   $('evAdd').disabled = !!S.adding;
   $('evAdd').textContent = S.adding ? '추가하는 중...' : '캘린더에 추가';
   let h = '';
-  if (!S.gas.ready){ h = `<div class="card"><div class="empty">구글을 연결하면 7일간 일정이 보여요<div class="actions" style="justify-content:center"><button class="btn primary" data-act="tab" data-tab="set">구글 연결하기</button></div></div></div>`; }
+  if (!S.gas.ready){ h = `<div class="card"><div class="empty">로그인하면 7일간 일정이 보여요<div class="actions" style="justify-content:center"><button class="btn primary" data-act="tab" data-tab="set">로그인하기</button></div></div></div>`; }
   else {
     const days = [...new Set(S.events.map(e => e.day))];
     if (!days.length) h = `<div class="card"><div class="empty">앞으로 7일간 일정이 없어요</div></div>`;
@@ -633,14 +635,15 @@ async function renderLog(force){
 function sw(key, title, sub){ const on = S.settings[key]; return `<div class="switch${on ? ' on' : ''}" data-act="sw" data-key="${key}" role="switch" aria-checked="${on}" tabindex="0"><div class="main"><div>${title}</div><div class="sub">${sub}</div></div><div class="tg"></div></div>`; }
 function renderSet(){
   const m = $('main');
-  const st = !S.gas.ready ? ['', '아직 연결 전이에요.'] : S.gas.error ? ['err', S.gas.error] : S.gas.lastSync ? ['ok', `연결됐어요 · 마지막 확인 ${S.gas.lastSync}`] : ['', '연결 확인하는 중이에요...'];
+  const st = !S.gas.ready ? ['', '아직 로그인 전이에요.'] : S.gas.error ? ['err', S.gas.error] : S.gas.lastSync ? ['ok', `연결됐어요 · 마지막 확인 ${S.gas.lastSync}`] : ['', '연결 확인하는 중이에요...'];
   if (formBuilt !== 'set'){
-    m.innerHTML = `<div class="section"><div class="sec-head"><h2>구글 캘린더 · 지메일</h2></div><div class="form">
-      <div class="field"><label for="gasUrl">웹앱 주소</label><input id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.gas.url)}"></div>
-      <div class="two"><button class="btn primary" data-act="connect" style="justify-content:center;padding:11px">연결하기</button>
-      <button class="btn" data-act="gasauth" style="justify-content:center;padding:11px">구글 권한 허용 창 열기</button></div>
+    m.innerHTML = `<div class="section"><div class="sec-head"><h2>로그인 · 구글 캘린더 · 지메일</h2></div><div class="form">
+      <div id="acctBox"></div>
       <div id="gasStatus" class="status-line"></div>
-      <div class="note">크롬(없으면 엣지)에 로그인된 회사 구글 계정으로 연결해요. 처음 한 번은 열린 창에서 [허용]을 눌러 주세요. 일정·메일은 읽기만 하고, 여기서 추가한 일정만 캘린더에 새로 만들어요.</div></div></div>
+      <div class="note">관리자에게 받은 아이디로 로그인하면 회사 구글 계정 로그인 창이 떠요. 로그인과 권한 허용을 마치면 자동으로 연결돼요. 일정·메일은 읽기만 하고, 여기서 추가한 일정만 캘린더에 새로 만들어요.</div>
+      <details class="note"><summary>고급: 연결 주소</summary>
+      <div class="field" style="margin-top:6px"><input id="gasUrl" placeholder="https://script.google.com/.../exec" value="${esc(S.gas.url)}"></div>
+      <button class="btn" data-act="connect" style="align-self:flex-start;margin-top:6px">주소 저장</button></details></div></div>
       <div class="section"><div class="sec-head"><h2>알림</h2></div><div class="form">
       <div class="two"><div class="field"><label for="lead">일정 알림 (분 전)</label><input id="lead" type="number" min="1" max="120" value="${S.settings.leadMin}"></div>
       <div class="field"><label for="syncMin">확인 주기 (분)</label><input id="syncMin" type="number" min="1" max="60" value="${S.settings.syncMin}"></div></div>
@@ -693,7 +696,17 @@ function renderSet(){
   }
   if ($('hkNow')) $('hkNow').textContent = '지금 단축키: ' + hkLabel();
   document.querySelectorAll('#hkChoice label').forEach(l => { const on = l.dataset.hk === (S.settings.hotkey || 'win'); l.classList.toggle('on', on); l.querySelector('input').checked = on; });
-  const gs = $('gasStatus'); gs.className = 'status-line ' + st[0]; gs.textContent = S.gas.syncing ? '연결 확인하는 중...' : st[1];
+  const gs = $('gasStatus'); gs.className = 'status-line ' + st[0]; gs.textContent = S.gas.loginOpen ? (S.gas.loginErr || '로그인 창에서 회사 구글 계정으로 로그인해 주세요') : S.gas.syncing ? '연결 확인하는 중...' : st[1];
+  const ab = $('acctBox'), acKey = [S.gas.account, S.gas.accountName, S.gas.accountEmail, !!S.gas.loginOpen].join('|');
+  if (ab && ab.dataset.k !== acKey){
+    ab.dataset.k = acKey;
+    ab.innerHTML = S.gas.account
+      ? `<div class="acct"><div class="av">${esc((S.gas.accountName || S.gas.account).slice(0, 1).toUpperCase())}</div><div class="main"><div><b>${esc(S.gas.accountName || S.gas.account)}</b> <span class="sub">· ${esc(S.gas.account)}</span></div><div class="sub">${esc(S.gas.accountEmail || '구글 계정 연결 확인 중')}</div></div></div>
+         <div class="actions" style="margin:0"><button class="btn" data-act="relogin">다시 로그인</button><button class="btn ghost" data-act="logout">로그아웃</button></div>`
+      : `<div class="two"><div class="field"><label for="acId">아이디</label><input id="acId" placeholder="관리자에게 받은 아이디" autocomplete="off" spellcheck="false"></div><div></div></div>
+         <button class="btn primary" data-act="login" style="justify-content:center;padding:11px">${S.gas.loginOpen ? '로그인 창 다시 열기' : '로그인'}</button>
+         <button class="btn ghost" data-act="loginBrowser" style="align-self:flex-start;font-size:12px">로그인 창에서 구글 로그인이 막히면: 크롬으로 로그인</button>`;
+  }
   const qd = $('dndStatus'); if (qd){ qd.className = 'status-line' + (S.quiet ? ' ok' : ''); qd.textContent = S.quiet ? '지금 조용히 하는 중 · ' + S.quiet : '지금은 평소대로 알려줘요'; }
   if ($('rgScaleV')){ $('rgScaleV').textContent = $('rgScale').value + '%'; $('rgOpV').textContent = $('rgOp').value + '%'; }
   const us = $('updStatus');
@@ -850,6 +863,18 @@ document.addEventListener('click', async e => {
       if (r && r.ok){ $('evTitle').value = ''; $('evLoc').value = ''; }
       break;
     }
+    case 'login': {
+      const id = ($('acId') && $('acId').value.trim()) || '';
+      if (!id){ toast('아이디를 적어 주세요'); if ($('acId')) $('acId').focus(); return; }
+      r = await api('/api/account', {op: 'login', id}); break;
+    }
+    case 'loginBrowser': {
+      const id = ($('acId') && $('acId').value.trim()) || '';
+      if (!id){ toast('아이디를 적어 주세요'); if ($('acId')) $('acId').focus(); return; }
+      r = await api('/api/account', {op: 'loginBrowser', id}); break;
+    }
+    case 'relogin': r = await api('/api/account', {op: 'login', id: S.gas.account}); break;
+    case 'logout': if (!confirm('로그아웃할까요? 캘린더·메일 연결이 끊겨요. (할 일·메모는 그대로예요)')) return; r = await api('/api/account', {op: 'logout'}); break;
     case 'connect': {
       const url = $('gasUrl').value.trim();
       r = await api('/api/settings', {gasUrl: url}); break;
@@ -896,6 +921,7 @@ document.addEventListener('click', async e => {
   if (r && r.message) toast(r.message);
   refresh();
 });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'acId'){ e.preventDefault(); const b = document.querySelector('[data-act="login"]'); if (b) b.click(); } });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.switch')){ e.preventDefault(); e.target.click(); } });
 document.addEventListener('input', e => {
   if (e.target.id === 'rgScale') $('rgScaleV').textContent = e.target.value + '%';

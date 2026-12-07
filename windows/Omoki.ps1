@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.2.2'
+$AppVersion = '3.3.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -75,7 +75,7 @@ $StartupLink  = Join-Path ([Environment]::GetFolderPath('Startup')) 'Omoki.lnk'
 
 $Cfg = @{
     wander = $true; chatter = $true; scale = 1.0
-    gasUrl = ''; leadMin = 10; mailAlert = $true; syncMin = 3
+    gasUrl = ''; account = ''; accountName = ''; accountEmail = ''; linkMode = ''; leadMin = 10; mailAlert = $true; syncMin = 3
     briefDate = ''; nudgeDate = ''; hotkey = 'win'
     opacity = 1.0; seasonal = $true; affection = 0; petDate = ''
     dndMeeting = $true; dndFrom = ''; dndTo = ''; dndUntil = ''
@@ -92,7 +92,8 @@ if (Test-Path $SettingsFile) {
     } catch { Write-Log "settings 읽기 실패: $_" }
 }
 $UrlFile = Join-Path $PSScriptRoot 'google\webapp_url.txt'
-if (-not ([string]$Cfg.gasUrl).Trim() -and (Test-Path $UrlFile)) {
+# 팀 연결 주소는 google\webapp_url.txt 가 기준 (업데이트로 바뀌면 따라감)
+if (Test-Path $UrlFile) {
     try { $u = (Get-Content $UrlFile -Raw).Trim(); if ($u -match '^https://script\.google\.com/.+/exec$') { $Cfg.gasUrl = $u } } catch { }
 }
 function Save-Settings { try { ($Cfg | ConvertTo-Json) | Set-Content -Path $SettingsFile -Encoding UTF8 } catch { Write-Log "settings 저장 실패: $_" } }
@@ -1119,17 +1120,20 @@ function Move-Bird {
 
 # ================= 구글 연동 (Apps Script 웹앱) =================
 $script:Http = $null
-function Test-GasReady { return ([string]$Cfg.gasUrl).Trim() -ne '' }
+function Test-GasReady { return (([string]$Cfg.gasUrl).Trim() -ne '') -and (([string]$Cfg.account).Trim() -ne '') }
 
 # 수첩 화면에 보낼 알림(토스트)
 $UI = @{ vtAt = [datetime]::MinValue; nbHwnd = [IntPtr]::Zero; nbHideUntil = [datetime]::MinValue; nbPreparedAt = [datetime]::MinValue; nbOpenWhenReady = $false; qm = $null; qtail = 190; quickHwnd = [IntPtr]::Zero; quickHideUntil = [datetime]::MinValue; quickPreparedAt = [datetime]::MinValue; quickOpenWhenReady = $false; toastId = 0; toast = $null; nav = $null; prefill = $null; adding = $false; lastPing = [datetime]::MinValue; lastQuickPing = [datetime]::MinValue; qcmd = $null; listening = $false }
 function Send-Toast([string]$text) { $UI.toastId++; $UI.toast = @{ id = $UI.toastId; text = $text } }
 function Notify([string]$text, [int]$seconds = 4) { Send-Toast $text; Show-Bubble $text $seconds; Start-Alert 25 }
 
-# --- 브라우저 연결 도우미 (숨긴 엣지 창이 로그인된 구글 계정으로 Apps Script 를 대신 불러 줌) ---
+# --- 구글 연결: 오목이 안의 숨은 브라우저(WebView2)가 로그인된 구글 계정으로 Apps Script 를 불러 줌 ---
+#     (WebView2 를 못 쓰는 PC 만 예전처럼 숨긴 크롬 창 '오목이 연결 도우미' 사용)
 $Bridge = @{ queue = New-Object System.Collections.ArrayList; inflight = @{}; nextId = 0
              session = [guid]::NewGuid().ToString('N'); lastSeen = [datetime]::MinValue
-             launchedAt = [datetime]::MinValue; launches = 0; hideUntil = [datetime]::MinValue; authOpened = $false }
+             launchedAt = [datetime]::MinValue; launches = 0; hideUntil = [datetime]::MinValue; authOpened = $false
+             wv = $null; wvForm = $null; cur = $null; navDone = $false; loginWarned = $false }
+$Login = @{ form = $null; wv = $null; id = ''; at = [datetime]::MinValue; done = $false; closeAt = [datetime]::MinValue; err = ''; chrome = $false }
 
 function Get-GasToken {
     $t = Get-Secret $TokenFile
@@ -1138,6 +1142,160 @@ function Get-GasToken {
         Set-Secret $TokenFile $t
     }
     return $t
+}
+function New-GasToken {
+    $t = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+    Set-Secret $TokenFile $t
+    return $t
+}
+
+# 숨은 연결 브라우저 (화면 밖, 보이지 않음)
+function Ensure-WvBridge {
+    if ($Bridge.wv) { return $true }
+    if (-not (Load-WebView2)) { return $false }
+    try {
+        $fx = New-Object System.Windows.Forms.Form
+        $fx.FormBorderStyle = 'None'; $fx.ShowInTaskbar = $false; $fx.StartPosition = 'Manual'
+        $fx.Size = New-Object System.Drawing.Size(480, 360); $fx.Location = New-Object System.Drawing.Point(-5000, -5000)
+        $fx.Text = 'Omoki Link'
+        $wv = New-OmokiWebView
+        $fx.Controls.Add($wv)
+        [void]$fx.Handle
+        $wv.CreateControl()
+        $wv.add_NavigationCompleted({ $Bridge.navDone = $true })
+        $wv.Source = New-Object System.Uri('about:blank')
+        $Bridge.wv = $wv; $Bridge.wvForm = $fx
+        return $true
+    } catch { Write-Log "숨은 연결 브라우저 만들기 실패: $_"; return $false }
+}
+
+function Finish-WvCmd($r) {
+    $c = $Bridge.cur; $Bridge.cur = $null
+    if (-not $c) { return }
+    $fx = $Bridge.inflight[[string]$c.id]
+    if ($fx) { $Bridge.inflight.Remove([string]$c.id); Handle-GasResult $fx.kind $fx.ctx $r }
+    try { $Bridge.wv.CoreWebView2.Navigate('about:blank') } catch { }
+}
+
+function Pump-WvBridge {
+    if (-not $Bridge.wv -or [string]$Cfg.linkMode -eq 'chrome') { return }
+    $core = $null; try { $core = $Bridge.wv.CoreWebView2 } catch { }
+    if (-not $core) { return }   # 아직 준비 중
+    $c = $Bridge.cur
+    if (-not $c) {
+        $c = Pop-BridgeCmd
+        if (-not $c) { return }
+        $c.stage = 'nav'; $c.at = Get-Date; $Bridge.cur = $c; $Bridge.navDone = $false
+        try { $core.Navigate([string]$c.url) } catch { Finish-WvCmd @{ ok = $false; code = 'gas'; error = "연결 실패: $_" } }
+        return
+    }
+    $Bridge.lastSeen = Get-Date
+    if ($c.stage -eq 'nav') {
+        if ($Bridge.navDone -and ((Get-Date) - $c.at).TotalMilliseconds -gt 300) {
+            $c.stage = 'read'
+            $c.task = $core.ExecuteScriptAsync('JSON.stringify([location.host, (document.querySelector("pre") || document.body || {innerText: ""}).innerText])')
+        } elseif (((Get-Date) - $c.at).TotalSeconds -gt 60) {
+            Finish-WvCmd @{ ok = $false; code = 'timeout'; error = '구글 응답이 너무 늦어요' }
+        }
+        return
+    }
+    if ($c.stage -eq 'read') {
+        if (-not $c.task.IsCompleted) { if (((Get-Date) - $c.at).TotalSeconds -gt 70) { Finish-WvCmd @{ ok = $false; code = 'timeout'; error = '구글 응답이 너무 늦어요' } }; return }
+        $r = $null
+        try {
+            $pair = ($c.task.Result | ConvertFrom-Json) | ConvertFrom-Json
+            $hostx = [string]$pair[0]; $body = ([string]$pair[1]).Trim()
+            $d = $null
+            $i1 = $body.IndexOf('{'); $i2 = $body.LastIndexOf('}')
+            if ($i1 -ge 0 -and $i2 -gt $i1 -and $hostx -notmatch '^accounts\.') { try { $d = $body.Substring($i1, $i2 - $i1 + 1) | ConvertFrom-Json } catch { } }
+            if ($d -and $null -eq $d.ok) { $d = $null }
+            if ($d) {
+                if ($d.ok) { $r = @{ ok = $true; data = $d } } else { $r = @{ ok = $false; code = [string]$d.code; error = [string]$d.error } }
+            } elseif ($hostx -match '^accounts\.google\.com') {
+                $r = @{ ok = $false; code = 'login'; error = '구글 로그인이 풀렸어요. 수첩 > 설정에서 다시 로그인해 주세요.' }
+            } else {
+                $r = @{ ok = $false; code = 'login'; error = '구글 연결 권한을 다시 확인해야 해요. 수첩 > 설정에서 다시 로그인해 주세요.' }
+                Write-Log ("연결 응답 이상: {0} {1}" -f $hostx, ($body.Substring(0, [Math]::Min(120, $body.Length)) -replace '\s+', ' '))
+            }
+        } catch { $r = @{ ok = $false; code = 'gas'; error = "응답을 읽지 못했어요: $_" } }
+        Finish-WvCmd $r
+    }
+}
+
+# --- 로그인 창: 관리자가 준 아이디 → 회사 구글 계정 로그인 → 연결 완료 ---
+function Get-LoginUrl([string]$id, [string]$token) {
+    $base = ([string]$Cfg.gasUrl).Trim()
+    $sep = if ($base.Contains('?')) { '&' } else { '?' }
+    return $base + $sep + 'page=login&os=win&id=' + [Uri]::EscapeDataString($id) + '&token=' + [Uri]::EscapeDataString($token)
+}
+function Close-LoginWindow {
+    $fx = $Login.form; $Login.form = $null; $Login.wv = $null
+    if ($fx) { try { $fx.Close(); $fx.Dispose() } catch { } }
+}
+function Open-LoginWindow([string]$id, [bool]$browser = $false) {
+    $id = $id.Trim().ToLower()
+    if ($id -notmatch '^[a-z0-9][a-z0-9_.-]{1,31}$') { return @{ ok = $false; message = '아이디를 확인해 주세요. (영문·숫자)' } }
+    if (-not ([string]$Cfg.gasUrl).Trim()) { return @{ ok = $false; message = '연결 주소가 없어요. 관리자에게 문의해 주세요.' } }
+    Close-LoginWindow
+    $token = New-GasToken
+    $url = Get-LoginUrl $id $token
+    $Login.id = $id; $Login.at = Get-Date; $Login.done = $false; $Login.err = ''; $Login.closeAt = [datetime]::MinValue; $Login.chrome = $false
+    if ($browser -or -not (Load-WebView2)) {
+        # 브라우저(크롬)로 로그인: 연결도 예전처럼 숨긴 크롬 창이 맡아요
+        $Login.chrome = $true
+        $Cfg.account = $id; $Cfg.accountName = ''; $Cfg.accountEmail = ''; $Cfg.linkMode = 'chrome'; Save-Settings
+        $Bridge.cur = $null
+        $edge = Find-Edge
+        try { if ($edge) { Start-Process -FilePath $edge -ArgumentList @($url) } else { Start-Process $url } } catch { }
+        $S.syncing = $false; $S.syncError = $null; $S.nextSync = (Get-Date).AddSeconds(20)
+        return @{ ok = $true; message = '브라우저에서 회사 구글 계정으로 로그인해 주세요' }
+    }
+    $Cfg.linkMode = ''
+    try {
+        $fx = New-Object System.Windows.Forms.Form
+        $fx.Text = '오목이 로그인 · 회사 구글 계정'
+        $fx.StartPosition = 'CenterScreen'; $fx.TopMost = $true; $fx.ShowInTaskbar = $true
+        $fx.Size = New-Object System.Drawing.Size(500, 680); $fx.MinimumSize = New-Object System.Drawing.Size(420, 520)
+        try { $fx.Icon = $TrayIcon } catch { }
+        $wv = New-OmokiWebView
+        $fx.Controls.Add($wv)
+        $wv.add_CoreWebView2InitializationCompleted({
+            param($sx, $e)
+            try { $sx.CoreWebView2.add_NewWindowRequested({ param($s2, $e2) $e2.Handled = $true; try { $s2.Navigate($e2.Uri) } catch { } }) } catch { }
+        })
+        $fx.add_FormClosed({ $Login.form = $null; $Login.wv = $null })
+        $wv.Source = New-Object System.Uri($url)
+        $Login.form = $fx; $Login.wv = $wv
+        $fx.Show(); $fx.Activate()
+    } catch { Write-Log "로그인 창 실패: $_"; return @{ ok = $false; message = '로그인 창을 열지 못했어요' } }
+    return @{ ok = $true; message = '열린 창에서 회사 구글 계정으로 로그인해 주세요' }
+}
+function Check-Login {
+    if (-not $Login.form) { return }
+    if ($Login.closeAt -ne [datetime]::MinValue -and (Get-Date) -ge $Login.closeAt) { Close-LoginWindow; return }
+    if ($Login.done) { return }
+    $t = ''
+    try { if ($Login.wv.CoreWebView2) { $t = [string]$Login.wv.CoreWebView2.DocumentTitle } } catch { return }
+    if ($t.StartsWith('OMOKI_OK|')) {
+        $p = $t.Split('|')
+        $Login.done = $true; $Login.closeAt = (Get-Date).AddSeconds(2.5)
+        $Cfg.account = $Login.id; $Cfg.accountEmail = [string]$p[1]; $Cfg.accountName = $(if ($p.Count -gt 2) { [string]$p[2] } else { '' })
+        Save-Settings
+        $S.syncing = $false; $S.syncError = $null; $S.nextSync = Get-Date; $Bridge.loginWarned = $false
+        $S.events = @(); $S.mails = @(); $S.unread = 0; $S.mailPrimed = $false
+        Write-Log ("로그인 완료: {0} ({1})" -f $Cfg.account, $Cfg.accountEmail)
+        Notify ("로그인했어요! {0}`n캘린더·메일을 가져올게요." -f $(if ($Cfg.accountName) { $Cfg.accountName + '님' } else { $Cfg.account })) 6
+    } elseif ($t.StartsWith('OMOKI_ERR|') -and $Login.err -ne $t) {
+        $Login.err = $t
+        Send-Toast ($t.Substring(10))
+    }
+}
+function Sign-Out {
+    Close-LoginWindow
+    $Cfg.account = ''; $Cfg.accountName = ''; $Cfg.accountEmail = ''; $Cfg.linkMode = ''; Save-Settings
+    try { if (Test-Path $TokenFile) { Remove-Item $TokenFile -Force } } catch { }
+    $S.events = @(); $S.mails = @(); $S.unread = 0; $S.syncError = $null; $S.lastSync = $null; $S.syncing = $false
+    $Bridge.queue.Clear(); $Bridge.inflight.Clear(); $Bridge.cur = $null
 }
 
 function Send-Gas([string]$kind, [hashtable]$params, $ctx) {
@@ -1162,6 +1320,7 @@ function Start-Sync {
 }
 
 function Ensure-Bridge {
+    if ([string]$Cfg.linkMode -ne 'chrome' -and (Ensure-WvBridge)) { return }
     $now = Get-Date
     if (($now - $Bridge.lastSeen).TotalSeconds -lt 45) { return }
     if (($now - $Bridge.launchedAt).TotalSeconds -lt 40) { return }
@@ -1211,13 +1370,12 @@ function Handle-GasResult([string]$kind, $ctx, $r) {
     $err = $null
     if (-not $r.ok) {
         $err = [string]$r.error
-        if ($r.code -eq 'login') {
-            $err = '브라우저에서 회사 구글 계정 로그인과 권한 허용이 필요해요. 열린 창에서 확인해 주세요.'
-            if (-not $Bridge.authOpened) {
-                $Bridge.authOpened = $true
-                Open-GasAuth
-                Show-Bubble "브라우저 창이 열렸어요.`n회사 구글 계정으로 로그인하고 [허용]을 눌러 주세요." 0
-                Start-Alert 60
+        if ($r.code -in @('login', 'relogin', 'stopped')) {
+            if ($Login.chrome -and $r.code -eq 'login' -and -not $Bridge.wv) { $err = '브라우저에서 회사 구글 계정 로그인을 마쳐 주세요.' }
+            if (-not $Bridge.loginWarned) {
+                $Bridge.loginWarned = $true
+                Show-Bubble ("구글 연결이 끊겼어요.`n" + $err + "`n(눌러서 설정 열기)") 0 'omoki:tab:set'
+                Start-Alert 40
             }
         }
     }
@@ -1225,13 +1383,15 @@ function Handle-GasResult([string]$kind, $ctx, $r) {
         'sync' {
             $S.syncing = $false
             if (-not $err) {
-                if ($S.syncError -and $Bridge.authOpened) { Notify '구글 캘린더랑 지메일에 연결됐어요!' 5 }
+                if ($S.syncError -and $Bridge.loginWarned) { Notify '구글 캘린더랑 지메일에 다시 연결됐어요!' 5 }
+                $Bridge.loginWarned = $false
+                if ($r.data.user -and -not $Cfg.accountEmail) { $Cfg.accountEmail = [string]$r.data.user; $Cfg.accountName = [string]$r.data.name; Save-Settings }
                 Apply-Sync $r.data
                 if (-not $script:SyncLogged) { $script:SyncLogged = $true; Write-Log ("구글 연결 성공: 일정 {0}개, 안 읽은 메일 {1}통" -f @($S.events).Count, $S.unread) }
             } else {
-                if (-not $S.syncError -and $r.code -ne 'login') { Show-Bubble ("구글 연결이 잘 안 돼요.`n" + $err) 8 }
+                if (-not $S.syncError -and $r.code -notin @('login', 'relogin', 'stopped')) { Show-Bubble ("구글 연결이 잘 안 돼요.`n" + $err) 8 }
                 $S.syncError = $err
-                $S.nextSync = (Get-Date).AddSeconds(60)
+                $S.nextSync = (Get-Date).AddSeconds($(if ($r.code -in @('login', 'relogin', 'stopped')) { 600 } else { 60 }))
                 Write-Log "동기화 실패: $err"
             }
         }
@@ -1557,7 +1717,8 @@ function Get-UiState([string]$mode) {
         ok = $true
         dateLabel = ('{0}월 {1}일 {2}요일' -f $now.Month, $now.Day, $WeekKo[[int]$now.DayOfWeek])
         today = $today.ToString('yyyy-MM-dd', $Inv)
-        gas = @{ ready = [bool](Test-GasReady); url = [string]$Cfg.gasUrl; syncing = [bool]$S.syncing; needAuth = [bool]$Bridge.authOpened
+        gas = @{ ready = [bool](Test-GasReady); url = [string]$Cfg.gasUrl; syncing = [bool]$S.syncing; needAuth = [bool]$Bridge.loginWarned
+                 account = [string]$Cfg.account; accountName = [string]$Cfg.accountName; accountEmail = [string]$Cfg.accountEmail; loginOpen = [bool]($null -ne $Login.form -and -not $Login.done); loginErr = $(if ($Login.err) { $Login.err.Substring(10) } else { '' })
                  error = $(if ($S.syncError) { [string]$S.syncError } else { $null })
                  lastSync = $(if ($S.lastSync) { $S.lastSync.ToString('HH:mm') } else { $null }) }
         settings = (Get-SettingsState)
@@ -1809,9 +1970,9 @@ function Invoke-Api([string]$path, $j) {
                 $Cfg.gasUrl = $url
                 Save-Settings
                 if (-not $url) { $S.syncError = $null; return @{ ok = $true; message = '구글 연동을 껐어요' } }
-                $S.syncing = $false; $S.syncError = $null; $Bridge.authOpened = $false
+                $S.syncing = $false; $S.syncError = $null; $Bridge.loginWarned = $false
                 Start-Sync
-                return @{ ok = $true; message = '연결 확인하는 중이에요... (처음엔 작은 창이 잠깐 떠요)' }
+                return @{ ok = $true; message = '연결 주소를 바꿨어요' }
             }
             Save-Settings
             return @{ ok = $true; message = $msg }
@@ -1876,8 +2037,16 @@ function Invoke-Api([string]$path, $j) {
         }
         '/api/update' { Start-UpdateCheck $true; return @{ ok = $true; message = '새 버전이 있는지 확인할게요' } }
         '/api/weather' { $Wx.nextTry = Get-Date; $Wx.err = $null; return @{ ok = $true; message = '날씨를 새로 받아올게요' } }
+        '/api/account' {
+            switch ([string]$j.op) {
+                'login' { return (Open-LoginWindow ([string]$j.id) $false) }
+                'loginBrowser' { return (Open-LoginWindow ([string]$j.id) $true) }
+                'logout' { Sign-Out; return @{ ok = $true; message = '로그아웃했어요' } }
+            }
+            return @{ ok = $false }
+        }
         '/api/sync' {
-            if (-not (Test-GasReady)) { $UI.nav = 'set'; return @{ ok = $true; message = '설정 탭에서 구글을 연결해 주세요' } }
+            if (-not (Test-GasReady)) { $UI.nav = 'set'; return @{ ok = $true; message = '설정 탭에서 로그인해 주세요' } }
             $S.syncing = $false; Start-Sync
             return @{ ok = $true; message = '일정이랑 메일 확인해 볼게요' }
         }
@@ -1974,7 +2143,9 @@ public class OmokiNotebookForm : Form {
 }
 '@
 }
-function Init-WebViewNotebook {
+$script:WvLoaded = $null
+function Load-WebView2 {
+    if ($null -ne $script:WvLoaded) { return $script:WvLoaded }
     try {
         Add-Type -Path (Join-Path $WvDir 'Microsoft.Web.WebView2.Core.dll')
         Add-Type -Path (Join-Path $WvDir 'Microsoft.Web.WebView2.WinForms.dll')
@@ -1982,7 +2153,21 @@ function Init-WebViewNotebook {
         [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::SetLoaderDllFolderPath((Join-Path $WvDir "runtimes\$arch\native"))
         $ver = [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::GetAvailableBrowserVersionString()
         if (-not $ver) { throw 'WebView2 런타임이 없어요' }
-    } catch { Write-Log "WebView2 를 쓸 수 없어 크롬 창으로 대체: $_"; return $false }
+        $script:WvLoaded = $true
+    } catch { Write-Log "WebView2 를 쓸 수 없어 크롬 창으로 대체: $_"; $script:WvLoaded = $false }
+    return $script:WvLoaded
+}
+# 오목이 안 브라우저(WebView2) 하나 만들기 - 수첩·로그인·연결이 같은 저장소(구글 로그인)를 함께 씀
+function New-OmokiWebView {
+    $wv = New-Object Microsoft.Web.WebView2.WinForms.WebView2
+    $cp = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
+    $cp.UserDataFolder = Join-Path $DataDir 'webview'
+    $wv.CreationProperties = $cp
+    $wv.Dock = 'Fill'
+    return $wv
+}
+function Init-WebViewNotebook {
+    if (-not (Load-WebView2)) { return $false }
     $old = [OmokiWin]::EnterPerMonitor()
     try {
         $fx = New-Object OmokiNotebookForm
@@ -1992,12 +2177,8 @@ function Init-WebViewNotebook {
         $fx.Size = New-Object System.Drawing.Size(440, 720)
         $fx.Location = New-Object System.Drawing.Point(-3000, -3000)
         try { $fx.Icon = $TrayIcon } catch { }
-        $wv = New-Object Microsoft.Web.WebView2.WinForms.WebView2
-        $cp = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
-        $cp.UserDataFolder = Join-Path $DataDir 'webview'
-        $wv.CreationProperties = $cp
+        $wv = New-OmokiWebView
         $wv.DefaultBackgroundColor = [System.Drawing.Color]::FromArgb(21, 23, 28)
-        $wv.Dock = 'Fill'
         $fx.Controls.Add($wv)
         [void]$fx.Handle
         $wv.CreateControl()
@@ -3704,7 +3885,7 @@ function On-Tick {
     if ($S.tick % 25 -eq 7) { try { Tick-Update } catch { Write-Log "업데이트 오류: $_" } }
     if ($S.tick % 750 -eq 60) { try { Check-PC } catch { Write-Log "PC 상태 오류: $_" } }
     if ($S.tick -eq 150) { try { [void](Get-AppIndex) } catch { } ; Request-Rates }
-    if ($S.tick % 3 -eq 0) { Check-Quick; Check-Notebook }
+    if ($S.tick % 3 -eq 0) { Check-Quick; Check-Notebook; try { Pump-WvBridge } catch { Write-Log "연결 오류: $_"; $Bridge.cur = $null }; try { Check-Login } catch { } }
 
     Pump-Server
     Check-Hotkey

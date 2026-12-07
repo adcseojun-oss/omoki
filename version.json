@@ -1,11 +1,11 @@
 {
- "version": "3.2.2",
- "notes": "맥 DMG 설치와 앱 자동 교체 업데이트가 생겼어요.",
+ "version": "3.3.0",
+ "notes": "로그인 방식이 바뀌었어요. 수첩 > 설정에서 관리자에게 받은 아이디로 로그인해 주세요. (크롬 연결 도우미 창이 더 이상 뜨지 않아요)",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "284b4a082769c1a1a8a1e2e7b0813437eb274c00087f853334eff50274918f28"
+    "sha256": "d81e9cc3bc804b07f9d60bc6d9f1a3dd9fb8ab634986a0b902e04b63218d8631"
    },
    {
     "path": "README.txt",
@@ -13,11 +13,15 @@
    },
    {
     "path": "google/Code.gs",
-    "sha256": "dd4e1bcd0a70bfa42224d64e47a8887f30cc4d65f4e2fe981811fcb7d2fd61ae"
+    "sha256": "1ba90665ad2e3557b45505113b93cf523179200ba5b7de9ea8b0ffa60b9031be"
    },
    {
     "path": "google/SETUP_GOOGLE.txt",
     "sha256": "89e513b331826ee96cc1ca7a0e39f54d8a1f39c7d34a7962ee5141038cfb725b"
+   },
+   {
+    "path": "google/webapp_url.txt",
+    "sha256": "2020f90287c549482677912f110cfa7e0e402a1d3db15bf1a9f9f78abc107c18"
    },
    {
     "path": "launcher/OmokiLauncher.cs",
@@ -149,17 +153,17 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "2f807ba5d44512a4ee62e0074d5fd2eb279b53594efb546b26e99a915f4c8d58"
+    "sha256": "e87c2cfc15db31dad21941a3dd686fa9688589cdfd5fe68276ff4d78280d40a1"
    }
   ]
  },
  "mac": {
-  "version": "3.2.2",
-  "shell": 2,
+  "version": "3.3.0",
+  "shell": 3,
   "res": [
    {
     "path": "core.js",
-    "sha256": "c6acff55fc29e55adde6bdd40d357a2f5ffb4831d89935e099a9a5d412a6dc2c"
+    "sha256": "b62cda5a276c1a95140bc7c2ce0c8f33d4366e6b45abbe8df88e94762917de50"
    },
    {
     "path": "sprites/blink1.png",
@@ -275,7 +279,11 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "2f807ba5d44512a4ee62e0074d5fd2eb279b53594efb546b26e99a915f4c8d58"
+    "sha256": "e87c2cfc15db31dad21941a3dd686fa9688589cdfd5fe68276ff4d78280d40a1"
+   },
+   {
+    "path": "webapp_url.txt",
+    "sha256": "2020f90287c549482677912f110cfa7e0e402a1d3db15bf1a9f9f78abc107c18"
    }
   ],
   "src": [
@@ -285,11 +293,11 @@
    },
    {
     "path": "VERSION",
-    "sha256": "79b9fb49a71869140833837e3a27ae1722a41faf59746519fde5e1346f9dd5b8"
+    "sha256": "5eee6c0c5c6901f5e523f0a434bca4106e1ff7136deb451f982b0bb1a7b13716"
    },
    {
     "path": "google/Code.gs",
-    "sha256": "dd4e1bcd0a70bfa42224d64e47a8887f30cc4d65f4e2fe981811fcb7d2fd61ae"
+    "sha256": "1ba90665ad2e3557b45505113b93cf523179200ba5b7de9ea8b0ffa60b9031be"
    },
    {
     "path": "install.command",
@@ -337,7 +345,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "c6acff55fc29e55adde6bdd40d357a2f5ffb4831d89935e099a9a5d412a6dc2c"
+    "sha256": "b62cda5a276c1a95140bc7c2ce0c8f33d4366e6b45abbe8df88e94762917de50"
    },
    {
     "path": "res/sprites/blink1.png",
@@ -453,7 +461,11 @@
    },
    {
     "path": "res/ui/index.html",
-    "sha256": "2f807ba5d44512a4ee62e0074d5fd2eb279b53594efb546b26e99a915f4c8d58"
+    "sha256": "e87c2cfc15db31dad21941a3dd686fa9688589cdfd5fe68276ff4d78280d40a1"
+   },
+   {
+    "path": "res/webapp_url.txt",
+    "sha256": "2020f90287c549482677912f110cfa7e0e402a1d3db15bf1a9f9f78abc107c18"
    },
    {
     "path": "scripts/build_app.sh",
@@ -473,11 +485,15 @@
    },
    {
     "path": "src/Core.swift",
-    "sha256": "4ec1bc6710fcf206e48f00a6ba79083276723043c7b776e1b6252f0854f28e81"
+    "sha256": "bb944a738b8fa39fe5e6d6f4e98e125c658e8558e0bb6b62247f34ad9d355b8b"
    },
    {
     "path": "src/Hotkey.swift",
     "sha256": "6039d29f3e778b2bfb58ab6e04c2f36c63ac6f58a465ba495f68f88bb3b40c63"
+   },
+   {
+    "path": "src/Link.swift",
+    "sha256": "d6b9814aeb76fed26e84eb349cd20b52859af9e21361e8ef380f7a8088894fb8"
    },
    {
     "path": "src/Notebook.swift",
@@ -497,7 +513,7 @@
    },
    {
     "path": "src/Updater.swift",
-    "sha256": "208d5a830ba09c16597ebc0c105e8d8bc5eed5fc71586b4426789f3505895e6e"
+    "sha256": "19fccae1f79c8d7da21f077048cb3009e92f190ca31a5ebd192d72e511f4e77a"
    },
    {
     "path": "src/Util.swift",

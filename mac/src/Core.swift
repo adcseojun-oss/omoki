@@ -65,6 +65,9 @@ final class Core {
         let port: @convention(block) () -> Double = { Double(app.server.port) }
         let key: @convention(block) () -> String = { app.server.key }
         let ensureBridge: @convention(block) (String) -> String = { Sys.shared.ensureBridge($0) }
+        let linkRun: @convention(block) (String, String) -> Void = { i, u in DispatchQueue.main.async { Link.shared.run(id: i, url: u) } }
+        let openLogin: @convention(block) (String) -> Void = { u in DispatchQueue.main.async { Link.shared.openLogin(u) } }
+        let closeLogin: @convention(block) () -> Void = { DispatchQueue.main.async { Link.shared.closeLogin() } }
         let uiVer: @convention(block) () -> String = {
             let a = (try? FileManager.default.attributesOfItem(atPath: Paths.ui.appendingPathComponent("index.html").path))?[.modificationDate] as? Date
             return String(Int((a ?? Date.distantPast).timeIntervalSince1970))
@@ -85,7 +88,7 @@ final class Core {
         put("sys", sys); put("capture", capture); put("deleteShot", deleteShot); put("openShot", openShot); put("copyShot", copyShot)
         put("makeZip", makeZip); put("pill", pill); put("hearts", hearts); put("seasonCheck", seasonCheck); put("configChanged", configChanged)
         put("setHotkey", setHotkey); put("setStartup", setStartup); put("isStartup", isStartup); put("appList", appList)
-        put("secretGet", secretGet); put("secretSet", secretSet); put("port", port); put("key", key); put("ensureBridge", ensureBridge)
+        put("secretGet", secretGet); put("secretSet", secretSet); put("port", port); put("key", key); put("ensureBridge", ensureBridge); put("linkRun", linkRun); put("openLogin", openLogin); put("closeLogin", closeLogin)
         put("uiVer", uiVer); put("dictate", dictate); put("axTrusted", axTrusted); put("askAx", askAx); put("resText", resText); put("appVersion", appVersion); put("updateState", updateState); put("updateCheck", updateCheck)
         ctx.setObject(native, forKeyedSubscript: "native" as NSString)
 

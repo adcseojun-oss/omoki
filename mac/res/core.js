@@ -46,7 +46,7 @@ function fmtNum(d, maxDec) {
 
 // ---------------- 설정 ----------------
 var Cfg = {
-  wander: true, chatter: true, scale: 1.0, gasUrl: '', leadMin: 10, mailAlert: true, syncMin: 3,
+  wander: true, chatter: true, scale: 1.0, gasUrl: '', account: '', accountName: '', accountEmail: '', linkMode: '', leadMin: 10, mailAlert: true, syncMin: 3,
   briefDate: '', nudgeDate: '', hotkey: { code: 49, mods: 2048, label: '⌥ Space' },
   opacity: 1.0, seasonal: true, affection: 0, petDate: '',
   dndMeeting: true, dndFrom: '', dndTo: '', dndUntil: '',
@@ -56,7 +56,7 @@ var Cfg = {
   pcAlert: true, diskWarnDate: '', clipHistory: true, snipPaste: true, backupAt: '', autoUpdate: true, onboarded: false, lastVersion: '', updateNotes: ''
 };
 (function () { var j = loadJson('settings.json', null); if (j) for (var k in j) Cfg[k] = j[k]; })();
-if (!String(Cfg.gasUrl || '').trim()) { try { var wu = String(N.resText('webapp_url.txt') || '').trim(); if (/^https:\/\/script\.google\.com\/.+\/exec$/.test(wu)) Cfg.gasUrl = wu; } catch (e) { } }
+{ try { var wu = String(N.resText('webapp_url.txt') || '').trim(); if (/^https:\/\/script\.google\.com\/.+\/exec$/.test(wu)) Cfg.gasUrl = wu; } catch (e) { } }
 if (!Cfg.hotkey || typeof Cfg.hotkey !== 'object') Cfg.hotkey = { code: 49, mods: 2048, label: '⌥ Space' };
 function saveSettings() { saveJson('settings.json', Cfg); }
 
@@ -550,7 +550,7 @@ function bubble(text, secs, url) { N.bubble(String(text), secs === undefined ? 6
 function sendToast(t) { UI.toastId++; UI.toast = { id: UI.toastId, text: t }; }
 function notify(t, secs) { sendToast(t); bubble(t, secs || 4); N.alert(25); }
 function openNotebook(tab) { if (tab) UI.nav = tab; N.showNotebook(); }
-function gasReady() { return String(Cfg.gasUrl || '').trim() !== ''; }
+function gasReady() { return String(Cfg.gasUrl || '').trim() !== '' && String(Cfg.account || '').trim() !== ''; }
 
 // ---------------- 할 일 동작 ----------------
 function addTodo(text) {
@@ -869,17 +869,21 @@ function newBackup(dir, withCsv) {
   return N.makeZip(dir, 'Omoki_backup_' + stamp + '.zip', JSON.stringify(files), withCsv ? 0 : 8);
 }
 
-// ---------------- 구글 연결 (크롬 연결 도우미) ----------------
-var Bridge = { queue: [], inflight: {}, nextId: 0, session: uid(), lastSeen: 0, launchedAt: 0, authOpened: false };
+// ---------------- 구글 연결 (오목이 안의 숨은 브라우저. 예전 앱이면 크롬 연결 도우미) ----------------
+var Bridge = { queue: [], inflight: {}, nextId: 0, session: uid(), lastSeen: 0, launchedAt: 0, authOpened: false, loginWarned: false };
+var Login = { open: false, id: '', err: '', chrome: false };
+function hasLink() { return typeof N.linkRun === 'function' && Cfg.linkMode !== 'chrome'; }
 function gasToken() { var t = N.secretGet('gastoken'); if (!t || t.length < 32) { t = uid() + uid(); N.secretSet('gastoken', t); } return t; }
 function sendGas(kind, params, ctx) {
   var base = String(Cfg.gasUrl || '').trim(); if (!base) return false;
   var q = 'action=' + (kind === 'add' ? 'add' : kind === 'ping' ? 'ping' : 'sync') + '&token=' + encodeURIComponent(gasToken());
   if (params) for (var k in params) q += '&' + k + '=' + encodeURIComponent(String(params[k]));
   var id = ++Bridge.nextId;
-  Bridge.queue.push({ cmd: 'gas', id: id, url: base + (base.indexOf('?') >= 0 ? '&' : '?') + q });
+  var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + q;
   Bridge.inflight[id] = { kind: kind, ctx: ctx, at: Date.now() };
   if (kind === 'sync') S.syncing = true;
+  if (hasLink()) { N.linkRun(String(id), url); return true; }
+  Bridge.queue.push({ cmd: 'gas', id: id, url: url });
   ensureBridge();
   return true;
 }
@@ -893,6 +897,57 @@ function ensureBridge() {
 }
 function bridgePop() { Bridge.lastSeen = Date.now(); var c = Bridge.queue.shift(); return c ? JSON.stringify(c) : ''; }
 function openGasAuth() { var u = String(Cfg.gasUrl || '').trim(); if (u) N.openBrowser(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'action=ping'); }
+// 숨은 브라우저 결과: 마지막 주소의 host, 화면 글자(JSON), 오류
+function onLinkResult(id, host, body, err) {
+  var f = Bridge.inflight[id]; if (!f) return;
+  delete Bridge.inflight[id];
+  var r;
+  if (err) r = { ok: false, code: 'gas', error: '연결 실패: ' + err };
+  else {
+    var d = null, i1 = body.indexOf('{'), i2 = body.lastIndexOf('}');
+    if (i1 >= 0 && i2 > i1 && !/^accounts\./.test(host)) { try { d = JSON.parse(body.substring(i1, i2 + 1)); } catch (e) { } }
+    if (d && d.ok !== undefined) r = d.ok ? { ok: true, data: d } : { ok: false, code: String(d.code || ''), error: String(d.error || '') };
+    else if (/^accounts\.google\.com/.test(host)) r = { ok: false, code: 'login', error: '구글 로그인이 풀렸어요. 수첩 > 설정에서 다시 로그인해 주세요.' };
+    else { r = { ok: false, code: 'login', error: '구글 연결 권한을 다시 확인해야 해요. 수첩 > 설정에서 다시 로그인해 주세요.' }; log('연결 응답 이상: ' + host + ' ' + String(body).slice(0, 120).replace(/\s+/g, ' ')); }
+  }
+  handleGas(f.kind, f.ctx, r);
+}
+// ---- 로그인: 관리자가 준 아이디 → 회사 구글 계정 로그인 창 → 연결 완료 ----
+function loginUrl(id, token) { var b = String(Cfg.gasUrl || '').trim(); return b + (b.indexOf('?') >= 0 ? '&' : '?') + 'page=login&os=mac&id=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(token); }
+function startLogin(id, browser) {
+  id = String(id || '').trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_.-]{1,31}$/.test(id)) return { ok: false, message: '아이디를 확인해 주세요. (영문·숫자)' };
+  if (!String(Cfg.gasUrl || '').trim()) return { ok: false, message: '연결 주소가 없어요. 관리자에게 문의해 주세요.' };
+  var token = uid() + uid(); N.secretSet('gastoken', token);
+  Login.id = id; Login.err = ''; Login.chrome = false;
+  if (!browser && typeof N.openLogin === 'function') { Cfg.linkMode = ''; Login.open = true; N.openLogin(loginUrl(id, token)); return { ok: true, message: '열린 창에서 회사 구글 계정으로 로그인해 주세요' }; }
+  // 예전 앱: 브라우저에서 로그인
+  Login.chrome = true; Cfg.account = id; Cfg.accountName = ''; Cfg.accountEmail = ''; Cfg.linkMode = 'chrome'; saveSettings(); N.configChanged();
+  N.openBrowser(loginUrl(id, token)); S.syncing = false; S.syncError = null; S.nextSync = Date.now() + 20000;
+  return { ok: true, message: '브라우저에서 회사 구글 계정으로 로그인해 주세요' };
+}
+function onLoginTitle(t) {
+  t = String(t || '');
+  if (t.indexOf('OMOKI_OK|') === 0) {
+    var p = t.split('|');
+    Login.open = false; Login.err = '';
+    Cfg.account = Login.id; Cfg.accountEmail = p[1] || ''; Cfg.accountName = p[2] || ''; saveSettings(); N.configChanged();
+    S.syncing = false; S.syncError = null; S.nextSync = Date.now(); Bridge.loginWarned = false;
+    S.events = []; S.mails = []; S.unread = 0; S.mailPrimed = false;
+    log('로그인 완료: ' + Cfg.account + ' (' + Cfg.accountEmail + ')');
+    notify('로그인했어요! ' + (Cfg.accountName ? Cfg.accountName + '님' : Cfg.account) + '\n캘린더·메일을 가져올게요.', 6);
+    return true;
+  }
+  if (t.indexOf('OMOKI_ERR|') === 0 && Login.err !== t) { Login.err = t; sendToast(t.substring(10)); }
+  return false;
+}
+function signOut() {
+  if (typeof N.closeLogin === 'function') N.closeLogin();
+  Login.open = false; Cfg.account = ''; Cfg.accountName = ''; Cfg.accountEmail = ''; Cfg.linkMode = ''; saveSettings(); N.configChanged();
+  N.secretSet('gastoken', '');
+  S.events = []; S.mails = []; S.unread = 0; S.syncError = null; S.lastSync = null; S.syncing = false;
+  Bridge.queue = []; Bridge.inflight = {};
+}
 function checkBridge() {
   for (var id in Bridge.inflight) {
     var f = Bridge.inflight[id];
@@ -903,20 +958,23 @@ function handleGas(kind, ctx, r) {
   var err = null;
   if (!r.ok) {
     err = String(r.error || '연결 오류');
-    if (r.code === 'login') {
-      err = '브라우저에서 회사 구글 계정 로그인과 권한 허용이 필요해요. 열린 창에서 확인해 주세요.';
-      if (!Bridge.authOpened) { Bridge.authOpened = true; openGasAuth(); bubble('브라우저 창이 열렸어요.\n회사 구글 계정으로 로그인하고 [허용]을 눌러 주세요.', 0); N.alert(60); }
+    if (r.code === 'login' || r.code === 'relogin' || r.code === 'stopped') {
+      if (Login.chrome && r.code === 'login' && !hasLink()) err = '브라우저에서 회사 구글 계정 로그인을 마쳐 주세요.';
+      if (!Bridge.loginWarned) { Bridge.loginWarned = true; bubble('구글 연결이 끊겼어요.\n' + err + '\n(눌러서 설정 열기)', 0, 'omoki:tab:set'); N.alert(40); }
     }
   }
   if (kind === 'sync') {
     S.syncing = false;
     if (!err) {
-      if (S.syncError && Bridge.authOpened) notify('구글 캘린더랑 지메일에 연결됐어요!', 5);
+      if (S.syncError && Bridge.loginWarned) notify('구글 캘린더랑 지메일에 다시 연결됐어요!', 5);
+      Bridge.loginWarned = false;
+      if (r.data && r.data.user && !Cfg.accountEmail) { Cfg.accountEmail = String(r.data.user); Cfg.accountName = String(r.data.name || ''); saveSettings(); }
       applySync(r.data);
       if (!S.syncLogged) { S.syncLogged = true; log('구글 연결 성공: 일정 ' + S.events.length + '개, 안 읽은 메일 ' + S.unread + '통'); }
     } else {
-      if (!S.syncError && r.code !== 'login') bubble('구글 연결이 잘 안 돼요.\n' + err, 8);
-      S.syncError = err; S.nextSync = Date.now() + 60000; log('동기화 실패: ' + err);
+      var lg = r.code === 'login' || r.code === 'relogin' || r.code === 'stopped';
+      if (!S.syncError && !lg) bubble('구글 연결이 잘 안 돼요.\n' + err, 8);
+      S.syncError = err; S.nextSync = Date.now() + (lg ? 600000 : 60000); log('동기화 실패: ' + err);
     }
   } else if (kind === 'add') {
     UI.adding = false;
@@ -1086,7 +1144,8 @@ function uiState() {
   var st = {
     ok: true, platform: 'mac', hotkeyLabel: Cfg.hotkey.label,
     dateLabel: (nw.getMonth() + 1) + '월 ' + nw.getDate() + '일 ' + WK[nw.getDay()] + '요일', today: ymd(today),
-    gas: { ready: gasReady(), url: Cfg.gasUrl, syncing: S.syncing, needAuth: Bridge.authOpened, error: S.syncError, lastSync: S.lastSync ? hm(S.lastSync) : null },
+    gas: { ready: gasReady(), url: Cfg.gasUrl, syncing: S.syncing, needAuth: Bridge.loginWarned, error: S.syncError,
+      account: Cfg.account || '', accountName: Cfg.accountName || '', accountEmail: Cfg.accountEmail || '', loginOpen: !!Login.open, loginErr: Login.err ? Login.err.substring(10) : '', lastSync: S.lastSync ? hm(S.lastSync) : null },
     settings: settingsState(), events: evs, todos: tds,
     memos: Memos.map(function (m) { return { id: m.id, text: m.text, created: (m.created.getMonth() + 1) + '월 ' + m.created.getDate() + '일 ' + hm(m.created), img: m.img || '' }; }),
     mail: { unread: S.unread, items: S.mails.map(function (m) { return { id: m.id, subject: m.subject, from: m.from, time: sameDay(m.date, nw) ? hm(m.date) : (m.date.getMonth() + 1) + '/' + m.date.getDate() }; }) },
@@ -1182,8 +1241,13 @@ function apiCall(path, j) {
       return { ok: true, message: addCalendarEvent(title, atTime(d, +tm[1], +tm[2]), mins, false, String(j.location || '')) };
     }
     case '/api/settings': return apiSettings(j);
+    case '/api/account':
+      if (j.op === 'login') return startLogin(j.id, false);
+      if (j.op === 'loginBrowser') return startLogin(j.id, true);
+      if (j.op === 'logout') { signOut(); return { ok: true, message: '로그아웃했어요' }; }
+      return { ok: false };
     case '/api/sync':
-      if (!gasReady()) { UI.nav = 'set'; return { ok: true, message: '설정 탭에서 구글을 연결해 주세요' }; }
+      if (!gasReady()) { UI.nav = 'set'; return { ok: true, message: '설정 탭에서 로그인해 주세요' }; }
       S.syncing = false; startSync(); return { ok: true, message: '일정이랑 메일 확인해 볼게요' };
     case '/api/open':
       switch (j.what) {
@@ -1282,8 +1346,8 @@ function apiSettings(j) {
     if (url && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { saveSettings(); return { ok: false, message: '웹앱 주소는 https://script.google.com/ 으로 시작하고 /exec 로 끝나야 해요.' }; }
     Cfg.gasUrl = url; saveSettings(); N.configChanged();
     if (!url) { S.syncError = null; return { ok: true, message: '구글 연동을 껐어요' }; }
-    S.syncing = false; S.syncError = null; Bridge.authOpened = false; startSync();
-    return { ok: true, message: '연결 확인하는 중이에요... (처음엔 작은 크롬 창이 잠깐 떠요)' };
+    S.syncing = false; S.syncError = null; Bridge.loginWarned = false; startSync();
+    return { ok: true, message: '연결 주소를 바꿨어요' };
   }
   saveSettings(); N.configChanged();
   return { ok: true, message: msg };
@@ -1342,6 +1406,9 @@ var core = {
   quickPreview: function (text, kind) { try { return JSON.stringify(quickPreviewObj(text, kind)); } catch (e) { log('미리보기 오류: ' + e); return '{}'; } },
   quickSubmit: function (text, kind) { try { return JSON.stringify(quickSubmitObj(String(text || '').trim(), kind, false)); } catch (e) { log('입력 오류: ' + e); return JSON.stringify({ fail: true, message: '처리하지 못했어요' }); } },
   bridgePop: bridgePop,
+  onLinkResult: onLinkResult,
+  onLoginTitle: onLoginTitle,
+  onLoginClosed: function () { Login.open = false; },
   bubbleClick: function (url) { var m = /^omoki:tab:(\w+)$/.exec(url); if (m) openNotebook(m[1]); else if (url === 'omoki:focus') startFocus(0); else if (url && url.indexOf('omoki:') !== 0) N.open(url); },
   noteUpdate: noteUpdate,
   onClip: onClip, onCapture: onCapture, onFetch: onFetch, pet: pet,
