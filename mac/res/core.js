@@ -1406,7 +1406,8 @@ var core = {
       function () { if (S.tick % 5 === 0) checkLife(); },
       function () { if (S.tick % 30 === 3) checkPC(); },
       function () { if (S.tick === 6) { requestRates(); getApps(); } },
-      function () { if (S.tick === 4) showUpdatedNote(); }
+      function () { if (S.tick === 4) showUpdatedNote(); },
+      function () { if (S.tick === 5 && !Cfg.onboarded) openNotebook(''); }
     ];
     for (var i = 0; i < steps.length; i++) { try { steps[i](); } catch (e) { if (S.tick < 3600 || S.tick % 600 === 0) log('tick 오류(' + i + '): ' + e + ' ' + (e.stack || '')); } }
   },

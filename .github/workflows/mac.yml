@@ -33,8 +33,17 @@ jobs:
           SH=$(grep -Eo 'shellVersion = [0-9]+' mac/src/Updater.swift | grep -Eo '[0-9]+')
           mkdir -p out dmgroot
           cp -R dist/Omoki.app dmgroot/
-          ln -s /Applications dmgroot/Applications
-          hdiutil create -volname "Omoki" -srcfolder dmgroot -ov -format UDZO out/Omoki.dmg
+          # 배경(화살표 안내)이 있는 설치 창. 안 되면 예전처럼 단순한 DMG
+          tiffutil -cathidpicheck mac/dmg/background.png mac/dmg/background@2x.png -out dmg_bg.tiff
+          brew install create-dmg >/dev/null 2>&1 || true
+          if ! create-dmg --volname "오목이 설치" --background dmg_bg.tiff --window-pos 200 120 --window-size 660 420 \
+                --icon-size 112 --text-size 13 --icon "Omoki.app" 165 205 --hide-extension "Omoki.app" \
+                --app-drop-link 495 205 out/Omoki.dmg dmgroot/; then
+            echo "::warning::create-dmg 실패 - 단순 DMG 로 만들어요"
+            rm -f out/Omoki.dmg
+            ln -s /Applications dmgroot/Applications
+            hdiutil create -volname "Omoki" -srcfolder dmgroot -ov -format UDZO out/Omoki.dmg
+          fi
           ditto -c -k --keepParent dist/Omoki.app out/Omoki-app.zip
           shasum -a 256 out/Omoki-app.zip | cut -d' ' -f1 > out/Omoki-app.zip.sha256
           echo "$VER $SH" > out/Omoki-app.version

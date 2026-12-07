@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.4.0'
+$AppVersion = '3.5.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -2262,6 +2262,7 @@ function Toggle-Notebook {
     if ($script:NbForm.Visible -and [OmokiWin]::IsFront($script:NbForm.Handle)) { Hide-Notebook } else { Open-Notebook '' }
 }
 function Check-Notebook {
+    if ($UI.firstOpenAt -and (Get-Date) -ge $UI.firstOpenAt) { $UI.firstOpenAt = $null; try { Open-Notebook '' } catch { } }
     if (-not $script:UseWv) { Check-NotebookChrome; return }
     if ($UI.vtAt -ne [datetime]::MinValue -and (Get-Date) -ge $UI.vtAt) {
         $UI.vtAt = [datetime]::MinValue
@@ -4090,6 +4091,7 @@ $form.add_Shown({
     Show-Bubble $msg 5
     Start-Alert 40
     try { Play-Chirp 'hello' } catch { }
+    if (-not $Cfg.onboarded) { $UI.firstOpenAt = (Get-Date).AddSeconds(4) }   # 처음이면 수첩을 열어 사용 방법 안내
     try { Show-UpdatedNote } catch { }
 })
 

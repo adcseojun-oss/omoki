@@ -1,11 +1,11 @@
 {
- "version": "3.4.0",
- "notes": "오목이에게 짹짹 효과음이 생겼어요. (수첩 > 설정 > 오목이 > 효과음에서 끌 수 있어요)",
+ "version": "3.5.0",
+ "notes": "처음 켤 때 사용 방법·로그인 안내가 나와요. (설정 > 도움말 다시 보기)",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "7f4a49f463a8e0ab4708a5080c1a78f6ebfb2502f4ba8748e4c2d3b59f93618a"
+    "sha256": "fb523604275d44f92ad537ef24d4f629237d0d45b0f9e852cf3527eec430a609"
    },
    {
     "path": "README.txt",
@@ -177,17 +177,17 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "79720c4b5210caf395fc195eb85c55dda02a20d622f324fbbb0fc8dcf589292a"
+    "sha256": "a92055a46524ed599e99f3cf7988ad96beef3804a416ed11b4125ce65ab1103c"
    }
   ]
  },
  "mac": {
-  "version": "3.4.0",
+  "version": "3.5.0",
   "shell": 4,
   "res": [
    {
     "path": "core.js",
-    "sha256": "459def989b590cce7017b2f4f326252024ebaada1e2a274c90ef99336a719b08"
+    "sha256": "319f3effbdd9dfbd6abbf700d701c0fb7d959fdd92eb5f9801ebd4246977cc62"
    },
    {
     "path": "sounds/chirp_alert.wav",
@@ -327,7 +327,7 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "79720c4b5210caf395fc195eb85c55dda02a20d622f324fbbb0fc8dcf589292a"
+    "sha256": "a92055a46524ed599e99f3cf7988ad96beef3804a416ed11b4125ce65ab1103c"
    },
    {
     "path": "webapp_url.txt",
@@ -341,7 +341,15 @@
    },
    {
     "path": "VERSION",
-    "sha256": "f5e3e93e58ffc2a20a3ca53e8025bc50d7c1dccbef4b34e2388aa9bbf8678466"
+    "sha256": "76120c1f2c4311c2154c22a6b58e00e411e0ebe76afae0daf608d9196c61f114"
+   },
+   {
+    "path": "dmg/background.png",
+    "sha256": "32d2ecd79740ad85cb70fa5cf0031d2165c4177643837545cb49fbcee168a3cb"
+   },
+   {
+    "path": "dmg/background@2x.png",
+    "sha256": "a42812a690a67773a2a58e7d04b46ed07e0c730eab5c47f0f7f3560aaf09533c"
    },
    {
     "path": "google/Code.gs",
@@ -393,7 +401,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "459def989b590cce7017b2f4f326252024ebaada1e2a274c90ef99336a719b08"
+    "sha256": "319f3effbdd9dfbd6abbf700d701c0fb7d959fdd92eb5f9801ebd4246977cc62"
    },
    {
     "path": "res/sounds/chirp_alert.wav",
@@ -533,7 +541,7 @@
    },
    {
     "path": "res/ui/index.html",
-    "sha256": "79720c4b5210caf395fc195eb85c55dda02a20d622f324fbbb0fc8dcf589292a"
+    "sha256": "a92055a46524ed599e99f3cf7988ad96beef3804a416ed11b4125ce65ab1103c"
    },
    {
     "path": "res/webapp_url.txt",

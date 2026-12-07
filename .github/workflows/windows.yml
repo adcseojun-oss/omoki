@@ -1,0 +1,50 @@
+name: windows-setup
+
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', 'installer/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inno Setup 준비
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { choco install innosetup -y --no-progress | Out-Null; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          $lang = Join-Path (Split-Path $iscc) 'Languages\Korean.isl'
+          if (Test-Path $lang) { Copy-Item $lang installer\Korean.isl }
+          else {
+            foreach ($u in @('https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Korean.isl', 'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Korean.isl')) {
+              try { Invoke-WebRequest $u -OutFile installer\Korean.isl; break } catch { }
+            }
+          }
+          if (-not (Test-Path installer\Korean.isl)) { Copy-Item (Join-Path (Split-Path $iscc) 'Default.isl') installer\Korean.isl }
+          "ISCC=$iscc" | Out-File -Append $env:GITHUB_ENV
+
+      - name: 설치 파일 만들기
+        shell: pwsh
+        run: |
+          $ver = ([regex]::Match((Get-Content windows\Omoki.ps1 -Raw), "\`$AppVersion = '([^']+)'")).Groups[1].Value
+          & $env:ISCC "/DAppVer=$ver" installer\omoki.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Item out\OmokiSetup.exe | Format-List Name, Length
+
+      - name: 'setup' 릴리스에 올리기 (고정 주소)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view setup 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create setup --latest=false --title "오목이 윈도우 설치 파일" --notes "OmokiSetup.exe 를 받아서 실행하면 끝이에요. (Windows 의 PC 보호 창이 뜨면 [추가 정보] → [실행])"
+          }
+          gh release upload setup out\OmokiSetup.exe --clobber
