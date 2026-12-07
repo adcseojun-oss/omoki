@@ -88,7 +88,7 @@ final class Quick: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         field.isBordered = false; field.drawsBackground = false; field.focusRingType = .none
         field.font = NSFont.systemFont(ofSize: 15)
         field.textColor = inkColor
-        field.placeholderString = "할 일·일정·메모 · =계산 · /바로가기"
+        field.placeholderString = "무엇이든 말해 보세요 · 카톡 켜줘 · 오늘 일정 뭐야"
         field.delegate = self
         field.cell?.usesSingleLineMode = true
         field.cell?.isScrollable = true

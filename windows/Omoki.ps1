@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.6.0'
+$AppVersion = '3.7.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -709,12 +709,285 @@ function New-CmdAction([string]$id, [int]$arg) {
     return @{ type = 'cmd'; id = $id; arg = $arg; label = $label }
 }
 $AppAlias = New-Map @('엑셀', 'excel', '워드', 'word', '파워포인트', 'powerpoint', '피피티', 'powerpoint', 'ppt', 'powerpoint', '크롬', 'chrome', '엣지', 'edge', '슬랙', 'slack', '팀즈', 'teams', '아웃룩', 'outlook', '원노트', 'onenote', '노션', 'notion', '줌', 'zoom', '카톡', '카카오톡', '브이에스코드', 'visual studio code', '비주얼스튜디오코드', 'visual studio code', 'vscode', 'visual studio code', '한글', '한글', '구글크롬', 'chrome', '파이어폭스', 'firefox', '스포티파이', 'spotify')
+# ================= 말로 시키기 (ui\assistant.json 사전) =================
+if (-not ('OmokiVol' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class OmokiVol {
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    public static void Press(byte vk, int times) { for (int i = 0; i < times; i++) { keybd_event(vk, 0, 0, UIntPtr.Zero); keybd_event(vk, 0, 2, UIntPtr.Zero); } }
+}
+'@
+}
+$script:Ast = $null
+$AstSuffix = '(앱|어플|어플리케이션|프로그램|사이트|홈페이지|홈피|웹사이트|창|화면|좀|을|를|은|는|이|가|에|로|으로|에서)$'
+function Get-Ast {
+    if ($script:Ast) { return $script:Ast }
+    $ax = $null
+    try { $ax = [System.IO.File]::ReadAllText((Join-Path $UiDir 'assistant.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json } catch { Write-Log "assistant.json 읽기 실패: $_" }
+    if (-not $ax) { $ax = [pscustomobject]@{ apps = @(); sites = @(); folders = @(); settings = @(); intents = @(); chat = [pscustomobject]@{}; help = @() } }
+    foreach ($it in $ax.intents) {
+        try { $it | Add-Member -NotePropertyName rx -NotePropertyValue ([regex]::new([string]$it.re, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) -Force }
+        catch { Write-Log "명령 패턴 오류 $($it.id): $_" }
+    }
+    foreach ($grp in @($ax.apps, $ax.sites, $ax.folders, $ax.settings)) {
+        foreach ($it in $grp) { $ks = @((Norm $it.n)) + @($it.a | ForEach-Object { Norm $_ }); $it | Add-Member -NotePropertyName ks -NotePropertyValue $ks -Force }
+    }
+    $script:Ast = $ax
+    return $ax
+}
+function Ast-Clean([string]$tx) {
+    $tx = $tx.Trim() -replace '[?!.~ㅎㅋㅠㅜ]+$', ''
+    $tx = $tx -replace '^(오목아|오목이야|오목이|목아)\s*[,!]?\s*', ''
+    return ($tx -replace '\s+', ' ').Trim()
+}
+function Ast-Lookup([string]$nm) {
+    $ax = Get-Ast
+    $kq = (Norm $nm) -replace '[!?.~,]', ''
+    for ($tr = 0; $tr -lt 4 -and $kq; $tr++) {
+        foreach ($it in $ax.apps) { if ($it.ks -contains $kq) { return @{ kind = 'app'; item = $it } } }
+        foreach ($it in $ax.sites) { if ($it.ks -contains $kq) { return @{ kind = 'site'; item = $it } } }
+        foreach ($it in $ax.folders) { if ($it.ks -contains $kq) { return @{ kind = 'folder'; item = $it } } }
+        foreach ($it in $ax.settings) { if ($it.ks -contains $kq) { return @{ kind = 'setting'; item = $it } } }
+        $k2 = $kq -replace $AstSuffix, ''
+        if ($k2 -eq $kq -or -not $k2) { break }
+        $kq = $k2
+    }
+    return $null
+}
+function Ast-StrictFind($items, [string]$qx) {
+    $nq = Norm $qx
+    if (-not $nq) { return $null }
+    $best = $null; $bs = 0
+    foreach ($it in $items) {
+        $kk = if ($it.key) { [string]$it.key } else { Norm $it.name }
+        $sc = 0
+        if ($kk -eq $nq) { $sc = 3000 } elseif ($kk.StartsWith($nq)) { $sc = 2000 - $kk.Length } elseif ($nq.Length -ge 3 -and $kk.Contains($nq)) { $sc = 1000 - $kk.Length }
+        if ($sc -gt $bs) { $bs = $sc; $best = $it }
+    }
+    return $best
+}
+function Ast-Resolve([string]$nm) {
+    $nm = $nm.Trim()
+    if (-not $nm) { return $null }
+    $hit = Ast-Lookup $nm
+    if ($hit) {
+        $it = $hit.item
+        if ($hit.kind -eq 'app') {
+            $apps = Get-AppIndex
+            foreach ($wn in @($it.win)) { if (-not $wn) { continue }; $ap = Ast-StrictFind $apps $wn; if ($ap) { return @{ name = [string]$it.n; target = $ap.target } } }
+            if ($it.url) { return @{ name = [string]$it.n; url = [string]$it.url } }
+            return @{ name = [string]$it.n; missing = $true }
+        }
+        if ($hit.kind -eq 'site') { return @{ name = [string]$it.n; url = [string]$it.url } }
+        if ($hit.kind -eq 'folder') { return @{ name = [string]$it.n; folder = [string]$it.id } }
+        if ($hit.kind -eq 'setting') { if ($it.win) { return @{ name = [string]$it.n; uri = [string]$it.win } }; return @{ name = [string]$it.n; missing = $true } }
+    }
+    $ln = Ast-StrictFind $Links $nm
+    if ($ln) { return @{ name = [string]$ln.name; target = $ln.target } }
+    $ap2 = Ast-StrictFind (Get-AppIndex) $nm
+    if ($ap2) { return @{ name = [string]$ap2.name; target = $ap2.target } }
+    $u = $nm -replace '\s', ''
+    if ($u -match '^(https?://)?[\w-]+(\.[\w-]+)+(/\S*)?$') { return @{ name = $u; url = $(if ($u -match '^https?:') { $u } else { 'https://' + $u }) } }
+    return $null
+}
+function Ast-FolderPath([string]$id) {
+    switch ($id) {
+        'downloads' { return (Join-Path $env:USERPROFILE 'Downloads') }
+        'desktop' { return [Environment]::GetFolderPath('Desktop') }
+        'documents' { return [Environment]::GetFolderPath('MyDocuments') }
+        'pictures' { return [Environment]::GetFolderPath('MyPictures') }
+        'videos' { return [Environment]::GetFolderPath('MyVideos') }
+        'music' { return [Environment]::GetFolderPath('MyMusic') }
+        'shots' { return $ShotDir }
+    }
+    return $env:USERPROFILE
+}
+function Get-Intent([string]$text) {
+    $tx = Ast-Clean $text
+    if (-not $tx) { return $null }
+    $ax = Get-Ast
+    foreach ($it in $ax.intents) {
+        if (-not $it.rx) { continue }
+        $mx = $it.rx.Match($tx)
+        if (-not $mx.Success) { continue }
+        $aa = if ($it.a) { $mx.Groups[[int]$it.a].Value.Trim() } else { '' }
+        $nn = 0; if ($it.n) { [void][int]::TryParse($mx.Groups[[int]$it.n].Value, [ref]$nn) }
+        $xx = if ($it.x) { $mx.Groups[[int]$it.x].Value.Trim() } else { '' }
+        $uu = if ($it.u) { $mx.Groups[[int]$it.u].Value } else { '' }
+        $act = @{ type = 'intent'; id = [string]$it.id; op = [string]$it.op; a = $aa; n = $nn; x = $xx; u = $uu; label = [string]$it.label; res = $null }
+        $skip = $false
+        if ($act.op -eq 'open') {
+            $rr = Ast-Resolve $aa
+            if (-not $rr) { $skip = $true }
+            else { $act.res = $rr; $act.label = $(if ($rr.missing) { "$($rr.name) (이 PC에 없어요)" } else { "열기 · $($rr.name)" }) }
+        } elseif ($act.op -eq 'close') {
+            $hc = Ast-Lookup $aa
+            if (-not $hc -or $hc.kind -ne 'app' -or @($hc.item.proc).Count -eq 0) { $skip = $true }
+            else { $act.res = @{ name = [string]$hc.item.n; proc = @($hc.item.proc) }; $act.label = "$($hc.item.n) 끄기" }
+        } elseif ($act.op -eq 'search' -and $act.id -eq 'search') {
+            $r2 = Ast-Resolve $aa
+            if ($r2 -and -not $r2.missing) { $act.op = 'open'; $act.res = $r2; $act.label = "열기 · $($r2.name)" }
+        } elseif ($act.op -in @('memo', 'todo', 'event', 'search', 'map', 'translate') -and -not $aa) { $skip = $true }
+        if ($skip) { continue }
+        if ($act.op -eq 'focus' -and -not $act.n) { $act.n = [int]$Cfg.focusMin; if (-not $act.n) { $act.n = 25 } }
+        if ($act.op -eq 'timer') { if ($uu -eq '초') { $act.n = [Math]::Max(1, [int][Math]::Ceiling($act.n / 60)) }; if (-not $act.n) { $act.n = 5 } }
+        if ($act.op -eq 'dnd') { if (-not $act.n) { $act.n = 60 }; if ($uu -eq '시간') { $act.n = $act.n * 60 } }
+        if ($act.id -in @('schedule', 'schedule2') -and -not $act.x) { $act.x = '오늘' }
+        $ash = if ($aa.Length -gt 24) { $aa.Substring(0, 23) + '…' } else { $aa }
+        $act.label = $act.label.Replace('{a}', $ash).Replace('{n}', [string]$act.n).Replace('{x}', [string]$act.x)
+        if ($act.op -eq 'dnd' -and $act.n -ge 60 -and $act.n % 60 -eq 0) { $act.label = $act.label.Replace("$($act.n)분", "$($act.n / 60)시간") }
+        return $act
+    }
+    return $null
+}
+function Ast-Pick($list) { $l = @($list); if ($l.Count -eq 0) { return '' }; return [string]($l | Get-Random) }
+function Ast-Say([string]$tx, [int]$sec = 6) { Wake-Up; Show-Bubble $tx $sec; Start-Alert 25; return @{ message = $tx; hide = $true; said = $true } }
+function Ast-Info($ac) {
+    $now = Get-Date; $today = $now.Date
+    switch ($ac.id) {
+        'time' { $h = $now.Hour; return ('{0} {1}시 {2}분이에요.' -f $(if ($h -lt 12) { '오전' } else { '오후' }), $(if ($h % 12) { $h % 12 } else { 12 }), $now.Minute) }
+        'date' { return ('{0}월 {1}일 {2}요일이에요.' -f $now.Month, $now.Day, $WeekKo[[int]$now.DayOfWeek]) }
+        { $_ -in @('schedule', 'schedule2') } {
+            if (-not (Test-GasReady)) { return '로그인하면 구글 캘린더 일정을 알려 드릴게요. (수첩 > 설정)' }
+            $tmr = ($ac.x -eq '내일')
+            $day = if ($tmr) { $today.AddDays(1) } else { $today }; $end = $day.AddDays(1)
+            $evs = @($S.events | Where-Object { $_ -and $_.start -lt $end -and $_.end -gt $day -and ($tmr -or $_.allDay -or $_.end -gt $now) })
+            if ($evs.Count -eq 0) { if ($tmr) { return '내일은 일정이 없어요.' } else { return '오늘은 남은 일정이 없어요.' } }
+            $ls = @($evs | Select-Object -First 5 | ForEach-Object { '· ' + $(if ($_.allDay) { '종일' } else { $_.start.ToString('HH:mm') }) + ' ' + $_.title })
+            $more = if ($evs.Count -gt 5) { "`n외 $($evs.Count - 5)개" } else { '' }
+            return ("{0} 일정 {1}개`n{2}{3}" -f $ac.x, $evs.Count, ($ls -join "`n"), $more)
+        }
+        'todos' {
+            $open = @($Todos | Where-Object { -not $_.done -and (Get-TodoGroup $_) -in @('오늘', '밀린 일') })
+            $all = @($Todos | Where-Object { -not $_.done }).Count
+            if ($open.Count -eq 0) { if ($all) { return "오늘 할 일은 다 했어요! (나중 할 일 $all개)" } else { return '남은 할 일이 없어요. 최고예요!' } }
+            $ls = @($open | Select-Object -First 5 | ForEach-Object { '· ' + $_.title })
+            $more = if ($open.Count -gt 5) { "`n외 $($open.Count - 5)개" } else { '' }
+            return ("오늘 할 일 {0}개`n{1}{2}" -f $open.Count, ($ls -join "`n"), $more)
+        }
+        'mail' {
+            if (-not (Test-GasReady)) { return '로그인하면 새 메일을 알려 드릴게요. (수첩 > 설정)' }
+            if (-not $S.unread) { return '안 읽은 메일이 없어요.' }
+            $ls = @($S.mails | Select-Object -First 3 | ForEach-Object { '· ' + $_.subject + ' (' + $_.from + ')' })
+            return ("안 읽은 메일 {0}통`n{1}" -f $S.unread, ($ls -join "`n"))
+        }
+        { $_ -in @('weather', 'rain') } {
+            $w = Get-WxState
+            if (-not $w.on) { return '날씨 보기가 꺼져 있어요. (수첩 > 설정)' }
+            if (-not $w.ready) { return '날씨를 아직 못 받아왔어요. 잠시 뒤에 물어봐 주세요.' }
+            if ($ac.x -match '내일') { if ($w.tomorrow) { return [string]$w.tomorrow } else { return '내일 날씨를 아직 몰라요.' } }
+            $sx = '{0} {1} {2}° (최저 {3}° / 최고 {4}°)' -f $w.city, $w.text, $w.temp, $w.min, $w.max
+            if ($null -ne $w.rain) { $sx += "`n비 올 확률 $($w.rain)%"; if ([int]$w.rain -ge 50) { $sx += ' · 우산 챙기세요!' } }
+            if ($w.pm10) { $sx += "`n미세먼지 $($w.pm10)"; if ($w.pm25) { $sx += " · 초미세 $($w.pm25)" } }
+            return $sx
+        }
+        'battery' { if ($null -eq $PC.bat) { return '배터리 정보를 아직 몰라요. (데스크톱이면 배터리가 없어요)' }; return ('배터리 {0}% 남았어요{1}.' -f $PC.bat, $(if ($PC.plugged) { ' (충전 중)' } else { '' })) }
+    }
+    return ''
+}
+function Run-Intent($ac, [bool]$fromNotebook = $false) {
+    $ax = Get-Ast
+    $enc = { param($v) [Uri]::EscapeDataString([string]$v) }
+    switch ($ac.op) {
+        'chat' {
+            $ch = $ax.chat
+            $id = $ac.id
+            $msg = ''
+            if ($id -eq 'hello') { $msg = $(if ($ac.x -match '아침|굿모닝') { Ast-Pick $ch.morning } else { Ast-Pick $ch.hello }) }
+            elseif ($id -eq 'lunch') { $msg = "오늘은 $(Ast-Pick $ch.lunch) 어때요? 삐요!" }
+            elseif ($id -eq 'coin') { $msg = $(if ((Get-Random -Maximum 2) -eq 0) { '앞면이에요! 🪙' } else { '뒷면이에요! 🪙' }) }
+            elseif ($id -eq 'dice') { $msg = "데구르르… $(Get-Random -Minimum 1 -Maximum 7)! 🎲" }
+            elseif ($id -eq 'pick') {
+                $opts = @([regex]::Split($ac.a, '\s*(?:,|，|/|이랑|랑|하고|아니면|또는|or|vs)\s*') | Where-Object { $_ })
+                $msg = $(if ($opts.Count -gt 1) { "음… `"$(Ast-Pick $opts)`"(으)로 해요!" } else { '골라 줄 것들을 쉼표로 적어 주세요. 예) 짜장, 짬뽕 중에 골라줘' })
+            }
+            else { $pp = $ch.PSObject.Properties[$id]; $msg = $(if ($pp) { Ast-Pick $pp.Value } else { '삐요!' }) }
+            if ($id -in @('love', 'praise')) { try { Spawn-Hearts } catch { } }
+            Play-Chirp 'happy'
+            return (Ast-Say $msg 6)
+        }
+        'help' { $hlist = @($ax.help | Select-Object -First 6 | ForEach-Object { '· ' + $_[0] }); return (Ast-Say ("이렇게 말해 보세요!`n" + ($hlist -join "`n")) 12) }
+        'info' { return (Ast-Say (Ast-Info $ac) 10) }
+        'focus' { Start-Focus $ac.n; return @{ message = ''; hide = $true } }
+        'focusoff' { Stop-Focus; return @{ message = '집중 타이머를 껐어요'; hide = $true } }
+        'timer' { return @{ message = (Add-Todo ("{0}분 뒤 타이머 끝 알려줘" -f $ac.n)); hide = $true } }
+        'dnd' { return @{ message = (Set-Dnd 'min' $ac.n); hide = $true } }
+        'dndoff' { return @{ message = (Set-Dnd 'off' 0); hide = $true } }
+        'capture' { Start-Capture; return @{ message = ''; hide = $true } }
+        'lock' { Start-Process -FilePath 'rundll32.exe' -ArgumentList 'user32.dll,LockWorkStation'; return @{ message = ''; hide = $true } }
+        'vol' {
+            switch ($ac.id) {
+                'volup' { [OmokiVol]::Press(0xAF, 5); return @{ message = '소리를 키웠어요'; hide = $true } }
+                'voldown' { [OmokiVol]::Press(0xAE, 5); return @{ message = '소리를 줄였어요'; hide = $true } }
+                default { [OmokiVol]::Press(0xAD, 1); return @{ message = '음소거를 바꿨어요'; hide = $true } }
+            }
+        }
+        'home' { Go-Home; return @{ message = ''; hide = $true } }
+        'wake' { return (Ast-Say '부르셨어요? 삐요!' 3) }
+        'tab' {
+            $tb = switch ($ac.id) { 'tab_todo' { 'todo' } 'tab_memo' { 'memo' } 'tab_event' { 'event' } 'tab_log' { 'log' } 'tab_clip' { 'tool' } 'tab_set' { 'set' } default { 'today' } }
+            Open-Notebook $tb; return @{ message = ''; hide = $true }
+        }
+        'clipmemo' {
+            if ($Clip.items.Count -eq 0) { return @{ message = '복사한 글이 없어요'; fail = $true } }
+            return @{ message = (Add-Memo ([string]$Clip.items[0].text)); hide = $true }
+        }
+        'memo' { return @{ message = (Add-Memo $ac.a); hide = (-not $fromNotebook) } }
+        'todo' { return @{ message = (Add-Todo $ac.a); hide = (-not $fromNotebook) } }
+        'event' {
+            $pw = Parse-When $ac.a
+            if ($pw.due -and $pw.hasTime) { return @{ message = (Add-CalendarEvent $pw.title $pw.due 60 $false ''); hide = (-not $fromNotebook) } }
+            $fx = @{ title = $(if ($pw.title) { $pw.title } else { $ac.a }) }
+            if ($pw.due) { $fx.date = $pw.due.ToString('yyyy-MM-dd', $Inv) }
+            $UI.prefill = $fx; Open-Notebook 'event'
+            return @{ message = '시작 시각을 골라 주세요'; hide = $true }
+        }
+        'compose' { Start-Process 'https://mail.google.com/mail/?view=cm&fs=1'; return @{ message = '새 메일 창을 열어요'; hide = $true } }
+        'translate' {
+            $tk = switch ($ac.x) { '영어' { 'en' } '일본어' { 'ja' } '일어' { 'ja' } '중국어' { 'zh-CN' } '중국말' { 'zh-CN' } '한국어' { 'ko' } '한글' { 'ko' } default { $(if ($ac.a -match '[가-힣]') { 'en' } else { 'ko' }) } }
+            Start-Process ('https://papago.naver.com/?sk=auto&tk=' + $tk + '&st=' + (& $enc $ac.a)); return @{ message = '파파고에서 번역해요'; hide = $true }
+        }
+        'map' { Start-Process ('https://map.naver.com/p/search/' + (& $enc $ac.a)); return @{ message = '지도에서 찾는 중...'; hide = $true } }
+        'search' {
+            $qq = & $enc $ac.a
+            $url = if ($ac.id -eq 'dict') { 'https://search.naver.com/search.naver?query=' + (& $enc ($ac.a + ' 뜻')) }
+                   elseif ($ac.x -match '유튜브|유튭|유투브') { 'https://www.youtube.com/results?search_query=' + $qq }
+                   elseif ($ac.x -eq '구글') { 'https://www.google.com/search?q=' + $qq }
+                   elseif ($ac.x -eq '다음') { 'https://search.daum.net/search?q=' + $qq }
+                   else { 'https://search.naver.com/search.naver?query=' + $qq }
+            Start-Process $url; return @{ message = '찾아볼게요!'; hide = $true }
+        }
+        'close' {
+            $cnt = 0
+            foreach ($pn in @($ac.res.proc)) { foreach ($pr in @(Get-Process -Name $pn -ErrorAction SilentlyContinue)) { try { if ($pr.CloseMainWindow()) { $cnt++ } } catch { } } }
+            if ($cnt -gt 0) { return @{ message = "$($ac.res.name) 을(를) 닫았어요"; hide = $true } }
+            return @{ message = "$($ac.res.name) 이(가) 켜져 있지 않아요"; fail = $true }
+        }
+        'open' {
+            $rr = if ($ac.res) { $ac.res } else { Ast-Resolve $ac.a }
+            if (-not $rr) { return @{ message = "'$($ac.a)' 을(를) 못 찾았어요"; fail = $true } }
+            if ($rr.missing) { return @{ message = "$($rr.name) 이(가) 이 PC에 없어요. 설치돼 있는지 확인해 주세요."; fail = $true } }
+            try {
+                if ($rr.url) { Start-Process $rr.url }
+                elseif ($rr.folder) { Start-Process 'explorer.exe' ('"' + (Ast-FolderPath $rr.folder) + '"') }
+                elseif ($rr.uri) { Start-Process $rr.uri }
+                else { Open-Target $rr.target }
+                return @{ message = "$($rr.name) 여는 중..."; hide = $true }
+            } catch { Write-Log "열기 실패 $($rr.name): $_"; return @{ message = "$($rr.name) 을(를) 열지 못했어요"; fail = $true } }
+        }
+    }
+    return @{ message = '할 수 없는 동작이에요'; fail = $true }
+}
+
 function Get-QuickAction([string]$text) {
     $t = $text.Trim()
     if (-not $t) { return $null }
     $c = Try-Calc $t; if ($c) { return $c }
     $c = Try-DateCalc $t; if ($c) { return $c }
     $c = Try-Convert $t; if ($c) { return $c }
+    if (-not $t.StartsWith('/')) { $ia = $null; try { $ia = Get-Intent $t } catch { Write-Log "말로 시키기 해석 오류: $_" }; if ($ia) { return $ia } }
     $name = $null; $slash = $false
     if ($t.StartsWith('/')) { $name = $t.Substring(1).Trim(); $slash = $true }
     else {
@@ -748,10 +1021,14 @@ function Get-ActionHint($a) {
         'open' { return 'Enter: 열기 · Esc 닫기' }
         'snip' { if ($Cfg.snipPaste) { return 'Enter: 하던 창에 바로 붙여넣기' } else { return 'Enter: 복사' } }
         'cmd' { return 'Enter: 실행 · Esc 닫기' }
+        'intent' { if ($a.op -in @('chat', 'info', 'help')) { return 'Enter: 물어보기 · Esc 닫기' } else { return 'Enter: 실행 · Esc 닫기' } }
     }
     return 'Esc 닫기'
 }
 function Run-QuickAction($a, [bool]$fromNotebook = $false) {
+    if ($a.type -eq 'intent') {
+        try { return (Run-Intent $a $fromNotebook) } catch { Write-Log "말로 시키기 오류: $_ $($_.InvocationInfo.PositionMessage)"; return @{ message = '실행하지 못했어요'; fail = $true } }
+    }
     switch ($a.type) {
         'none' { return @{ message = $a.label; fail = $true } }
         { $_ -in @('calc', 'conv', 'date') } {
@@ -2888,7 +3165,7 @@ function Submit-Quick {
         try { $r = Run-QuickAction $Q.action $false } catch { Write-Log "빠른 실행 오류: $_"; $r = @{ message = '실행하지 못했어요'; fail = $true } }
         if ($r.fail) { $qFoot.ForeColor = [System.Drawing.Color]::FromArgb(217, 61, 66); $qFoot.Text = [string]$r.message; return }
         $qText.Clear(); $Q.action = $null
-        if ($r.hide) { Hide-Quick; if ($r.message) { Show-Bubble ([string]$r.message) 3 }; return }
+        if ($r.hide) { Hide-Quick; if ($r.message -and -not $r.said) { Show-Bubble ([string]$r.message) 3 }; return }
         $qFoot.ForeColor = [System.Drawing.Color]::FromArgb(15, 159, 127)
         $qFoot.Text = [string]$r.message
         $Q.closeAt = (Get-Date).AddMilliseconds(1600)
@@ -2926,7 +3203,7 @@ function Prepare-Quick([bool]$fresh = $false) {
         if ($old -eq [IntPtr]::Zero) { break }
         [OmokiWin]::Close($old); Start-Sleep -Milliseconds 200
     }
-    try { [OmokiWin]::SetCue($qText.Handle, '할 일·일정·메모 · =계산 · /바로가기') } catch { }
+    try { [OmokiWin]::SetCue($qText.Handle, '무엇이든 말해 보세요 · 카톡 켜줘 · 오늘 일정 뭐야') } catch { }
 }
 function Open-Quick {
     $wa = Get-WorkArea

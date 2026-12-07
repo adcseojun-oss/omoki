@@ -1,11 +1,11 @@
 {
- "version": "3.6.0",
- "notes": "맥: 권한(손쉬운 사용·화면 기록)을 한 번에 켜는 안내가 생겼고, 이제 업데이트해도 권한이 유지돼요.",
+ "version": "3.7.0",
+ "notes": "빠른 입력에 '카톡 켜줘', '오늘 일정 뭐야'처럼 말로 시킬 수 있어요. (뭐 할 수 있어? 라고 물어보세요)",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "6f6d3b0d88e455d7ce84f17cdab9fa8c0e832065f3daaae7d1edfdf763a7e6af"
+    "sha256": "b86d8338081799a2a480e885e7b0ce1351d3ee1b36dbc5153cc3543bd409d0fd"
    },
    {
     "path": "README.txt",
@@ -176,18 +176,22 @@
     "sha256": "e5269879ced61014a4cc809a93113b2386dc161962e8d3d3a77864fac311cb2d"
    },
    {
+    "path": "ui/assistant.json",
+    "sha256": "737f91fa19a59a4f25d2a3343a9f2def74711364d8133c1224428e2a7ec4e19e"
+   },
+   {
     "path": "ui/index.html",
-    "sha256": "6c8cf7cf3e62023117735c1294243f669d9b33b8fb0c7bb51652e8d921b0573e"
+    "sha256": "4859c5509ddc0c4b03031b19f3e9b4824b04ae69c69e44731221fd0e00fdda07"
    }
   ]
  },
  "mac": {
-  "version": "3.6.0",
-  "shell": 5,
+  "version": "3.7.0",
+  "shell": 6,
   "res": [
    {
     "path": "core.js",
-    "sha256": "d5dca7035dfe542230ecbe564cf0af1ee89a7572657ed8fb989bcbfd387a8442"
+    "sha256": "f2a27898a97b48cd39c75f743bbc280e711e2016f04f25f718dd4e807c37734b"
    },
    {
     "path": "sounds/chirp_alert.wav",
@@ -326,8 +330,12 @@
     "sha256": "0dba92ea93f52ebe8af6c5ef5de900e7934d785148b50231d214f12b0e3c104c"
    },
    {
+    "path": "ui/assistant.json",
+    "sha256": "737f91fa19a59a4f25d2a3343a9f2def74711364d8133c1224428e2a7ec4e19e"
+   },
+   {
     "path": "ui/index.html",
-    "sha256": "6c8cf7cf3e62023117735c1294243f669d9b33b8fb0c7bb51652e8d921b0573e"
+    "sha256": "4859c5509ddc0c4b03031b19f3e9b4824b04ae69c69e44731221fd0e00fdda07"
    },
    {
     "path": "webapp_url.txt",
@@ -341,7 +349,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "138203e3f604a08fad0c4d0a297efe2c486219820dcdd053e72b7d843504c7a1"
+    "sha256": "84746b20a3a72f6ff85a629706e50507c1bd200907456b76dd808a2a5ca0efba"
    },
    {
     "path": "dmg/background.png",
@@ -401,7 +409,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "d5dca7035dfe542230ecbe564cf0af1ee89a7572657ed8fb989bcbfd387a8442"
+    "sha256": "f2a27898a97b48cd39c75f743bbc280e711e2016f04f25f718dd4e807c37734b"
    },
    {
     "path": "res/sounds/chirp_alert.wav",
@@ -540,8 +548,12 @@
     "sha256": "0dba92ea93f52ebe8af6c5ef5de900e7934d785148b50231d214f12b0e3c104c"
    },
    {
+    "path": "res/ui/assistant.json",
+    "sha256": "737f91fa19a59a4f25d2a3343a9f2def74711364d8133c1224428e2a7ec4e19e"
+   },
+   {
     "path": "res/ui/index.html",
-    "sha256": "6c8cf7cf3e62023117735c1294243f669d9b33b8fb0c7bb51652e8d921b0573e"
+    "sha256": "4859c5509ddc0c4b03031b19f3e9b4824b04ae69c69e44731221fd0e00fdda07"
    },
    {
     "path": "res/webapp_url.txt",
@@ -581,7 +593,7 @@
    },
    {
     "path": "src/Quick.swift",
-    "sha256": "428c1c894b44cfe7d51b90506d035fbc966e70bcd6994164830f2c2d3e702c49"
+    "sha256": "d737f183038236e421583680ffd5754431c907159462d906ce093db51070841a"
    },
    {
     "path": "src/Server.swift",
@@ -593,7 +605,7 @@
    },
    {
     "path": "src/Updater.swift",
-    "sha256": "5bba4ce7ba42f0125411913a670dfc371cf9aaf72f8444836deaab89aba72d9a"
+    "sha256": "43859d05d2e0438fffdb0122d664f38f0155067128f07dbb5b6c8af4b537b4e2"
    },
    {
     "path": "src/Util.swift",

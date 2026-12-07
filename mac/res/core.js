@@ -473,9 +473,209 @@ function cmdAction(id, arg) {
     tool: '도구 탭 열기 (바로가기·상용구)', weather: '날씨 보기', nb: '수첩 열기', set: '설정 열기', home: '오목이 집에 보내기' };
   return { type: 'cmd', id: id, arg: arg, label: labels[id] };
 }
+// ---------------- 말로 시키기 (assistant.json 사전) ----------------
+var AST = null;
+function ast() {
+  if (AST) return AST;
+  try { AST = JSON.parse(N.resText('ui/assistant.json')); } catch (e) { log('assistant.json 읽기 실패: ' + e); AST = { apps: [], sites: [], folders: [], settings: [], intents: [], chat: {}, help: [] }; }
+  AST.intents.forEach(function (it) { try { it.rx = new RegExp(it.re, 'i'); } catch (e) { it.rx = null; log('명령 패턴 오류 ' + it.id); } });
+  return AST;
+}
+function astClean(t) {
+  t = String(t || '').trim().replace(/[?!.~ㅎㅋㅠㅜ]+$/g, '').replace(/^(오목아|오목이야|오목이|목아)\s*[,!]?\s*/, '').replace(/\s+/g, ' ').trim();
+  return t;
+}
+var AST_SUFFIX = /(앱|어플|어플리케이션|프로그램|사이트|홈페이지|홈피|웹사이트|창|화면|좀|을|를|은|는|이|가|에|로|으로|에서)$/;
+function astLookup(name) {
+  var A = ast(), k = norm(name).replace(/[!?.~,]/g, ''), tries = 0;
+  while (k && tries < 4) {
+    var groups = [['app', A.apps], ['site', A.sites], ['folder', A.folders], ['setting', A.settings]];
+    for (var g = 0; g < groups.length; g++) {
+      var list = groups[g][1];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (norm(it.n) === k || it.a.some(function (x) { return norm(x) === k; })) return { kind: groups[g][0], item: it };
+      }
+    }
+    var k2 = k.replace(AST_SUFFIX, ''); if (k2 === k || k2.length < 1) break; k = k2; tries++;
+  }
+  return null;
+}
+function astStrictFind(items, q) {
+  var nq = norm(q); if (!nq) return null;
+  var best = null, bs = 0;
+  items.forEach(function (it) {
+    var k = it.key || norm(it.name), sc = 0;
+    if (k === nq) sc = 3000; else if (k.indexOf(nq) === 0) sc = 2000 - k.length; else if (nq.length >= 3 && k.indexOf(nq) >= 0) sc = 1000 - k.length;
+    if (sc > bs) { bs = sc; best = it; }
+  });
+  return best;
+}
+// 이름 → 열 대상 { name, target|url|folder|uri, missing }
+function astResolve(name) {
+  name = String(name || '').trim(); if (!name) return null;
+  var hit = astLookup(name);
+  if (hit) {
+    var it = hit.item;
+    if (hit.kind === 'app') {
+      var apps = getApps();
+      for (var i = 0; i < (it.mac || []).length; i++) { var ap = astStrictFind(apps, it.mac[i]); if (ap) return { name: it.n, target: ap.target }; }
+      if (it.url) return { name: it.n, url: it.url };
+      return { name: it.n, missing: true };
+    }
+    if (hit.kind === 'site') return { name: it.n, url: it.url };
+    if (hit.kind === 'folder') return { name: it.n, folder: it.id };
+    if (hit.kind === 'setting') return it.mac ? { name: it.n, uri: it.mac } : { name: it.n, missing: true };
+  }
+  var ln = astStrictFind(Links, name); if (ln) return { name: ln.name, target: ln.target };
+  var ap2 = astStrictFind(getApps(), name); if (ap2) return { name: ap2.name, target: ap2.target };
+  if (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(name.replace(/\s/g, ''))) { var u = name.replace(/\s/g, ''); return { name: u, url: /^https?:/i.test(u) ? u : 'https://' + u }; }
+  return null;
+}
+function astFolderPath(id) {
+  var h = '~/';
+  return { downloads: h + 'Downloads', desktop: h + 'Desktop', documents: h + 'Documents', pictures: h + 'Pictures', videos: h + 'Movies', music: h + 'Music', shots: '~/Library/Application Support/Omoki/shots' }[id] || h;
+}
+function matchIntent(text) {
+  var t = astClean(text); if (!t) return null;
+  var A = ast();
+  for (var i = 0; i < A.intents.length; i++) {
+    var it = A.intents[i]; if (!it.rx) continue;
+    var m = it.rx.exec(t); if (!m) continue;
+    var a = it.a ? String(m[it.a] || '').trim() : '', n = it.n ? +(m[it.n] || 0) : 0, x = it.x ? String(m[it.x] || '').trim() : '', u = it.u ? String(m[it.u] || '') : '';
+    var act = { type: 'intent', id: it.id, op: it.op, a: a, n: n, x: x, u: u, label: it.label };
+    if (it.op === 'open') {
+      var r = astResolve(a); if (!r) continue;
+      act.res = r; act.label = r.missing ? (r.name + ' (이 컴퓨터에 없어요)') : ('열기 · ' + r.name);
+      if (r.missing) act.type = 'intent';
+    } else if (it.op === 'close') {
+      var rc = astLookup(a); if (!rc || rc.kind !== 'app') continue;
+      act.label = rc.item.n + ' 끄기'; act.res = { name: rc.item.n };
+    } else if (it.op === 'search' && it.id === 'search') {
+      var r2 = astResolve(a); if (r2 && !r2.missing) { act.op = 'open'; act.res = r2; act.label = '열기 · ' + r2.name; }
+    } else if (['memo', 'todo', 'event', 'search', 'map', 'translate'].indexOf(it.op) >= 0 && !a) continue;
+    if (it.op === 'focus' && !n) act.n = n = Cfg.focusMin || 25;
+    if (it.op === 'timer') { if (u === '초') act.n = n = Math.max(1, Math.ceil(n / 60)); if (!n) act.n = n = 5; }
+    if (it.op === 'dnd') { if (!n) n = 60; if (u === '시간') n = n * 60; act.n = n; }
+    if (it.id === 'schedule' || it.id === 'schedule2') act.x = x = x || '오늘';
+    act.label = act.label.replace('{a}', a.length > 24 ? a.slice(0, 23) + '…' : a).replace('{n}', act.n).replace('{x}', x);
+    if (it.op === 'dnd' && act.n >= 60 && act.n % 60 === 0) act.label = act.label.replace(act.n + '분', (act.n / 60) + '시간');
+    return act;
+  }
+  return null;
+}
+function pickOne(list) { return list && list.length ? list[Math.floor(Math.random() * list.length)] : ''; }
+function astSay(text, secs) { N.wake(); bubble(text, secs || 6); N.alert(25); return { message: text, hide: true, said: true }; }
+function astInfo(a) {
+  var nw = now(), today = dOnly(nw), i;
+  switch (a.id) {
+    case 'time': { var h = nw.getHours(); return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시 ' + nw.getMinutes() + '분이에요.'; }
+    case 'date': return (nw.getMonth() + 1) + '월 ' + nw.getDate() + '일 ' + WK[nw.getDay()] + '요일이에요.';
+    case 'schedule': case 'schedule2': {
+      if (!gasReady()) return '로그인하면 구글 캘린더 일정을 알려 드릴게요. (수첩 > 설정)';
+      var day = a.x === '내일' ? addDays(today, 1) : today, end = addDays(day, 1);
+      var evs = S.events.filter(function (e) { return e.start < end && e.end > day && (a.x === '내일' || e.allDay || e.end > nw); });
+      if (!evs.length) return a.x + (a.x === '내일' ? '은' : '은 남은') + ' 일정이 없어요.';
+      var ls = evs.slice(0, 5).map(function (e) { return '· ' + (e.allDay ? '종일' : hm(e.start)) + ' ' + e.title; });
+      return a.x + ' 일정 ' + evs.length + '개\n' + ls.join('\n') + (evs.length > 5 ? '\n외 ' + (evs.length - 5) + '개' : '');
+    }
+    case 'todos': {
+      var open = Todos.filter(function (t) { var g = todoGroup(t); return !t.done && (g === '오늘' || g === '밀린 일'); });
+      var all = Todos.filter(function (t) { return !t.done; }).length;
+      if (!open.length) return all ? '오늘 할 일은 다 했어요! (나중 할 일 ' + all + '개)' : '남은 할 일이 없어요. 최고예요!';
+      return '오늘 할 일 ' + open.length + '개\n' + open.slice(0, 5).map(function (t) { return '· ' + t.title; }).join('\n') + (open.length > 5 ? '\n외 ' + (open.length - 5) + '개' : '');
+    }
+    case 'mail': {
+      if (!gasReady()) return '로그인하면 새 메일을 알려 드릴게요. (수첩 > 설정)';
+      if (!S.unread) return '안 읽은 메일이 없어요.';
+      return '안 읽은 메일 ' + S.unread + '통\n' + S.mails.slice(0, 3).map(function (m) { return '· ' + m.subject + ' (' + m.from + ')'; }).join('\n');
+    }
+    case 'weather': case 'rain': {
+      var w = wxState();
+      if (!w.on) return '날씨 보기가 꺼져 있어요. (수첩 > 설정)';
+      if (!w.ready) return '날씨를 아직 못 받아왔어요. 잠시 뒤에 물어봐 주세요.';
+      if (/내일/.test(a.x || '') || /^내일/.test(String(a.raw || ''))) return w.tomorrow || '내일 날씨를 아직 몰라요.';
+      var s = w.city + ' ' + w.text + ' ' + w.temp + '° (최저 ' + w.min + '° / 최고 ' + w.max + '°)';
+      if (w.rain !== undefined && w.rain !== null) s += '\n비 올 확률 ' + w.rain + '%' + (w.rain >= 50 ? ' · 우산 챙기세요!' : '');
+      if (w.pm10) s += '\n미세먼지 ' + w.pm10 + (w.pm25 ? ' · 초미세 ' + w.pm25 : '');
+      return s;
+    }
+    case 'battery': return PC.bat === null || PC.bat === undefined ? '배터리 정보를 아직 몰라요.' : '배터리 ' + PC.bat + '% 남았어요' + (PC.plugged ? ' (충전 중)' : '') + '.';
+  }
+  return '';
+}
+function runIntent(a, fromNotebook) {
+  var A = ast(), enc = encodeURIComponent, msg;
+  switch (a.op) {
+    case 'chat': {
+      var c = A.chat;
+      if (a.id === 'hello') msg = /아침|굿모닝/.test(a.x) ? pickOne(c.morning) : pickOne(c.hello);
+      else if (a.id === 'lunch') msg = '오늘은 ' + pickOne(c.lunch) + ' 어때요? 삐요!';
+      else if (a.id === 'coin') msg = Math.random() < 0.5 ? '앞면이에요! 🪙' : '뒷면이에요! 🪙';
+      else if (a.id === 'dice') msg = '데구르르… ' + (1 + Math.floor(Math.random() * 6)) + '! 🎲';
+      else if (a.id === 'pick') { var opts = a.a.split(/\s*(?:,|，|\/|이랑|랑|하고|아니면|또는|or|vs)\s*/).filter(Boolean); msg = opts.length > 1 ? '음… "' + pickOne(opts) + '"(으)로 해요!' : '골라 줄 것들을 쉼표로 적어 주세요. 예) 짜장, 짬뽕 중에 골라줘'; }
+      else msg = pickOne(c[a.id]) || '삐요!';
+      if (a.id === 'love' || a.id === 'praise') { N.hearts(); chirp('happy'); } else chirp('happy');
+      return astSay(msg, 6);
+    }
+    case 'help': {
+      var hl = (A.help || []).slice(0, 6).map(function (h) { return '· ' + h[0]; }).join('\n');
+      return astSay('이렇게 말해 보세요!\n' + hl, 12);
+    }
+    case 'info': { msg = astInfo(a); return astSay(msg, 10); }
+    case 'focus': startFocus(a.n); return { message: '', hide: true };
+    case 'focusoff': stopFocus(); return { message: '집중 타이머를 껐어요', hide: true };
+    case 'timer': return { message: addTodo(a.n + '분 뒤 타이머 끝 알려줘'), hide: true };
+    case 'dnd': return { message: setDnd('min', a.n), hide: true };
+    case 'dndoff': return { message: setDnd('off', 0), hide: true };
+    case 'capture': startCapture(); return { message: '', hide: true };
+    case 'lock': N.open('/System/Library/CoreServices/ScreenSaverEngine.app'); return { message: '화면 보호기를 켰어요', hide: true };
+    case 'vol': N.open('x-apple.systempreferences:com.apple.Sound-Settings.extension'); return astSay('맥에서는 소리 설정을 열어 드릴게요. (키보드 소리 키도 돼요)', 5);
+    case 'home': N.goHome(); return { message: '', hide: true };
+    case 'wake': N.wake(); return astSay('부르셨어요? 삐요!', 3);
+    case 'tab': openNotebook({ tab_todo: 'todo', tab_memo: 'memo', tab_event: 'event', tab_log: 'log', tab_clip: 'tool', tab_set: 'set', tab_nb: 'today' }[a.id] || 'today'); return { message: '', hide: true };
+    case 'clipmemo': {
+      var cl = Clip[0]; if (!cl) return { message: '복사한 글이 없어요', fail: true };
+      return { message: addMemo(cl.text), hide: true };
+    }
+    case 'memo': return { message: addMemo(a.a), hide: !fromNotebook };
+    case 'todo': return { message: addTodo(a.a), hide: !fromNotebook };
+    case 'event': {
+      var p = parseWhen(a.a);
+      if (p.due && p.hasTime) return { message: addCalendarEvent(p.title, p.due, 60, false, ''), hide: !fromNotebook };
+      UI.prefill = { title: p.title || a.a }; if (p.due) UI.prefill.date = ymd(p.due); openNotebook('event');
+      return { message: '시작 시각을 골라 주세요', hide: true };
+    }
+    case 'compose': N.open('https://mail.google.com/mail/?view=cm&fs=1'); return { message: '새 메일 창을 열어요', hide: true };
+    case 'translate': {
+      var tk = { '영어': 'en', '일본어': 'ja', '일어': 'ja', '중국어': 'zh-CN', '중국말': 'zh-CN', '한국어': 'ko', '한글': 'ko' }[a.x] || (/[가-힣]/.test(a.a) ? 'en' : 'ko');
+      N.open('https://papago.naver.com/?sk=auto&tk=' + tk + '&st=' + enc(a.a)); return { message: '파파고에서 번역해요', hide: true };
+    }
+    case 'map': N.open('https://map.naver.com/p/search/' + enc(a.a)); return { message: '지도에서 찾는 중...', hide: true };
+    case 'search': {
+      var q = a.a, url;
+      if (a.id === 'dict') url = 'https://search.naver.com/search.naver?query=' + enc(q + ' 뜻');
+      else if (/유튜브|유튭|유투브/.test(a.x)) url = 'https://www.youtube.com/results?search_query=' + enc(q);
+      else if (a.x === '구글') url = 'https://www.google.com/search?q=' + enc(q);
+      else if (a.x === '다음') url = 'https://search.daum.net/search?q=' + enc(q);
+      else url = 'https://search.naver.com/search.naver?query=' + enc(q);
+      N.open(url); return { message: '찾아볼게요!', hide: true };
+    }
+    case 'close': return astSay('맥에서는 ' + a.res.name + ' 창에서 ⌘Q 로 꺼 주세요. (프로그램 끄기는 아직 못 해요)', 5);
+    case 'open': {
+      var r = a.res || astResolve(a.a);
+      if (!r) return { message: "'" + a.a + "' 을(를) 못 찾았어요", fail: true };
+      if (r.missing) return { message: r.name + ' 이(가) 이 맥에 없어요. 설치돼 있는지 확인해 주세요.', fail: true };
+      var ok = r.url ? N.open(r.url) : r.folder ? N.open(astFolderPath(r.folder)) : r.uri ? N.open(r.uri) : N.open(r.target);
+      return ok ? { message: r.name + ' 여는 중...', hide: true } : { message: r.name + ' 을(를) 열지 못했어요', fail: true };
+    }
+  }
+  return { message: '할 수 없는 동작이에요', fail: true };
+}
 function quickAction(text) {
   var t = text.trim(); if (!t) return null;
   var c = tryCalc(t) || tryDateCalc(t) || tryConvert(t); if (c) return c;
+  if (t.charAt(0) !== '/') { var it = matchIntent(t); if (it) return it; }
   var name = null, slash = false, m;
   if (t.charAt(0) === '/') { name = t.slice(1).trim(); slash = true; }
   else if ((m = /^(열기|실행)\s+(.+)$/.exec(t))) name = m[2].trim();
@@ -503,6 +703,7 @@ function actionHint(a) {
     case 'open': return 'Enter: 열기 · Esc 닫기';
     case 'snip': return Cfg.snipPaste ? 'Enter: 하던 창에 바로 붙여넣기' : 'Enter: 복사';
     case 'cmd': return 'Enter: 실행 · Esc 닫기';
+    case 'intent': return ['chat', 'info', 'help'].indexOf(a.op) >= 0 ? 'Enter: 물어보기 · Esc 닫기' : 'Enter: 실행 · Esc 닫기';
   }
   return 'Esc 닫기';
 }
@@ -512,6 +713,7 @@ function expandSnip(s) {
     .split('{요일}').join(WK[d.getDay()]).split('{시간}').join(hm(d));
 }
 function runAction(a, fromNotebook) {
+  if (a.type === 'intent') { try { return runIntent(a, fromNotebook); } catch (e) { log('말로 시키기 오류: ' + e + ' ' + (e.stack || '')); return { message: '실행하지 못했어요', fail: true }; } }
   switch (a.type) {
     case 'none': return { message: a.label, fail: true };
     case 'calc': case 'conv': case 'date':
@@ -1377,7 +1579,7 @@ function quickSubmitObj(text, kind, fromNotebook) {
   if (!text) return { ok: false };
   if (['todo', 'event', 'memo'].indexOf(kind) < 0) {
     var a = quickAction(text);
-    if (a) { var r = runAction(a, fromNotebook); return { ok: !r.fail, message: r.message, hide: !!r.hide, fail: !!r.fail, paste: !!r.paste }; }
+    if (a) { var r = runAction(a, fromNotebook); return { ok: !r.fail, message: (r.said && !fromNotebook) ? '' : r.message, hide: !!r.hide, fail: !!r.fail, paste: !!r.paste }; }
     kind = guessKind(text, parseWhen(text));
   }
   if (kind === 'memo') { chirp('done'); return { ok: true, message: addMemo(text) }; }

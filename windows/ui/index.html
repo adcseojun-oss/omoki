@@ -471,12 +471,13 @@ function gPages(){
      <li><div>목록에서 <b>오목이 스위치 켜기</b><small>맥 로그인 암호(또는 Touch ID)를 물어보면 입력해요</small></div></li>
      <li><div>화면 기록은 켠 뒤 <b>오목이 다시 켜기</b><small>"종료 후 다시 열기"를 누르거나 위의 [오목이 다시 켜기]를 눌러요</small></div></li></ol>`] : []),
     `<div class="gstep">2단계 · 빠른 입력</div><h2>어디서든 <code>${hk}</code></h2>
-     <p>단축키를 누르면 오목이 위에 작은 입력창이 떠요. 그냥 말하듯 적으면 할 일·일정·메모를 알아서 골라 넣어요. ${mac ? '단축키는 설정에서 바꿀 수 있어요.' : '두 번 연달아 누르면 이 수첩이 열려요.'}</p>
-     <div class="gkeys"><div><code>내일 3시 회의</code><span>시간이 있으면 캘린더 일정</span></div>
-     <div><code>보고서 제출 금요일</code><span>할 일 (마감일 알림)</span></div>
-     <div><code>메모 토너 위치</code><span>메모로 저장</span></div>
-     <div><code>/집중 · /캡처</code><span>집중 타이머 · 화면 캡처</span></div>
-     <div><code>=1200*1.1</code><span>계산 (Enter 로 결과 복사)</span></div></div>`,
+     <p>단축키를 누르면 오목이 위에 작은 입력창이 떠요. 비서에게 말하듯 적으면 알아서 해 줘요. ${mac ? '단축키는 설정에서 바꿀 수 있어요.' : '두 번 연달아 누르면 이 수첩이 열려요.'}</p>
+     <div class="gkeys"><div><code>카톡 켜줘</code><span>프로그램·사이트·폴더 열기 (줄임말 OK)</span></div>
+     <div><code>오늘 일정 뭐야</code><span>일정 · 할 일 · 메일 · 날씨 물어보기</span></div>
+     <div><code>내일 3시 회의</code><span>캘린더 일정 · 할 일 · 메모로 저장</span></div>
+     <div><code>25분 집중</code><span>집중 타이머 · <code>1시간 조용히</code></span></div>
+     <div><code>맛집 검색해줘</code><span>검색 · 번역 · 지도</span></div>
+     <div><code>뭐 할 수 있어?</code><span>더 많은 말 보기</span></div></div>`,
     `<div class="gstep">3단계 · 수첩</div><h2>수첩 탭 둘러보기</h2>
      <div class="gkeys"><div><code>오늘</code><span>날씨 · 오늘 일정 · 할 일 · 안 읽은 메일</span></div>
      <div><code>할 일</code><span>반복 · 중요 · 미루기 · 알림</span></div>
@@ -836,7 +837,7 @@ let parseSeq = 0;
 async function updatePreview(){
   const text = $('q').value.trim();
   $('qSend').disabled = !text;
-  if (!text){ kindOverride = null; suggested = 'todo'; $('pv').className = 'hint'; $('pv').textContent = '예) 내일 3시 팀 회의 · 금요일까지 보고서 · 메모: 토너 위치'; paintSeg(); return; }
+  if (!text){ kindOverride = null; suggested = 'todo'; $('pv').className = 'hint'; $('pv').textContent = '예) 카톡 켜줘 · 오늘 일정 뭐야 · 내일 3시 팀 회의 · 25분 집중'; paintSeg(); return; }
   const seq = ++parseSeq;
   const r = await api('/api/parse', {text});
   if (!r || seq !== parseSeq) return;
