@@ -23,7 +23,7 @@ $script:DsMd5 = [System.Security.Cryptography.MD5]::Create()
 $DS = @{ rev = [long]0; seen = $null; dirty = @{}; padAt = ''; busy = $false; applying = $false; next = (Get-Date); sent = @{}; up = $null; err = '' }
 $script:DsPart = 1500
 $script:Sent = New-Object System.Collections.ArrayList
-function Write-Log($m) { }
+function Write-Log($m) { "    log: $m" | Out-Host }
 function Show-Bubble($t, $s, $u) { }
 function Start-Alert($n) { }
 function Wake-Up { }
@@ -47,6 +47,8 @@ Check '3만원 20% 할인' ((Ko-Calc '3만원 20% 할인').label -eq '= 24,000�
 Check '4만 8천원 2명' ((Ko-Calc '4만 8천원 2명이서 나누면').label -eq '= 1인당 24,000원') (Ko-Calc '4만 8천원 2명이서 나누면').label
 
 "[말로 시키기]"
+$ax = Get-Ast; "    intents: $(@($ax.intents).Count), rx: $(@($ax.intents | Where-Object { $_.rx }).Count)"
+$tx0 = Ast-Clean "브리핑해줘"; "    clean: [$tx0] match: $($ax.intents[0].rx.Match($tx0).Success) $(@($ax.intents | Where-Object { $_.id -eq "brief" })[0].re)"
 [void](Add-Todo '보고서 제출 금요일'); [void](Add-Todo '주차 내역 정리 오늘')
 $cases = [ordered]@{ '브리핑해줘' = 'brief'; '퇴근할게' = 'bye'; '보고서 끝났어' = 'todo_done'; '주차 내역 내일로 미뤄줘' = 'todo_snooze'; '보고서 중요 표시해줘' = 'todo_pri'
     '48000원 3명이서 나누면' = 'calc_ko'; '메모장에 프린터 견적 적어줘' = 'note_add'; '로또 번호 뽑아줘' = 'lotto'; '크리스마스까지 며칠' = 'until_holiday'; '몇 주차야' = 'weekno'
