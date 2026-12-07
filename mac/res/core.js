@@ -85,8 +85,9 @@ function saveTodos() {
     return { id: t.id, title: t.title, due: t.due ? t.due.toISOString() : null, hasTime: t.hasTime, done: t.done, doneAt: t.doneAt ? t.doneAt.toISOString() : null,
       notified: t.notified, created: t.created.toISOString(), pri: t.pri, rep: t.rep, remind: t.remind };
   }));
+  dsStamp();
 }
-function saveMemos() { saveJson('memos.json', Memos.map(function (m) { return { id: m.id, text: m.text, created: m.created.toISOString(), img: m.img || '' }; })); }
+function saveMemos() { saveJson('memos.json', Memos.map(function (m) { return { id: m.id, text: m.text, created: m.created.toISOString(), img: m.img || '' }; })); dsStamp(); }
 function saveJournal() { saveJson('journal.json', Journal.map(function (e) { return { at: e.at.toISOString(), type: e.type, text: e.text, ref: e.ref, n: e.n }; })); }
 function saveLinks() { saveJson('links.json', Links); }
 function saveSnips() { saveJson('snippets.json', Snips); }
@@ -1087,7 +1088,7 @@ function hasLink() { return typeof N.linkRun === 'function' && Cfg.linkMode !== 
 function gasToken() { var t = N.secretGet('gastoken'); if (!t || t.length < 32) { t = uid() + uid(); N.secretSet('gastoken', t); } return t; }
 function sendGas(kind, params, ctx) {
   var base = String(Cfg.gasUrl || '').trim(); if (!base) return false;
-  var q = 'action=' + (kind === 'add' ? 'add' : kind === 'ping' ? 'ping' : 'sync') + '&token=' + encodeURIComponent(gasToken());
+  var q = 'action=' + (['add', 'ping', 'data', 'up'].indexOf(kind) >= 0 ? kind : 'sync') + '&token=' + encodeURIComponent(gasToken());
   if (params) for (var k in params) q += '&' + k + '=' + encodeURIComponent(String(params[k]));
   var id = ++Bridge.nextId;
   var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + q;
@@ -1157,6 +1158,7 @@ function signOut() {
   Login.open = false; Cfg.account = ''; Cfg.accountName = ''; Cfg.accountEmail = ''; Cfg.linkMode = ''; saveSettings(); N.configChanged();
   N.secretSet('gastoken', '');
   S.events = []; S.mails = []; S.unread = 0; S.syncError = null; S.lastSync = null; S.syncing = false;
+  DS.rev = 0; DS.busy = false; DS.seen = null; DS.dirty = {}; dsSave();
   Bridge.queue = []; Bridge.inflight = {};
 }
 function checkBridge() {
@@ -1187,11 +1189,123 @@ function handleGas(kind, ctx, r) {
       if (!S.syncError && !lg) bubble('구글 연결이 잘 안 돼요.\n' + err, 8);
       S.syncError = err; S.nextSync = Date.now() + (lg ? 600000 : 60000); log('동기화 실패: ' + err);
     }
+  } else if (kind === 'data' || kind === 'up') {
+    dsResult(kind, ctx, r);
   } else if (kind === 'add') {
     UI.adding = false;
     if (!err) { notify('캘린더에 넣었어요!\n· ' + ctx.title + ' (' + ctx.label + ')', 6); chirp('done'); addJournal('event', '일정 추가: ' + ctx.title); S.nextSync = Date.now(); }
     else { notify('일정을 못 넣었어요.\n' + err, 8); chirp('oops'); }
   }
+}
+// ---------------- 휴대폰 오목이와 할 일·메모·메모장 맞추기 ----------------
+// 바뀐 항목만 골라(seen 해시 비교) 서버로 보내고, 다른 기기에서 바뀐 것을 받아 와요. 늦게 바뀐 쪽이 이겨요.
+var DS = (function () { var j = loadJson('datasync.json', null) || {}; return { rev: +j.rev || 0, seen: j.seen || null, dirty: j.dirty || {}, padAt: j.padAt || '', busy: false, applying: false, next: Date.now() + 15000, at: 0, err: '', sent: {}, up: null }; })();
+function dsSave() { saveJson('datasync.json', { rev: DS.rev, seen: DS.seen, dirty: DS.dirty, padAt: DS.padAt }); }
+function dsHash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0; return h + ':' + s.length; }
+function isoN(d) { return d ? d.toISOString() : null; }
+function dsItems() {
+  var o = {};
+  Todos.forEach(function (t) { o['t:' + t.id] = { title: t.title, due: isoN(t.due), hasTime: !!t.hasTime, done: !!t.done, doneAt: isoN(t.doneAt), pri: !!t.pri, rep: t.rep || '', remind: !!t.remind, created: isoN(t.created) }; });
+  Memos.forEach(function (m) { o['m:' + m.id] = { text: m.text || '', created: isoN(m.created), img: !!m.img }; });
+  Notes.forEach(function (n) { o['n:' + n.id] = { text: n.text || '', updated: n.updated || '' }; });
+  if (PadText || (DS.seen && DS.seen['n:pad'])) o['n:pad'] = { text: PadText || '', updated: DS.padAt || '' };
+  return o;
+}
+function dsStamp() {
+  if (typeof DS === 'undefined' || DS.applying) return;
+  var cur = dsItems(), t = Date.now(), ch = false, k;
+  if (!DS.seen) DS.seen = {};
+  for (k in cur) { var h = dsHash(JSON.stringify(cur[k])); if (DS.seen[k] !== h) { DS.seen[k] = h; DS.dirty[k] = t; delete DS.dirty['-' + k]; ch = true; } }
+  for (k in DS.seen) if (!cur[k]) { delete DS.seen[k]; DS.dirty['-' + k] = t; delete DS.dirty[k]; ch = true; }
+  if (ch) { dsSave(); DS.next = Math.min(DS.next, Date.now() + 5000); }
+}
+function b64url(str) {
+  var bin = unescape(encodeURIComponent(str)), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', out = '', i;
+  for (i = 0; i < bin.length; i += 3) {
+    var a = bin.charCodeAt(i), b = i + 1 < bin.length ? bin.charCodeAt(i + 1) : -1, c = i + 2 < bin.length ? bin.charCodeAt(i + 2) : -1;
+    out += A.charAt(a >> 2) + A.charAt(((a & 3) << 4) | (b < 0 ? 0 : b >> 4));
+    if (b >= 0) out += A.charAt(((b & 15) << 2) | (c < 0 ? 0 : c >> 6));
+    if (c >= 0) out += A.charAt(c & 63);
+  }
+  return out;
+}
+var DS_PART = 1500;
+function dsSync() {
+  if (DS.busy || !gasReady()) return;
+  if (DS.seen === null) dsStamp();
+  var cur = dsItems(), ch = [], sent = {};
+  for (var k in DS.dirty) {
+    var del = k.charAt(0) === '-', key = del ? k.slice(1) : k, i = key.indexOf(':'); if (i < 0) continue;
+    var c = key.slice(0, i), id = key.slice(i + 1);
+    if (del) ch.push({ c: c, id: id, u: DS.dirty[k], del: 1 });
+    else if (cur[key]) ch.push({ c: c, id: id, u: DS.dirty[k], v: cur[key] });
+    sent[k] = DS.dirty[k];
+    if (ch.length >= 120) break;
+  }
+  var body = b64url(JSON.stringify({ since: DS.rev, ch: ch }));
+  DS.busy = true; DS.sent = sent; DS.next = Date.now() + Math.max(1, Cfg.syncMin) * 60000;
+  if (body.length <= DS_PART) { sendGas('data', { d: body }, null); return; }
+  DS.up = { k: uid().slice(0, 12), n: Math.ceil(body.length / DS_PART), body: body };
+  sendGas('up', { k: DS.up.k, i: 0, n: DS.up.n, d: body.slice(0, DS_PART) }, { i: 0 });
+}
+function dsResult(kind, ctx, r) {
+  if (!r.ok) { DS.busy = false; DS.err = String(r.error || '연결 오류'); DS.next = Date.now() + (r.code === 'retry' ? 5000 : 90000); log('메모 동기화 실패: ' + DS.err); return; }
+  if (kind === 'up' && ctx && ctx.i + 1 < DS.up.n) {
+    var i = ctx.i + 1;
+    sendGas('up', { k: DS.up.k, i: i, n: DS.up.n, d: DS.up.body.slice(i * DS_PART, (i + 1) * DS_PART) }, { i: i });
+    return;
+  }
+  dsApply(r.data || {});
+}
+function dsApply(d) {
+  DS.busy = false; DS.err = ''; DS.at = Date.now(); DS.up = null;
+  var k;
+  for (k in DS.sent) if (DS.dirty[k] === DS.sent[k]) delete DS.dirty[k];
+  DS.sent = {};
+  var items = d.items || [], chT = false, chM = false, chN = false, got = 0;
+  DS.applying = true;
+  try {
+    if (d.full) {
+      var on = {}; items.forEach(function (x) { on[x.c + ':' + x.id] = 1; });
+      var keep = function (c) { return function (x) { var kk = c + ':' + x.id; return on[kk] || DS.dirty[kk]; }; };
+      var n0 = Todos.length + Memos.length + Notes.length;
+      Todos = Todos.filter(keep('t')); Memos = Memos.filter(keep('m')); Notes = Notes.filter(keep('n'));
+      if (Todos.length + Memos.length + Notes.length !== n0) { chT = chM = chN = true; }
+    }
+    items.forEach(function (x) {
+      var key = x.c + ':' + x.id; if (DS.dirty[key] || DS.dirty['-' + key]) return;
+      var v = x.v || {}; got++;
+      if (x.c === 't') {
+        var t = byId(Todos, x.id);
+        if (x.del) { if (t) { removeFrom(Todos, t); chT = true; } return; }
+        var due = toDate(v.due);
+        var nt = { id: x.id, title: String(v.title || '할 일'), due: due, hasTime: !!v.hasTime, done: !!v.done, doneAt: toDate(v.doneAt), created: toDate(v.created) || now(), pri: !!v.pri, rep: v.rep || '', remind: !!v.remind,
+          notified: !!(t && t.notified && t.due && due && t.due.getTime() === due.getTime()) };
+        if (t) { for (var f in nt) t[f] = nt[f]; } else Todos.push(nt);
+        chT = true;
+      } else if (x.c === 'm') {
+        var m = byId(Memos, x.id);
+        if (x.del) { if (m) { removeFrom(Memos, m); if (m.img) N.deleteShot(m.img); chM = true; } return; }
+        if (m) m.text = String(v.text || ''); else Memos.push({ id: x.id, text: String(v.text || (v.img ? '📷 다른 기기에서 찍은 캡처' : '')), created: toDate(v.created) || now(), img: '' });
+        chM = true;
+      } else if (x.c === 'n') {
+        if (x.id === 'pad') { if (!x.del) { PadText = String(v.text || ''); N.writeFile('pad.txt', PadText); DS.padAt = v.updated || ''; } return; }
+        var n = findNote(x.id);
+        if (x.del) { if (n) { Notes = Notes.filter(function (y) { return y.id !== x.id; }); if (hasNoteWin()) N.noteDrop(x.id); chN = true; } return; }
+        if (n) { n.text = String(v.text || ''); n.updated = v.updated || ''; if (hasNoteWin()) N.noteTitle(n.id, noteTitle(n)); }
+        else Notes.push({ id: x.id, text: String(v.text || ''), open: false, mode: 'desk', updated: v.updated || '' });
+        chN = true;
+      }
+    });
+    if (chM) Memos.sort(function (a, b) { return b.created - a.created; });
+    if (chT) saveTodos(); if (chM) saveMemos(); if (chN) saveNotes();
+  } finally { DS.applying = false; }
+  // 받은 내용은 '바뀐 것'으로 다시 보내지 않게 기준을 맞춤
+  var cur = dsItems(); DS.seen = {}; for (k in cur) DS.seen[k] = dsHash(JSON.stringify(cur[k]));
+  if (typeof d.rev === 'number') DS.rev = d.rev;
+  dsSave();
+  if (got && DS.rev > 0) log('휴대폰과 맞춤: ' + got + '개 받음');
+  for (k in DS.dirty) { DS.next = Date.now() + 2000; break; }
 }
 function mailName(from) { var m = /^\s*"?([^"<]+?)"?\s*</.exec(from || ''); return m ? m[1].trim() : String(from || '').trim(); }
 function ymdToDate(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
@@ -1336,10 +1450,10 @@ function wxState() {
 }
 // ---------------- 바탕화면 메모 위젯 ----------------
 var PadText = ''; try { PadText = N.readFile('pad.txt') || ''; } catch (e) { }
-function savePad(t) { t = String(t || ''); if (t.length > 50000) t = t.slice(0, 50000); PadText = t; N.writeFile('pad.txt', t); }
+function savePad(t) { t = String(t || ''); if (t.length > 50000) t = t.slice(0, 50000); PadText = t; N.writeFile('pad.txt', t); if (!DS.applying) DS.padAt = now().toISOString(); dsStamp(); }
 // 메모장 창 여러 개
 var Notes = loadJson('notes.json', []).filter(function (n) { return n && n.id; });
-function saveNotes() { saveJson('notes.json', Notes); }
+function saveNotes() { saveJson('notes.json', Notes); dsStamp(); }
 function findNote(id) { for (var i = 0; i < Notes.length; i++) if (Notes[i].id === id) return Notes[i]; return null; }
 function noteTitle(n) { var ls = String(n.text || '').split('\n'); for (var i = 0; i < ls.length; i++) { var t = ls[i].trim(); if (t) return t.length > 18 ? t.slice(0, 17) + '…' : t; } return '새 메모장'; }
 function hasNoteWin() { return typeof N.noteShow === 'function'; }
@@ -1661,6 +1775,7 @@ var core = {
     var steps = [
       function () { checkBridge(); },
       function () { if (gasReady() && Date.now() >= S.nextSync && !S.syncing) { S.nextSync = Date.now() + Math.max(1, Cfg.syncMin) * 60000; startSync(); } },
+      function () { if (gasReady() && !S.syncing && !DS.busy && Date.now() >= DS.next) dsSync(); },
       function () { checkAlerts(); },
       function () { tickFocus(); },
       function () { tickNet(); },

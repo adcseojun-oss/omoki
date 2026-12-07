@@ -130,12 +130,14 @@ function Save-Todos {
         })
         if ($arr.Count -eq 0) { '[]' | Set-Content $TodoFile -Encoding UTF8 } else { (ConvertTo-Json -InputObject $arr -Depth 4) | Set-Content $TodoFile -Encoding UTF8 }
     } catch { Write-Log "할 일 저장 실패: $_" }
+    if ($script:DsReady) { Stamp-DS }
 }
 function Save-Memos {
     try {
         $arr = @($Memos | ForEach-Object { @{ id = $_.id; text = $_.text; created = $_.created.ToString('o'); img = [string]$_.img } })
         if ($arr.Count -eq 0) { '[]' | Set-Content $MemoFile -Encoding UTF8 } else { (ConvertTo-Json -InputObject $arr -Depth 4) | Set-Content $MemoFile -Encoding UTF8 }
     } catch { Write-Log "메모 저장 실패: $_" }
+    if ($script:DsReady) { Stamp-DS }
 }
 function New-Todo([string]$title, $due, [bool]$hasTime) {
     return [pscustomobject]@{ id = [guid]::NewGuid().ToString('N'); title = $title; due = $due; hasTime = $hasTime
@@ -1616,12 +1618,13 @@ function Sign-Out {
     try { if (Test-Path $TokenFile) { Remove-Item $TokenFile -Force } } catch { }
     $S.events = @(); $S.mails = @(); $S.unread = 0; $S.syncError = $null; $S.lastSync = $null; $S.syncing = $false
     $Bridge.queue.Clear(); $Bridge.inflight.Clear(); $Bridge.cur = $null
+    $DS.rev = 0; $DS.busy = $false; $DS.seen = $null; $DS.dirty = @{}; Save-DS
 }
 
 function Send-Gas([string]$kind, [hashtable]$params, $ctx) {
     $base = ([string]$Cfg.gasUrl).Trim()
     if (-not $base) { return $false }
-    $qx = 'action=' + $(if ($kind -eq 'add') { 'add' } elseif ($kind -eq 'ping') { 'ping' } else { 'sync' }) + '&token=' + [Uri]::EscapeDataString((Get-GasToken))
+    $qx = 'action=' + $(if ($kind -in @('add', 'ping', 'data', 'up')) { $kind } else { 'sync' }) + '&token=' + [Uri]::EscapeDataString((Get-GasToken))
     if ($params) { foreach ($k in $params.Keys) { $qx += '&' + $k + '=' + [Uri]::EscapeDataString([string]$params[$k]) } }
     $sep = if ($base.Contains('?')) { '&' } else { '?' }
     $Bridge.nextId++
@@ -1715,6 +1718,7 @@ function Handle-GasResult([string]$kind, $ctx, $r) {
                 Write-Log "동기화 실패: $err"
             }
         }
+        { $_ -in @('data', 'up') } { DS-Result $kind $ctx $r }
         'add' {
             $UI.adding = $false
             if (-not $err) {
@@ -2586,6 +2590,7 @@ function Save-Pad([string]$tx) {
     if ($tx.Length -gt 50000) { $tx = $tx.Substring(0, 50000) }
     $script:PadText = $tx
     try { [System.IO.File]::WriteAllText($PadFile, $tx, (New-Object System.Text.UTF8Encoding($false))) } catch { Write-Log "메모장 저장 실패: $_" }
+    if ($script:DsReady) { if (-not $DS.applying) { $DS.padAt = (Get-Date).ToString('o') }; Stamp-DS }
 }
 if (-not ('OmokiWidgetForm' -as [type])) {
     Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -IgnoreWarnings -WarningAction SilentlyContinue -TypeDefinition @'
@@ -2775,6 +2780,7 @@ try {
 $script:NoteForms = @{}
 function Save-Notes {
     try { [System.IO.File]::WriteAllText($NoteFile, (ConvertTo-Json -InputObject @($Notes) -Depth 3), (New-Object System.Text.UTF8Encoding($false))) } catch { Write-Log "메모장 목록 저장 실패: $_" }
+    if ($script:DsReady) { Stamp-DS }
 }
 function Find-Note([string]$id) { foreach ($n in $Notes) { if ($n.id -eq $id) { return $n } }; return $null }
 function Get-NoteTitle($n) {
@@ -2820,6 +2826,141 @@ function Remove-Note([string]$id) {
     if ($fx) { try { $fx.Hide(); $fx.Dispose() } catch { }; $script:NoteForms.Remove($id) }
     $n = Find-Note $id; if ($n) { [void]$Notes.Remove($n); Save-Notes }
 }
+# ================= 휴대폰 오목이와 할 일·메모·메모장 맞추기 =================
+# 바뀐 항목만 골라(내용 해시 비교) 서버로 보내고, 다른 기기에서 바뀐 것을 받아 와요. 늦게 바뀐 쪽이 이겨요.
+$DsFile = Join-Path $DataDir 'datasync.json'
+$DS = @{ rev = [long]0; seen = $null; dirty = @{}; padAt = ''; busy = $false; applying = $false; next = (Get-Date).AddSeconds(20); sent = @{}; up = $null; err = '' }
+try {
+    if (Test-Path $DsFile) {
+        $j = [System.IO.File]::ReadAllText($DsFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+        $DS.rev = [long]$j.rev; $DS.padAt = [string]$j.padAt
+        if ($j.seen) { $DS.seen = @{}; foreach ($p in $j.seen.PSObject.Properties) { $DS.seen[$p.Name] = [string]$p.Value } }
+        if ($j.dirty) { foreach ($p in $j.dirty.PSObject.Properties) { $DS.dirty[$p.Name] = [long]$p.Value } }
+    }
+} catch { Write-Log "동기화 기록 읽기 실패: $_" }
+$script:DsMd5 = [System.Security.Cryptography.MD5]::Create()
+function Save-DS {
+    try { [System.IO.File]::WriteAllText($DsFile, (ConvertTo-Json -InputObject @{ rev = $DS.rev; seen = $DS.seen; dirty = $DS.dirty; padAt = $DS.padAt } -Depth 3 -Compress), (New-Object System.Text.UTF8Encoding($false))) } catch { Write-Log "동기화 기록 저장 실패: $_" }
+}
+function Get-DsHash([string]$sx) { return [BitConverter]::ToString($script:DsMd5.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sx))).Replace('-', '') }
+function Iso-OrNull($d) { if ($d) { return ([datetime]$d).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'") } else { return $null } }
+function Get-DsItems {
+    $o = @{}
+    foreach ($t in $Todos) { $o['t:' + $t.id] = [ordered]@{ title = [string]$t.title; due = (Iso-OrNull $t.due); hasTime = [bool]$t.hasTime; done = [bool]$t.done; doneAt = (Iso-OrNull $t.doneAt); pri = [bool]$t.pri; rep = [string]$t.rep; remind = [bool]$t.remind; created = (Iso-OrNull $t.created) } }
+    foreach ($m in $Memos) { $o['m:' + $m.id] = [ordered]@{ text = [string]$m.text; created = (Iso-OrNull $m.created); img = [bool]([string]$m.img) } }
+    foreach ($n in $Notes) { $o['n:' + $n.id] = [ordered]@{ text = [string]$n.text; updated = [string]$n.updated } }
+    if ($script:PadText -or ($DS.seen -and $DS.seen.ContainsKey('n:pad'))) { $o['n:pad'] = [ordered]@{ text = [string]$script:PadText; updated = [string]$DS.padAt } }
+    return $o
+}
+function Stamp-DS {
+    if ($DS.applying) { return }
+    $cur = Get-DsItems; $t = [long]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()); $ch = $false
+    if ($null -eq $DS.seen) { $DS.seen = @{} }
+    foreach ($k in @($cur.Keys)) {
+        $h = Get-DsHash (ConvertTo-Json -InputObject $cur[$k] -Compress -Depth 3)
+        if ($DS.seen[$k] -ne $h) { $DS.seen[$k] = $h; $DS.dirty[$k] = $t; $DS.dirty.Remove('-' + $k); $ch = $true }
+    }
+    foreach ($k in @($DS.seen.Keys)) { if (-not $cur.ContainsKey($k)) { $DS.seen.Remove($k); $DS.dirty['-' + $k] = $t; $DS.dirty.Remove($k); $ch = $true } }
+    if ($ch) { Save-DS; $soon = (Get-Date).AddSeconds(5); if ($DS.next -gt $soon) { $DS.next = $soon } }
+}
+function To-B64Url([string]$sx) { return [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($sx)).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
+$script:DsPart = 1500
+function Sync-DS {
+    if ($DS.busy -or -not (Test-GasReady)) { return }
+    if ($null -eq $DS.seen) { Stamp-DS }
+    $cur = Get-DsItems; $ch = New-Object System.Collections.ArrayList; $sent = @{}
+    foreach ($k in @($DS.dirty.Keys)) {
+        $del = $k.StartsWith('-'); $key = $(if ($del) { $k.Substring(1) } else { $k }); $i = $key.IndexOf(':'); if ($i -lt 0) { continue }
+        $c = $key.Substring(0, $i); $id = $key.Substring($i + 1)
+        if ($del) { [void]$ch.Add([ordered]@{ c = $c; id = $id; u = $DS.dirty[$k]; del = 1 }) }
+        elseif ($cur.ContainsKey($key)) { [void]$ch.Add([ordered]@{ c = $c; id = $id; u = $DS.dirty[$k]; v = $cur[$key] }) }
+        $sent[$k] = $DS.dirty[$k]
+        if ($ch.Count -ge 120) { break }
+    }
+    $json = ConvertTo-Json -InputObject ([ordered]@{ since = $DS.rev; ch = @($ch) }) -Compress -Depth 5
+    $body = To-B64Url $json
+    $DS.busy = $true; $DS.sent = $sent; $DS.next = (Get-Date).AddMinutes([Math]::Max(1, [int]$Cfg.syncMin))
+    if ($body.Length -le $script:DsPart) { [void](Send-Gas 'data' @{ d = $body } $null); return }
+    $n = [int][Math]::Ceiling($body.Length / $script:DsPart)
+    $DS.up = @{ k = [guid]::NewGuid().ToString('N').Substring(0, 12); n = $n; body = $body }
+    [void](Send-Gas 'up' @{ k = $DS.up.k; i = 0; n = $n; d = $body.Substring(0, $script:DsPart) } @{ i = 0 })
+}
+function DS-Result([string]$kind, $ctx, $r) {
+    if (-not $r.ok) {
+        $DS.busy = $false; $DS.err = [string]$r.error
+        $DS.next = (Get-Date).AddSeconds($(if ($r.code -eq 'retry') { 5 } else { 90 }))
+        Write-Log "메모 동기화 실패: $($DS.err)"; return
+    }
+    if ($kind -eq 'up' -and $ctx -and ($ctx.i + 1) -lt $DS.up.n) {
+        $i = $ctx.i + 1; $st = $i * $script:DsPart
+        [void](Send-Gas 'up' @{ k = $DS.up.k; i = $i; n = $DS.up.n; d = $DS.up.body.Substring($st, [Math]::Min($script:DsPart, $DS.up.body.Length - $st)) } @{ i = $i })
+        return
+    }
+    Apply-DS $r.data
+}
+function Apply-DS($d) {
+    $DS.busy = $false; $DS.err = ''; $DS.up = $null
+    foreach ($k in @($DS.sent.Keys)) { if ($DS.dirty.ContainsKey($k) -and $DS.dirty[$k] -eq $DS.sent[$k]) { $DS.dirty.Remove($k) } }
+    $DS.sent = @{}
+    $items = @($d.items | Where-Object { $_ }); $chT = $false; $chM = $false; $chN = $false; $got = 0
+    $DS.applying = $true
+    try {
+        if ($d.full) {
+            $on = @{}; foreach ($x in $items) { $on[[string]$x.c + ':' + [string]$x.id] = 1 }
+            foreach ($t in @($Todos)) { $kk = 't:' + $t.id; if (-not $on.ContainsKey($kk) -and -not $DS.dirty.ContainsKey($kk)) { [void]$Todos.Remove($t); $chT = $true } }
+            foreach ($m in @($Memos)) { $kk = 'm:' + $m.id; if (-not $on.ContainsKey($kk) -and -not $DS.dirty.ContainsKey($kk)) { [void]$Memos.Remove($m); $chM = $true } }
+            foreach ($n in @($Notes)) { $kk = 'n:' + $n.id; if (-not $on.ContainsKey($kk) -and -not $DS.dirty.ContainsKey($kk)) { Remove-NoteSilent $n.id; $chN = $true } }
+        }
+        foreach ($x in $items) {
+            $c = [string]$x.c; $id = [string]$x.id; $key = $c + ':' + $id
+            if ($DS.dirty.ContainsKey($key) -or $DS.dirty.ContainsKey('-' + $key)) { continue }
+            $v = $x.v; $del = ([int]$x.del -eq 1); $got++
+            if ($c -eq 't') {
+                $t = $null; foreach ($y in $Todos) { if ($y.id -eq $id) { $t = $y; break } }
+                if ($del) { if ($t) { [void]$Todos.Remove($t); $chT = $true }; continue }
+                $due = Parse-Iso $v.due
+                $nf = [bool]($t -and $t.notified -and $t.due -and $due -and $t.due -eq $due)
+                $nt = [pscustomobject]@{ id = $id; title = [string]$v.title; due = $due; hasTime = [bool]$v.hasTime; done = [bool]$v.done; doneAt = (Parse-Iso $v.doneAt); notified = $nf
+                    created = $(if ($v.created) { Parse-Iso $v.created } else { Get-Date }); pri = [bool]$v.pri; rep = [string]$v.rep; remind = [bool]$v.remind }
+                if ($t) { $ix = $Todos.IndexOf($t); $Todos[$ix] = $nt } else { [void]$Todos.Add($nt) }
+                $chT = $true
+            } elseif ($c -eq 'm') {
+                $m = $null; foreach ($y in $Memos) { if ($y.id -eq $id) { $m = $y; break } }
+                if ($del) { if ($m) { [void]$Memos.Remove($m); $chM = $true }; continue }
+                if ($m) { $m.text = [string]$v.text }
+                else {
+                    $tx = [string]$v.text; if (-not $tx -and $v.img) { $tx = '📷 다른 기기에서 찍은 캡처' }
+                    if ($tx) { [void]$Memos.Add([pscustomobject]@{ id = $id; text = $tx; created = $(if ($v.created) { Parse-Iso $v.created } else { Get-Date }); img = '' }) }
+                }
+                $chM = $true
+            } elseif ($c -eq 'n') {
+                if ($id -eq 'pad') { if (-not $del) { $script:PadText = [string]$v.text; try { [System.IO.File]::WriteAllText($PadFile, $script:PadText, (New-Object System.Text.UTF8Encoding($false))) } catch { }; $DS.padAt = [string]$v.updated }; continue }
+                $n = Find-Note $id
+                if ($del) { if ($n) { Remove-NoteSilent $id; $chN = $true }; continue }
+                if ($n) {
+                    $n.text = [string]$v.text; $n.updated = [string]$v.updated
+                    $fx = $script:NoteForms[$id]; if ($fx) { $fx.Text = '메모장 · ' + (Get-NoteTitle $n); $fx.Invalidate() }
+                } else { [void]$Notes.Add([pscustomobject]@{ id = $id; text = [string]$v.text; open = $false; mode = 'desk'; fold = $false; x = $null; y = $null; w = 0; h = 0; updated = [string]$v.updated }) }
+                $chN = $true
+            }
+        }
+        if ($chM) { $sorted = @($Memos | Sort-Object created -Descending); $Memos.Clear(); foreach ($m in $sorted) { [void]$Memos.Add($m) } }
+        if ($chT) { Save-Todos }; if ($chM) { Save-Memos }; if ($chN) { Save-Notes }
+    } finally { $DS.applying = $false }
+    # 받은 내용은 '바뀐 것'으로 다시 보내지 않게 기준을 맞춤
+    $cur = Get-DsItems; $DS.seen = @{}
+    foreach ($k in @($cur.Keys)) { $DS.seen[$k] = Get-DsHash (ConvertTo-Json -InputObject $cur[$k] -Compress -Depth 3) }
+    if ($null -ne $d.rev) { $DS.rev = [long]$d.rev }
+    Save-DS
+    if ($got -gt 0) { Write-Log "휴대폰과 맞춤: $got 개 받음" }
+    if ($DS.dirty.Count -gt 0) { $DS.next = (Get-Date).AddSeconds(2) }
+}
+function Remove-NoteSilent([string]$id) {
+    $fx = $script:NoteForms[$id]
+    if ($fx) { try { $fx.Hide(); $fx.Dispose() } catch { }; $script:NoteForms.Remove($id) }
+    $n = Find-Note $id; if ($n) { [void]$Notes.Remove($n) }
+}
+$script:DsReady = $true
 function Save-NoteText([string]$id, [string]$tx) {
     $n = Find-Note $id; if (-not $n) { return }
     if ($tx.Length -gt 50000) { $tx = $tx.Substring(0, 50000) }
@@ -4522,6 +4663,7 @@ function On-Tick {
             $S.nextSync = (Get-Date).AddMinutes([Math]::Max(1, [int]$Cfg.syncMin))
             Start-Sync
         }
+        if ((Test-GasReady) -and -not $S.syncing -and -not $DS.busy -and (Get-Date) -ge $DS.next) { try { Sync-DS } catch { $DS.busy = $false; Write-Log "메모 동기화 오류: $_" } }
         Check-Alerts
     }
 }

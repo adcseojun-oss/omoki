@@ -1,0 +1,24 @@
+name: code-check
+
+on:
+  push:
+    branches: [android]
+    paths: ['windows/**', 'mac/res/**', '.github/workflows/check.yml']
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerShell 문법 검사
+        shell: pwsh
+        run: |
+          $errs = $null; $tokens = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/windows/Omoki.ps1", [ref]$tokens, [ref]$errs)
+          if ($errs.Count) { $errs | ForEach-Object { "{0}:{1} {2}" -f $_.Extent.StartLineNumber, $_.Extent.StartColumnNumber, $_.Message }; exit 1 }
+          "Omoki.ps1 OK"
+      - name: 자바스크립트 문법 검사
+        run: |
+          node -e "new Function(require('fs').readFileSync('mac/res/core.js','utf8')); console.log('core.js OK')"
+          node -e "JSON.parse(require('fs').readFileSync('windows/ui/assistant.json','utf8')); console.log('assistant.json OK')"
