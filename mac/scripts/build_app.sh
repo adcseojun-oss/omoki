@@ -43,5 +43,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --deep -s - "$APP"
+# 서명: OMOKI_SIGN_ID 가 있으면 항상 같은 인증서로 (업데이트해도 맥 권한이 유지돼요), 없으면 임시 서명
+if [ -n "$OMOKI_SIGN_ID" ]; then
+  codesign --force --deep --timestamp=none -s "$OMOKI_SIGN_ID" "$APP"
+  codesign -dr - "$APP" 2>&1 | tail -1
+else
+  codesign --force --deep -s - "$APP"
+fi
 echo "== built $APP (v$VER, $ARCHS)"

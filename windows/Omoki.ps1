@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.5.0'
+$AppVersion = '3.6.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing

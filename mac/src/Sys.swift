@@ -193,6 +193,25 @@ final class Sys {
         _ = AXIsProcessTrustedWithOptions(opts)
         if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(u) }
     }
+    // ---- 화면 기록 권한 (화면 캡처) ----
+    func screenTrusted() -> Bool { return CGPreflightScreenCaptureAccess() }
+    func askScreen() {
+        if !CGPreflightScreenCaptureAccess() { _ = CGRequestScreenCaptureAccess() }
+        if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") { NSWorkspace.shared.open(u) }
+    }
+    // 두 권한을 한 번에: 손쉬운 사용 요청 창 → 잠시 뒤 화면 기록 요청 창
+    func askAll() {
+        if !AXIsProcessTrusted() {
+            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(opts)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            if !CGPreflightScreenCaptureAccess() { _ = CGRequestScreenCaptureAccess() }
+            let pane = !AXIsProcessTrusted() ? "Privacy_Accessibility" : "Privacy_ScreenCapture"
+            if !AXIsProcessTrusted() || !CGPreflightScreenCaptureAccess(),
+               let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + pane) { NSWorkspace.shared.open(u) }
+        }
+    }
     func pasteCmdV() {
         let src = CGEventSource(stateID: .combinedSessionState)
         let down = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: true)

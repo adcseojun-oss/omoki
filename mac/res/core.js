@@ -1121,7 +1121,7 @@ function settingsState() {
     hotkey: Cfg.hotkey.label, dndMeeting: !!Cfg.dndMeeting, dndFrom: Cfg.dndFrom, dndTo: Cfg.dndTo, briefTime: Cfg.briefTime, wrapTime: Cfg.wrapTime, wrapOn: !!Cfg.wrapOn,
     lunchTime: Cfg.lunchTime, lunchOn: !!Cfg.lunchOn, stretchMin: Cfg.stretchMin, waterMin: Cfg.waterMin, eyeMin: Cfg.eyeMin, focusMin: Cfg.focusMin, breakMin: Cfg.breakMin,
     city: Cfg.city, weatherOn: !!Cfg.weatherOn, pcAlert: !!Cfg.pcAlert, clipHistory: !!Cfg.clipHistory, snipPaste: !!Cfg.snipPaste, seasonal: !!Cfg.seasonal,
-    scale: Cfg.scale, opacity: Cfg.opacity, axTrusted: !!N.axTrusted(), autoUpdate: !!Cfg.autoUpdate, onboarded: !!Cfg.onboarded };
+    scale: Cfg.scale, opacity: Cfg.opacity, axTrusted: !!N.axTrusted(), screenTrusted: typeof N.screenTrusted === 'function' ? !!N.screenTrusted() : false, autoUpdate: !!Cfg.autoUpdate, onboarded: !!Cfg.onboarded };
 }
 function wxState() {
   if (!Cfg.weatherOn) return { on: false };
@@ -1264,6 +1264,9 @@ function apiCall(path, j) {
         case 'gasauth': openGasAuth(); return { ok: true, message: '열린 창에서 회사 계정으로 로그인하고 [허용]을 눌러 주세요' };
         case 'notebook-event': UI.prefill = { title: String((j.form && j.form.title) || '') }; if (j.form && j.form.date) UI.prefill.date = String(j.form.date); openNotebook('event'); break;
         case 'ax': N.askAx(); return { ok: true, message: '시스템 설정에서 오목이를 켜 주세요' };
+        case 'screen': if (typeof N.askScreen === 'function') N.askScreen(); return { ok: true, message: '시스템 설정에서 오목이를 켜 주세요' };
+        case 'perms': if (typeof N.askAll === 'function') N.askAll(); else N.askAx(); return { ok: true, message: '뜨는 창에서 오목이를 켜 주세요' };
+        case 'relaunch': if (typeof N.relaunch === 'function') N.relaunch(); return { ok: true };
       }
       return { ok: true };
     case '/api/focus':

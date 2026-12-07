@@ -376,7 +376,7 @@ async function refresh(){
   if (s.toast && s.toast.id > lastToast){ lastToast = s.toast.id; toast(s.toast.text); }
   renderHead(); render();
   if (!gShown && s.settings && !s.settings.onboarded) showGuide(0);
-  if ($('guide').classList.contains('show')) drawGuideLogin();
+  if ($('guide').classList.contains('show')){ drawGuideLogin(); drawGuidePerms(); }
 }
 
 function renderHead(){
@@ -464,6 +464,12 @@ function gPages(){
      <li><div>권한 확인 화면에서 <b>[허용]</b><small>'연결됐어요!'가 나오면 창이 저절로 닫혀요</small></div></li></ol>
      <div class="glogin" id="gLogin"></div>
      <p style="margin-top:10px">로그인은 기기마다 한 번만 하면 돼요. 나중에 수첩 &gt; 설정에서도 할 수 있어요.</p>`,
+    ...(mac ? [`<div class="gstep">맥 권한 켜기</div><h2>맥에서 두 가지만 켜 주세요</h2>
+     <p>애플 정책상 프로그램이 대신 켤 수 없어서, 아래 버튼을 누르면 뜨는 창에서 직접 켜 주셔야 해요. 한 번 켜면 업데이트해도 그대로예요.</p>
+     <div class="glogin" id="gPerms"></div>
+     <ol class="gl" style="margin-top:12px"><li><div>요청 창에서 <b>[시스템 설정 열기]</b><small>또는 자동으로 열리는 설정 화면으로 가요</small></div></li>
+     <li><div>목록에서 <b>오목이 스위치 켜기</b><small>맥 로그인 암호(또는 Touch ID)를 물어보면 입력해요</small></div></li>
+     <li><div>화면 기록은 켠 뒤 <b>오목이 다시 켜기</b><small>"종료 후 다시 열기"를 누르거나 위의 [오목이 다시 켜기]를 눌러요</small></div></li></ol>`] : []),
     `<div class="gstep">2단계 · 빠른 입력</div><h2>어디서든 <code>${hk}</code></h2>
      <p>단축키를 누르면 오목이 위에 작은 입력창이 떠요. 그냥 말하듯 적으면 할 일·일정·메모를 알아서 골라 넣어요. ${mac ? '단축키는 설정에서 바꿀 수 있어요.' : '두 번 연달아 누르면 이 수첩이 열려요.'}</p>
      <div class="gkeys"><div><code>내일 3시 회의</code><span>시간이 있으면 캘린더 일정</span></div>
@@ -495,6 +501,16 @@ function drawGuideLogin(){
     : `<div class="field"><label for="gId">아이디</label><input id="gId" placeholder="관리자에게 받은 아이디" autocomplete="off" spellcheck="false" value="${esc(S.gas.account || '')}"></div>
        <button class="btn primary" data-act="gLogin" style="justify-content:center;padding:11px">${S.gas.loginOpen ? '로그인 창 다시 열기' : '로그인'}</button>`;
 }
+function drawGuidePerms(){
+  const box = $('gPerms'); if (!box) return;
+  const ax = !!S.settings.axTrusted, sc = !!S.settings.screenTrusted, k = ax + '|' + sc;
+  if (box.dataset.k === k) return; box.dataset.k = k;
+  const row = (on, t, sub, act) => `<div style="display:flex;align-items:center;gap:10px"><div style="width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;${on ? 'background:rgba(15,159,127,.18);color:var(--ok)' : 'background:var(--line);color:var(--muted)'}">${on ? '✓' : '!'}</div>
+    <div style="flex:1"><div style="font-weight:600">${t}</div><div class="sub" style="font-size:12px;color:var(--muted)">${sub}</div></div>${on ? '<span style="font-size:12px;color:var(--ok)">켜짐</span>' : `<button class="btn" data-act="${act}">켜기</button>`}</div>`;
+  box.innerHTML = row(ax, '손쉬운 사용', '상용구를 쓰던 창에 바로 붙여 넣기', 'gAx') + row(sc, '화면 기록', '/캡처 · 화면 캡처 메모', 'gScreen')
+    + (ax && sc ? '<div class="status-line ok">다 켜졌어요!</div>'
+       : `<div style="display:flex;gap:8px"><button class="btn primary" data-act="gPerms" style="flex:1;justify-content:center;padding:10px">한 번에 켜기</button><button class="btn ghost" data-act="gRelaunch">오목이 다시 켜기</button></div>`);
+}
 function showGuide(p){
   gPage = p || 0; gShown = true;
   $('guide').classList.add('show'); drawGuide();
@@ -505,7 +521,7 @@ function drawGuide(){
   $('gDots').innerHTML = pages.map((_, i) => `<i class="${i === gPage ? 'on' : ''}"></i>`).join('');
   $('gPrev').style.visibility = gPage ? 'visible' : 'hidden';
   $('gNext').textContent = gPage === pages.length - 1 ? '시작하기' : '다음';
-  drawGuideLogin();
+  drawGuideLogin(); drawGuidePerms();
 }
 async function closeGuide(){
   $('guide').classList.remove('show');
@@ -776,7 +792,7 @@ function renderSet(){
         <label data-hk="ctrlalt"><input type="radio" name="hk" value="ctrlalt"> <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd></label>
       </div>
       <div class="note">어디서든 누르면 오목이 위에 작은 입력 말풍선이 떠요. 두 번 연달아 누르면 수첩이 열려요. 음성으로 입력하려면 말풍선의 마이크 버튼을 누르세요.<br>Win + Space 를 쓰는 동안에는 윈도우의 입력 언어 전환(Win + Space)이 동작하지 않아요.</div>`}
-      ${IS_MAC() && !S.settings.axTrusted ? `<div class="note">상용구를 하던 창에 바로 붙여 넣으려면 '손쉬운 사용' 권한이 필요해요. <button class="btn ghost" data-act="askAx">권한 켜기</button></div>` : ''}</div></div>
+      ${IS_MAC() && (!S.settings.axTrusted || !S.settings.screenTrusted) ? `<div class="note">맥 권한(손쉬운 사용 · 화면 기록) 중 꺼진 게 있어요. <button class="btn ghost" data-act="guide" data-page="perm">권한 켜기 안내</button></div>` : ''}</div></div>
       <div class="section"><div class="sec-head"><h2>오목이</h2><button class="btn ghost" data-act="guide" style="font-size:12px;margin-left:auto">도움말 다시 보기</button></div><div class="card" id="swCard"></div></div>
       <div class="section"><div class="sec-head"><h2>업데이트</h2></div><div class="form">
       <div id="updStatus" class="status-line"></div>
@@ -937,7 +953,11 @@ document.addEventListener('click', async e => {
     case 'gNext': if (gPage >= gPages().length - 1) closeGuide(); else { gPage++; drawGuide(); } return;
     case 'gPrev': gPage--; drawGuide(); return;
     case 'gDone': closeGuide(); return;
-    case 'guide': showGuide(0); return;
+    case 'guide': showGuide(el.dataset.page === 'perm' && IS_MAC() ? 2 : 0); return;
+    case 'gAx': r = await api('/api/open', {what: 'ax'}); break;
+    case 'gScreen': r = await api('/api/open', {what: 'screen'}); break;
+    case 'gPerms': r = await api('/api/open', {what: 'perms'}); break;
+    case 'gRelaunch': r = await api('/api/open', {what: 'relaunch'}); break;
     case 'gLogin': {
       const id = ($('gId') && $('gId').value.trim()) || '';
       if (!id){ toast('아이디를 적어 주세요'); if ($('gId')) $('gId').focus(); return; }

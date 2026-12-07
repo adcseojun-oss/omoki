@@ -1,11 +1,11 @@
 {
- "version": "3.5.0",
- "notes": "처음 켤 때 사용 방법·로그인 안내가 나와요. (설정 > 도움말 다시 보기)",
+ "version": "3.6.0",
+ "notes": "맥: 권한(손쉬운 사용·화면 기록)을 한 번에 켜는 안내가 생겼고, 이제 업데이트해도 권한이 유지돼요.",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "fb523604275d44f92ad537ef24d4f629237d0d45b0f9e852cf3527eec430a609"
+    "sha256": "6f6d3b0d88e455d7ce84f17cdab9fa8c0e832065f3daaae7d1edfdf763a7e6af"
    },
    {
     "path": "README.txt",
@@ -177,17 +177,17 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "a92055a46524ed599e99f3cf7988ad96beef3804a416ed11b4125ce65ab1103c"
+    "sha256": "6c8cf7cf3e62023117735c1294243f669d9b33b8fb0c7bb51652e8d921b0573e"
    }
   ]
  },
  "mac": {
-  "version": "3.5.0",
-  "shell": 4,
+  "version": "3.6.0",
+  "shell": 5,
   "res": [
    {
     "path": "core.js",
-    "sha256": "319f3effbdd9dfbd6abbf700d701c0fb7d959fdd92eb5f9801ebd4246977cc62"
+    "sha256": "d5dca7035dfe542230ecbe564cf0af1ee89a7572657ed8fb989bcbfd387a8442"
    },
    {
     "path": "sounds/chirp_alert.wav",
@@ -327,7 +327,7 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "a92055a46524ed599e99f3cf7988ad96beef3804a416ed11b4125ce65ab1103c"
+    "sha256": "6c8cf7cf3e62023117735c1294243f669d9b33b8fb0c7bb51652e8d921b0573e"
    },
    {
     "path": "webapp_url.txt",
@@ -341,7 +341,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "76120c1f2c4311c2154c22a6b58e00e411e0ebe76afae0daf608d9196c61f114"
+    "sha256": "138203e3f604a08fad0c4d0a297efe2c486219820dcdd053e72b7d843504c7a1"
    },
    {
     "path": "dmg/background.png",
@@ -401,7 +401,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "319f3effbdd9dfbd6abbf700d701c0fb7d959fdd92eb5f9801ebd4246977cc62"
+    "sha256": "d5dca7035dfe542230ecbe564cf0af1ee89a7572657ed8fb989bcbfd387a8442"
    },
    {
     "path": "res/sounds/chirp_alert.wav",
@@ -541,7 +541,7 @@
    },
    {
     "path": "res/ui/index.html",
-    "sha256": "a92055a46524ed599e99f3cf7988ad96beef3804a416ed11b4125ce65ab1103c"
+    "sha256": "6c8cf7cf3e62023117735c1294243f669d9b33b8fb0c7bb51652e8d921b0573e"
    },
    {
     "path": "res/webapp_url.txt",
@@ -549,7 +549,7 @@
    },
    {
     "path": "scripts/build_app.sh",
-    "sha256": "832b0c439b19e23858808cc3f0ba659bf831a8461089dbe41e87431f9cc9a493"
+    "sha256": "5621d72b6bd73dbe061049af75c319df8713c8627de6e11b57019a105c2b4b3b"
    },
    {
     "path": "src/App.swift",
@@ -565,7 +565,7 @@
    },
    {
     "path": "src/Core.swift",
-    "sha256": "a3f060b6e306000b90a024f3977557862093036444255d3c8cc900871aba612b"
+    "sha256": "f6273d2050462a47c66529a5239d269425b1a3127697c1ac065f2f42d7d3f985"
    },
    {
     "path": "src/Hotkey.swift",
@@ -589,11 +589,11 @@
    },
    {
     "path": "src/Sys.swift",
-    "sha256": "4855dc96a150a87bc11f74df9b96f1980be56a2a516bf00cd9a54f57a769e537"
+    "sha256": "079d31f2c6d378cbb2fd1655f8d6d248f6c6edef803e03d56ca12f638079bef5"
    },
    {
     "path": "src/Updater.swift",
-    "sha256": "4f6d470b9493050e7ff8c3fbaf4c8c3f523ec34330c0d981b86ead218a9ffb5c"
+    "sha256": "5bba4ce7ba42f0125411913a670dfc371cf9aaf72f8444836deaab89aba72d9a"
    },
    {
     "path": "src/Util.swift",

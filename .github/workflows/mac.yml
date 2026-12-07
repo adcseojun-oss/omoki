@@ -15,6 +15,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 서명 인증서 준비 (있을 때만)
+        env:
+          P12: ${{ secrets.MAC_CERT_P12 }}
+          PASS: ${{ secrets.MAC_CERT_PASS }}
+        run: |
+          if [ -z "$P12" ]; then echo "::warning::서명 인증서가 없어 임시 서명으로 만들어요 (업데이트 때 맥 권한이 풀려요)"; exit 0; fi
+          KC="$RUNNER_TEMP/omoki.keychain-db"; KP=$(openssl rand -hex 12)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/c.p12"
+          security create-keychain -p "$KP" "$KC"
+          security set-keychain-settings "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          security import "$RUNNER_TEMP/c.p12" -k "$KC" -P "$PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-certificate -c "Omoki Code Signing" -p "$KC" > "$RUNNER_TEMP/c.pem"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/c.pem"
+          rm -f "$RUNNER_TEMP/c.p12"
+          security find-identity -v -p codesigning "$KC"
+          echo "OMOKI_SIGN_ID=Omoki Code Signing" >> "$GITHUB_ENV"
+
       - name: Build app (arm64 + x86_64)
         run: |
           set -o pipefail
