@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.3.0'
+$AppVersion = '3.3.1'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -1133,7 +1133,7 @@ $Bridge = @{ queue = New-Object System.Collections.ArrayList; inflight = @{}; ne
              session = [guid]::NewGuid().ToString('N'); lastSeen = [datetime]::MinValue
              launchedAt = [datetime]::MinValue; launches = 0; hideUntil = [datetime]::MinValue; authOpened = $false
              wv = $null; wvForm = $null; cur = $null; navDone = $false; loginWarned = $false }
-$Login = @{ form = $null; wv = $null; id = ''; at = [datetime]::MinValue; done = $false; closeAt = [datetime]::MinValue; err = ''; chrome = $false }
+$Login = @{ form = $null; wv = $null; ready = $false; navs = 0; hintShown = $false; id = ''; at = [datetime]::MinValue; done = $false; closeAt = [datetime]::MinValue; err = ''; chrome = $false }
 
 function Get-GasToken {
     $t = Get-Secret $TokenFile
@@ -1153,6 +1153,7 @@ function New-GasToken {
 function Ensure-WvBridge {
     if ($Bridge.wv) { return $true }
     if (-not (Load-WebView2)) { return $false }
+    $old = [OmokiWin]::EnterPerMonitor()
     try {
         $fx = New-Object System.Windows.Forms.Form
         $fx.FormBorderStyle = 'None'; $fx.ShowInTaskbar = $false; $fx.StartPosition = 'Manual'
@@ -1167,6 +1168,7 @@ function Ensure-WvBridge {
         $Bridge.wv = $wv; $Bridge.wvForm = $fx
         return $true
     } catch { Write-Log "숨은 연결 브라우저 만들기 실패: $_"; return $false }
+    finally { [OmokiWin]::LeaveDpi($old) }
 }
 
 function Finish-WvCmd($r) {
@@ -1251,6 +1253,7 @@ function Open-LoginWindow([string]$id, [bool]$browser = $false) {
         return @{ ok = $true; message = '브라우저에서 회사 구글 계정으로 로그인해 주세요' }
     }
     $Cfg.linkMode = ''
+    $old = [OmokiWin]::EnterPerMonitor()   # 수첩과 같은 DPI 문맥에서 만들어야 화면이 그려져요
     try {
         $fx = New-Object System.Windows.Forms.Form
         $fx.Text = '오목이 로그인 · 회사 구글 계정'
@@ -1261,19 +1264,35 @@ function Open-LoginWindow([string]$id, [bool]$browser = $false) {
         $fx.Controls.Add($wv)
         $wv.add_CoreWebView2InitializationCompleted({
             param($sx, $e)
+            if (-not $e.IsSuccess) { Write-Log ("로그인 창 브라우저 준비 실패: " + $e.InitializationException); return }
+            $Login.ready = $true
             try { $sx.CoreWebView2.add_NewWindowRequested({ param($s2, $e2) $e2.Handled = $true; try { $s2.Navigate($e2.Uri) } catch { } }) } catch { }
         })
+        $wv.add_NavigationCompleted({
+            param($sx, $e)
+            $Login.navs++
+            if (-not $e.IsSuccess) { Write-Log ("로그인 창 열기 실패: {0} {1}" -f $e.WebErrorStatus, $sx.Source) }
+        })
         $fx.add_FormClosed({ $Login.form = $null; $Login.wv = $null })
-        $wv.Source = New-Object System.Uri($url)
+        $Login.ready = $false; $Login.navs = 0; $Login.hintShown = $false
         $Login.form = $fx; $Login.wv = $wv
+        [void]$fx.Handle
+        $wv.CreateControl()
+        $wv.Source = New-Object System.Uri($url)
         $fx.Show(); $fx.Activate()
     } catch { Write-Log "로그인 창 실패: $_"; return @{ ok = $false; message = '로그인 창을 열지 못했어요' } }
+    finally { [OmokiWin]::LeaveDpi($old) }
     return @{ ok = $true; message = '열린 창에서 회사 구글 계정으로 로그인해 주세요' }
 }
 function Check-Login {
     if (-not $Login.form) { return }
     if ($Login.closeAt -ne [datetime]::MinValue -and (Get-Date) -ge $Login.closeAt) { Close-LoginWindow; return }
     if ($Login.done) { return }
+    if (-not $Login.hintShown -and $Login.navs -eq 0 -and ((Get-Date) - $Login.at).TotalSeconds -gt 15) {
+        $Login.hintShown = $true
+        Write-Log ("로그인 창이 15초 동안 열리지 않음 (준비={0})" -f $Login.ready)
+        Send-Toast '로그인 창이 안 열리면 창을 닫고 [크롬으로 로그인]을 눌러 주세요'
+    }
     $t = ''
     try { if ($Login.wv.CoreWebView2) { $t = [string]$Login.wv.CoreWebView2.DocumentTitle } } catch { return }
     if ($t.StartsWith('OMOKI_OK|')) {
