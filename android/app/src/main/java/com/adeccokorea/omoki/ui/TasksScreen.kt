@@ -72,6 +72,8 @@ import com.adeccokorea.omoki.data.Note
 import com.adeccokorea.omoki.data.Store
 import com.adeccokorea.omoki.data.Todo
 import com.adeccokorea.omoki.data.newId
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.asImageBitmap
 
 @Composable
 fun TasksScreen(st: AppState, vm: AppVm) {
@@ -238,6 +240,7 @@ private fun MemoList(st: AppState) {
     var editing by remember { mutableStateOf<Memo?>(null) }
     Column(Modifier.fillMaxSize()) {
         AddBar("메모 적기", { "메모로 저장 · " + it.take(30) }) { Store.addMemo(Memo(text = it)) }
+        PhotoButtons()
         if (st.memos.isEmpty()) { Empty("메모가 없어요", "PC에서 적은 메모도 여기 같이 보여요"); return }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(st.memos, key = { it.id }) { m ->
@@ -247,7 +250,9 @@ private fun MemoList(st: AppState) {
                 }) {
                     CardBox(Modifier.fillMaxWidth(), onClick = { editing = m }) {
                         Column {
-                            Text(if (m.img && m.text.isBlank()) "📷 캡처한 화면 (PC에서 보기)" else m.text, style = T.Body, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                            m.photoId?.let { PhotoThumb(it); if (m.text.isNotBlank()) Spacer(Modifier.height(8.dp)) }
+                            if (m.img == "pc" && m.text.isBlank()) Text("📷 PC에서 캡처한 화면 (PC에서 보기)", style = T.Body.copy(color = C.Sub))
+                            if (m.text.isNotBlank()) Text(m.text, style = T.Body, maxLines = 6, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.height(6.dp))
                             Text(Kt.formatWhen(m.created, true).ifEmpty { Kt.mdw(m.created) }, style = T.Tiny.copy(color = C.Faint))
                         }
@@ -298,6 +303,60 @@ private fun NoteGrid(st: AppState, vm: AppVm) {
             Box(Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(18.dp)).border(1.5.dp, Color(0xFFC9C2B6), RoundedCornerShape(18.dp)).press {
                 val id = newId().take(12); Store.upsertNote(id, ""); vm.openNote = id
             }, contentAlignment = Alignment.Center) { Text("＋ 새 메모장", style = T.Body.copy(color = C.Sub)) }
+        }
+    }
+}
+
+
+/** 사진 찍기 · 고르기 → 사진 메모 (PC에서도 보여요) */
+@Composable
+private fun PhotoButtons() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val take = { uri: android.net.Uri ->
+        busy = true
+        scope.launch {
+            val id = com.adeccokorea.omoki.data.Photos.fromUri(ctx, uri)
+            busy = false
+            if (id != null) Store.addMemo(Memo(text = "", img = "c:$id"))
+        }
+    }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) take(u) }
+    var shotUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    val camera = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok -> val u = shotUri; if (ok && u != null) take(u) }
+    Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Pill("📷 사진 찍기") {
+            val dir = java.io.File(ctx.cacheDir, "shots").apply { mkdirs() }
+            val f = java.io.File(dir, "shot_${System.currentTimeMillis()}.jpg")
+            val u = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+            shotUri = u; try { camera.launch(u) } catch (_: Exception) { }
+        }
+        Pill("🖼 사진 고르기") { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        if (busy) Text("올리는 중…", style = T.Tiny.copy(color = C.Accent))
+    }
+}
+
+@Composable
+fun PhotoThumb(id: String) {
+    var full by remember { mutableStateOf(false) }
+    val bmp by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, id) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.adeccokorea.omoki.data.Photos.ensure(id)?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
+        }
+    }
+    val b = bmp
+    if (b == null) {
+        Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(C.PaperDeep), contentAlignment = Alignment.Center) {
+            Text("📷 사진 불러오는 중… (6시간이 지나면 찍은 휴대폰에서만 보여요)", style = T.Tiny)
+        }
+    } else {
+        androidx.compose.foundation.Image(b.asImageBitmap(), contentDescription = "사진 메모", contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)).press { full = true })
+        if (full) androidx.compose.ui.window.Dialog(onDismissRequest = { full = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.fillMaxSize().background(Color(0xF0000000)).press { full = false }, contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Image(b.asImageBitmap(), contentDescription = "사진", contentScale = androidx.compose.ui.layout.ContentScale.Fit, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }

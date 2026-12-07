@@ -9,6 +9,8 @@ import org.json.JSONObject
 object Sync {
     private val lock = Mutex()
     var onCalendar: (() -> Unit)? = null
+    var onClip: ((String) -> Unit)? = null
+    val deviceId: String get() = "android-" + Api.token().take(8)
 
     suspend fun run(full: Boolean = false, withCal: Boolean = true): String? = lock.withLock {
         val st0 = Store.s
@@ -46,10 +48,29 @@ object Sync {
                 ch.put(JSONObject().put("c", c.toString()).put("id", id).put("u", u).put("v", v)); sent[key] = u
             }
         }
+        // 못 올린 사진 다시 올리기
+        for (pid in Store.imgPending()) { if (Photos.upload(pid)) Store.setImgPending(Store.imgPending() - pid) }
+        // PC로 보낼 글
+        val clips = Store.clipOut()
+        clips.forEach { c -> ch.put(JSONObject().put("c", "c").put("id", c.optString("id")).put("u", c.optLong("at")).put("v", JSONObject().put("text", c.optString("text")).put("from", deviceId).put("at", java.time.Instant.ofEpochMilli(c.optLong("at")).toString()))) }
         val body = JSONObject().put("since", if (full) 0 else st.rev).put("ch", ch)
         val r = Api.call("data", JSONObject().put("body", body))
         if (!r.ok) return handleErr(r)
+        if (clips.isNotEmpty()) Store.clipSent(clips.map { it.optString("id") }.toSet())
         val items = r.data.optJSONArray("items") ?: JSONArray()
+        // 다른 기기에서 보낸 글 (1시간 안의 새 것만)
+        val seenClips = Store.pref("seenClips").split(",").filter { it.isNotBlank() }.toMutableList()
+        for (i in 0 until items.length()) {
+            val o = items.optJSONObject(i) ?: continue
+            if (o.optString("c") != "c" || o.optInt("del") == 1) continue
+            val v = o.optJSONObject("v") ?: continue; val cid = o.optString("id")
+            if (cid in seenClips) continue
+            seenClips.add(cid)
+            if (v.optString("from") == deviceId) continue
+            val at = msOf(v.opt("at")) ?: 0L
+            if (System.currentTimeMillis() - at < 3600_000L && st.rev > 0) onClip?.invoke(v.optString("text"))
+        }
+        Store.setPref("seenClips", seenClips.takeLast(100).joinToString(","))
         val isFull = r.data.optBoolean("full") || full
         val rev = r.data.optLong("rev", st.rev)
         Store.edit { cur ->
@@ -84,7 +105,10 @@ object Sync {
                         val old = notifiedOld[id]
                         todos[id] = t0.copy(notified = old != null && old.first && old.second == t0.due)
                     }
-                    "m" -> if (del || v == null) memos.remove(id) else memos[id] = Memo.from(id, v, u)
+                    "m" -> if (del || v == null) memos.remove(id) else {
+                        val nm = Memo.from(id, v, u); val old = memos[id]
+                        memos[id] = if (old != null && old.img.startsWith("c:") && nm.img == "pc") nm.copy(img = old.img) else nm
+                    }
                     "n" -> if (del || v == null) notes.remove(id) else notes[id] = Note.from(id, v, u, colors[id] ?: 0)
                 }
             }

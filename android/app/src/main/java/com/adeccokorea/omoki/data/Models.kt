@@ -50,13 +50,15 @@ data class Memo(
     val id: String = newId(),
     val text: String,
     val created: Long = System.currentTimeMillis(),
-    val img: Boolean = false,
+    val img: String = "",          // "" 없음 · "c:<id>" 휴대폰 사진 · "pc" PC 캡처
     val u: Long = System.currentTimeMillis(),
 ) {
-    fun toServer(): JSONObject = JSONObject().put("text", text).put("created", isoOf(created)).put("img", img)
-    fun toLocal(): JSONObject = toServer().put("id", id).put("u", u)
+    val photoId: String? get() = if (img.startsWith("c:")) img.substring(2) else null
+    fun toServer(): JSONObject = JSONObject().put("text", text).put("created", isoOf(created)).put("img", if (img.startsWith("c:")) img else (img == "pc"))
+    fun toLocal(): JSONObject = JSONObject().put("text", text).put("created", isoOf(created)).put("img", img).put("id", id).put("u", u)
     companion object {
-        fun from(id: String, v: JSONObject, u: Long) = Memo(id, v.optString("text", ""), msOf(v.opt("created")) ?: u, v.optBoolean("img"), u)
+        fun imgOf(v: Any?): String = when { v is String && v.startsWith("c:") -> v; v == true -> "pc"; v is String && v == "pc" -> "pc"; else -> "" }
+        fun from(id: String, v: JSONObject, u: Long) = Memo(id, v.optString("text", ""), msOf(v.opt("created")) ?: u, imgOf(v.opt("img")), u)
         fun fromLocal(o: JSONObject) = from(o.getString("id"), o, o.optLong("u"))
     }
 }

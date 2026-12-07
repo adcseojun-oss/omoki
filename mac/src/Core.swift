@@ -51,6 +51,12 @@ final class Core {
         let deleteShot: @convention(block) (String) -> Void = { n in try? FileManager.default.removeItem(at: Paths.shots.appendingPathComponent(n + ".png")) }
         let openShot: @convention(block) (String) -> Void = { n in NSWorkspace.shared.open(Paths.shots.appendingPathComponent(n + ".png")) }
         let copyShot: @convention(block) (String) -> Bool = { n in Sys.shared.copyImage(Paths.shots.appendingPathComponent(n + ".png")) }
+        // 휴대폰 사진 메모를 캡처 폴더에 저장 (base64)
+        let saveShot: @convention(block) (String, String) -> Bool = { n, b in
+            guard let d = Data(base64Encoded: b, options: .ignoreUnknownCharacters) else { return false }
+            try? FileManager.default.createDirectory(at: Paths.shots, withIntermediateDirectories: true)
+            return (try? d.write(to: Paths.shots.appendingPathComponent(n + ".png"))) != nil
+        }
         let makeZip: @convention(block) (String, String, String, Double) -> String = { d, n, f, k in Sys.shared.makeZip(dir: d, name: n, filesJSON: f, keep: Int(k)) }
         let pill: @convention(block) (String, String) -> Void = { t, m in app.bird.setPill(t, m) }
         let hearts: @convention(block) () -> Void = { app.bird.spawnHearts() }
@@ -100,7 +106,7 @@ final class Core {
         put("birdState", birdState); put("bubbleVisible", bubbleVisible); put("touch", touch); put("showNotebook", showNotebook)
         put("hideNotebook", hideNotebook); put("hideQuick", hideQuick); put("sound", sound); put("clipSet", clipSet); put("open", open)
         put("openBrowser", openBrowser); put("reveal", reveal); put("openDataDir", openDataDir); put("fetch", fetch); put("idleMs", idleMs)
-        put("sys", sys); put("capture", capture); put("deleteShot", deleteShot); put("openShot", openShot); put("copyShot", copyShot)
+        put("sys", sys); put("capture", capture); put("deleteShot", deleteShot); put("saveShot", saveShot); put("openShot", openShot); put("copyShot", copyShot)
         put("makeZip", makeZip); put("pill", pill); put("hearts", hearts); put("seasonCheck", seasonCheck); put("configChanged", configChanged)
         put("setHotkey", setHotkey); put("setStartup", setStartup); put("isStartup", isStartup); put("appList", appList)
         put("secretGet", secretGet); put("secretSet", secretSet); put("port", port); put("key", key); put("ensureBridge", ensureBridge); put("linkRun", linkRun); put("openLogin", openLogin); put("closeLogin", closeLogin)

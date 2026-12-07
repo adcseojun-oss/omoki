@@ -27,6 +27,7 @@ object Store {
 
     fun init(ctx: Context) {
         if (::file.isInitialized) return
+        Photos.init(ctx)
         file = File(ctx.filesDir, "state.json")
         prefsFile = File(ctx.filesDir, "prefs.json")
         try { if (prefsFile.exists()) prefs = JSONObject(prefsFile.readText()) } catch (_: Exception) { }
@@ -134,4 +135,20 @@ object Store {
     fun clearChat() = edit { st -> st.copy(chat = emptyList()) }
 
     fun signOut() = edit { AppState() }
+
+    // ---------- PC로 보낼 글 (보내면 지움) ----------
+    @Synchronized fun queueClip(text: String) {
+        val a = prefs.optJSONArray("clipOut") ?: org.json.JSONArray()
+        a.put(JSONObject().put("id", newId().take(16)).put("text", text.take(5000)).put("at", System.currentTimeMillis()))
+        prefs.put("clipOut", a); savePrefs()
+        onChanged?.invoke()
+    }
+    @Synchronized fun clipOut(): List<JSONObject> = prefs.optJSONArray("clipOut").mapObjects { it }
+    @Synchronized fun clipSent(ids: Set<String>) {
+        val a = org.json.JSONArray(); clipOut().filter { it.optString("id") !in ids }.forEach { a.put(it) }
+        prefs.put("clipOut", a); savePrefs()
+    }
+    /** 사진 올리기를 못 한 것 (다음 동기화 때 다시) */
+    @Synchronized fun imgPending(): Set<String> = prefs.optString("imgPending").split(",").filter { it.isNotBlank() }.toSet()
+    @Synchronized fun setImgPending(s: Set<String>) { prefs.put("imgPending", s.joinToString(",")); savePrefs() }
 }

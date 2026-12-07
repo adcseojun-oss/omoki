@@ -70,6 +70,14 @@ object Reminders {
             set(e.start, ("s" + e.id).hashCode(), "event", e.id, e.title, "지금 시작해요!" + if (e.location.isNotBlank()) " · ${e.location}" else "")
         }
         if (st.focusUntil > now) set(st.focusUntil, 777001, "focus", "", "집중 끝! 🎉", "수고했어요. ${Store.prefInt("breakMin", 5)}분 쉬어 가요.")
+        // 회의 중 진동으로 (시작할 때 진동, 끝나면 원래대로)
+        if (Store.prefBool("meetingVibrate", true)) st.events.filter { !it.allDay && it.end - it.start <= 8 * 3600_000L }.forEach { e ->
+            set(e.start, ("v" + e.id).hashCode(), "mute", e.id, e.title, "")
+            set(e.end, ("w" + e.id).hashCode(), "unmute", e.id, e.title, "")
+        }
+        // 다음 일정이 2시간 안이면 위젯의 '몇 분 뒤'를 1분마다 새로 그림
+        val nextEv = st.events.filter { !it.allDay && it.end > now }.minByOrNull { it.start }
+        if (nextEv != null && nextEv.start - now < 2 * 3600_000L) set((now / 60_000 + 1) * 60_000 + 500, 777002, "tick", "", "", "")
         Store.setPref("alarms", codes.joinToString(","))
     }
 
@@ -146,6 +154,25 @@ class AlarmReceiver : BroadcastReceiver() {
                 Store.edit { it.copy(focusUntil = 0) }
                 Reminders.notify(ctx, Reminders.CH_FOCUS, 777001, title, body)
             }
+            "mute" -> try {
+                val am = ctx.getSystemService(android.media.AudioManager::class.java)
+                if (am.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL) {
+                    am.ringerMode = android.media.AudioManager.RINGER_MODE_VIBRATE
+                    Store.setPref("mutedBy", id)
+                    Reminders.notify(ctx, Reminders.CH_EVENT, ("v" + id).hashCode(), "🤫 회의 중이라 진동으로 바꿨어요", "$title · 끝나면 소리를 다시 켤게요")
+                }
+            } catch (_: Exception) { }
+            "unmute" -> try {
+                val am = ctx.getSystemService(android.media.AudioManager::class.java)
+                val now = System.currentTimeMillis()
+                val other = Store.s.events.firstOrNull { !it.allDay && it.id != id && it.start <= now && it.end > now }
+                if (Store.pref("mutedBy").isNotEmpty() && other == null && am.ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE) {
+                    am.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+                    NotificationManagerCompat.from(ctx).cancel(("v" + Store.pref("mutedBy")).hashCode())
+                    Store.setPref("mutedBy", "")
+                } else if (other != null && Store.pref("mutedBy").isNotEmpty()) Store.setPref("mutedBy", other.id)
+            } catch (_: Exception) { }
+            "tick" -> { }
             "done" -> {
                 Store.toggleTodo(id)
                 NotificationManagerCompat.from(ctx).cancel(i.getIntExtra("nid", 0))

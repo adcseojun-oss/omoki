@@ -38,6 +38,7 @@ sealed class Effect {
     data class OpenNote(val id: String) : Effect()
     data class Volume(val dir: Int) : Effect()
     data object ClipMemo : Effect()
+    data class SendDev(val text: String, val fromClip: Boolean) : Effect()
 }
 
 data class Reply(val text: String, val card: JSONObject? = null, val effect: Effect? = null, val mood: String = "")
@@ -152,7 +153,7 @@ class Assistant(private val ctx: Context) {
             when (it.op) {
                 "open" -> if (resolve(a) == null) continue
                 "close" -> if (lookup(a)?.first != "app") continue
-                "memo", "todo", "event", "search", "map", "translate", "noteadd", "copy", "share", "chars" -> if (a.isEmpty()) continue
+                "memo", "todo", "event", "search", "map", "translate", "noteadd", "copy", "share", "chars", "sendto" -> if (a.isEmpty()) continue
                 "tododone", "tododel", "todosnooze", "todopri" -> if (findTodo(a) == null) continue
                 "calc" -> if (koCalc(a) == null) continue
             }
@@ -261,6 +262,7 @@ class Assistant(private val ctx: Context) {
             "@memo" -> addMemo(body)
             "@note" -> noteAdd(body)
             "@event" -> eventCard(body)
+            "@pc" -> { Store.queueClip(body); Reply("PC로 보냈어요! PC 오목이가 받으면 바로 복사돼요 (Ctrl+V).", mood = "done") }
             else -> null
         }
     }
@@ -441,6 +443,10 @@ class Assistant(private val ctx: Context) {
                 return Reply("보낼 곳을 골라 주세요!", effect = Effect.Share(a.a, pkg?.takeIf { installed(it) }))
             }
             "copy" -> return Reply("복사했어요 📋", effect = Effect.Copy(a.a))
+            "sendto" -> {
+                val clip = Regex("^(방금|지금|아까)?\\s*(복사한|복사해\\s*둔)\\s*(거|것|글|내용|주소|링크)?$").matches(a.a.trim())
+                return Reply(if (clip) "방금 복사한 글을 PC로 보낼게요." else "PC로 보냈어요! PC 오목이가 받으면 바로 복사돼요 (Ctrl+V).", effect = Effect.SendDev(a.a, clip), mood = "done")
+            }
             "chars" -> { val s = a.a.trim(); return Reply("${s.length}자예요 (공백 빼면 ${s.replace(Regex("\\s"), "").length}자).") }
         }
         return Reply("휴대폰에서는 아직 못 하는 일이에요. PC 오목이에게 부탁해 주세요!")
@@ -574,7 +580,7 @@ class Assistant(private val ctx: Context) {
             }
             "memo_recent" -> {
                 val l = st.memos.take(5)
-                return if (l.isEmpty()) Reply("메모가 없어요.") else Reply("최근 메모예요.\n" + l.joinToString("\n") { "· " + (if (it.img && it.text.isBlank()) "📷 캡처 (PC에서 보기)" else it.text.lines().first().take(40)) })
+                return if (l.isEmpty()) Reply("메모가 없어요.") else Reply("최근 메모예요.\n" + l.joinToString("\n") { "· " + (if (it.img.isNotEmpty() && it.text.isBlank()) "📷 사진" else it.text.lines().first().take(40)) })
             }
             "memo_find" -> {
                 val q = norm(a.a)

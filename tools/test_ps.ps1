@@ -20,7 +20,7 @@ $Journal = New-Object System.Collections.ArrayList
 $S = @{ events = @(); mails = @(); unread = 0; syncing = $false }
 $script:PadText = ''; $script:NoteForms = @{}
 $script:DsMd5 = [System.Security.Cryptography.MD5]::Create()
-$DS = @{ rev = [long]0; seen = $null; dirty = @{}; padAt = ''; busy = $false; applying = $false; next = (Get-Date); sent = @{}; up = $null; err = '' }
+$DS = @{ rev = [long]0; seen = $null; dirty = @{}; padAt = ''; busy = $false; applying = $false; next = (Get-Date); sent = @{}; up = $null; err = ''; clipOut = (New-Object System.Collections.ArrayList); clipSeen = (New-Object System.Collections.ArrayList); clipSent = @() }
 $script:DsPart = 1500
 $script:Sent = New-Object System.Collections.ArrayList
 function Write-Log($m) { "    log: $m" | Out-Host }
@@ -36,6 +36,9 @@ function Get-WeatherLine($t) { return '' }
 function Get-WxState { return @{ on = $false } }
 function Send-Gas([string]$kind, [hashtable]$params, $ctx) { [void]$script:Sent.Add(@{ kind = $kind; p = $params; ctx = $ctx }); return $true }
 function Test-GasReady { return $true }
+function Get-GasToken { return ('y' * 40) }
+$ShotDir = Join-Path $tmp 'shots'
+$Clip = @{ items = @(@{ text = '복사한 글' }) }
 
 $fail = 0
 function Check($name, $cond, $info = '') { if ($cond) { "  ok  $name" } else { "  XX  $name  $info"; $script:fail++ } }
@@ -91,6 +94,24 @@ for ($i = 0; $i -lt 40; $i++) { [void](Add-Todo ("긴 할 일 $i " + ('가나다
 $script:Sent.Clear(); $DS.busy = $false; Sync-DS
 Check '조각 보내기' ($script:Sent[0].kind -eq 'up' -and [int]$script:Sent[0].p.n -gt 1) ("$($script:Sent[0].kind) n=$($script:Sent[0].p.n)")
 
+"[PC↔휴대폰 보내기 · 사진]"
+$Todos.Clear(); $Memos.Clear(); $Notes.Clear(); Stamp-DS; $DS.dirty = @{}; $DS.busy = $false
+$r = Run-Intent (Get-Intent '방금 복사한 거 폰으로 보내줘'); Check '보내기 명령' ($DS.clipOut.Count -eq 1 -and $DS.clipOut[0].text -eq '복사한 글') $r.message
+$script:Sent.Clear(); Sync-DS
+$d = $script:Sent[0].p.d; $pad = '=' * ((4 - $d.Length % 4) % 4)
+$body = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($d.Replace('-', '+').Replace('_', '/')) + $pad)) | ConvertFrom-Json
+Check '보낸 글' (@($body.ch | Where-Object { $_.c -eq 'c' -and $_.v.text -eq '복사한 글' }).Count -eq 1)
+$script:copied = ''
+function Set-Clip($x) { $script:copied = $x; return $true }
+$now = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'")
+$reply = ('{"ok":true,"rev":12,"items":[{"c":"c","id":"cc9","u":1,"r":11,"v":{"text":"폰에서 온 글","from":"android-ab","at":"' + $now + '"}},{"c":"m","id":"pm1","u":1,"r":12,"v":{"text":"","created":"' + $now + '","img":"c:photo123"}}]}') | ConvertFrom-Json
+$script:Sent.Clear(); DS-Result 'data' $null @{ ok = $true; data = $reply }
+Check '받은 글 복사' ($script:copied -eq '폰에서 온 글') $script:copied
+Check '보낸 글 정리' ($DS.clipOut.Count -eq 0)
+Check '사진 받기 요청' ($script:Sent.Count -eq 1 -and $script:Sent[0].kind -eq 'imgget') ($script:Sent | % { $_.kind })
+Handle-GasResult 'imgget' $script:Sent[0].ctx @{ ok = $true; data = [pscustomobject]@{ b64 = 'AAAA' } }
+$pm = $Memos | Where-Object { $_.id -eq 'pm1' }
+Check '사진 저장' ($pm.img -eq 'p_photo123' -and (Test-Path (Join-Path $ShotDir 'p_photo123.png'))) $pm.img
 # 속도: 할 일 300개에서 바뀜 확인
 for ($i = 0; $i -lt 260; $i++) { [void]$Todos.Add((New-Todo "속도 시험 $i" (Get-Date) $false)) }
 $ms = (Measure-Command { Stamp-DS }).TotalMilliseconds; $ms2 = (Measure-Command { Stamp-DS }).TotalMilliseconds

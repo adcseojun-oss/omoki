@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity() {
             vm.tab = "chat"
             Store.addChat(com.adeccokorea.omoki.data.ChatMsg(me = true, text = t))
             Store.addChat(com.adeccokorea.omoki.data.ChatMsg(me = false, text = "받은 글을 어떻게 할까요?", card = org.json.JSONObject().put("type", "choice").put("options", org.json.JSONArray()
+                .put(org.json.JSONObject().put("label", "💻 PC로 보내기").put("cmd", "@pc $t"))
                 .put(org.json.JSONObject().put("label", "메모로 저장").put("cmd", "@memo $t"))
                 .put(org.json.JSONObject().put("label", "할 일로 추가").put("cmd", "@todo $t"))
                 .put(org.json.JSONObject().put("label", "메모장에 적기").put("cmd", "@note $t")))))

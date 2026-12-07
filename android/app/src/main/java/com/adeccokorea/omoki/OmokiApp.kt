@@ -30,9 +30,15 @@ class OmokiApp : Application() {
                 Widgets.updateAll(this@OmokiApp)
                 Reminders.schedule(this@OmokiApp)
                 val d = Store.s.dirty
-                if (d.isNotEmpty() && d != lastDirty && Store.s.account.signedIn) { lastDirty = d; delay(600); Reminders.syncSoon(this@OmokiApp) }
+                if (Store.s.account.signedIn && ((d.isNotEmpty() && d != lastDirty) || Store.clipOut().isNotEmpty())) { lastDirty = d; delay(600); Reminders.syncSoon(this@OmokiApp) }
                 if (d.isEmpty()) lastDirty = d
             }
+        }
+        // 다른 기기(PC)에서 보낸 글: 바로 복사 + 알림 + 대화에 남김
+        com.adeccokorea.omoki.data.Sync.onClip = { text ->
+            try { getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("오목이", text)) } catch (_: Exception) { }
+            Store.addChat(com.adeccokorea.omoki.data.ChatMsg(me = false, text = "💻 PC에서 보낸 글을 복사해 뒀어요.", card = org.json.JSONObject().put("type", "copy").put("value", text)))
+            Reminders.notify(this, Reminders.CH_MAIL, ("c" + text).hashCode(), "💻 PC에서 보낸 글 (복사됨)", text.take(200))
         }
         if (Store.s.account.signedIn) Reminders.startPeriodic(this)
     }

@@ -113,6 +113,7 @@ fun SettingsScreen(st: AppState, vm: AppVm) {
                     ToggleRow("일정 알림", "구글 캘린더 일정 시작 전에 알려요", Store.prefBool("eventAlert", true)) { set("eventAlert", it); Reminders.schedule(ctx) }
                     ChoiceRow("몇 분 전에", listOf(5, 10, 15, 30).map { "${it}분" to it }, Store.prefInt("leadMin", 10)) { set("leadMin", it); Reminders.schedule(ctx) }
                     ToggleRow("새 메일 알림", "안 읽은 새 메일이 오면 알려요", Store.prefBool("mailAlert", true)) { set("mailAlert", it) }
+                    ToggleRow("회의 중 진동으로", "캘린더 회의가 시작되면 진동으로, 끝나면 소리로 되돌려요", Store.prefBool("meetingVibrate", true)) { set("meetingVibrate", it); Reminders.schedule(ctx) }
                 }
             }
         }
@@ -131,7 +132,7 @@ fun SettingsScreen(st: AppState, vm: AppVm) {
             CardBox {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionHead("홈 화면 위젯")
-                    Text("홈 화면 빈 곳을 길게 누르고 → 위젯 → '오목이'에서 골라 주세요.\n· 오늘 한눈에 (4×4) · 할 일 (4×2) · 빠른 입력 (4×2)\n· 다음 일정 (2×2) · 남은 할 일 (2×2) · 메모장 (3×2)", style = T.Small)
+                    Text("홈 화면 빈 곳을 길게 누르고 → 위젯 → '오목이'에서 골라 주세요. (12가지)\n· 오늘 한눈에 · 할 일 · 일주일 할 일 · 빠른 입력\n· 다음 일정 · 남은 할 일 · 오목이 · 한 줄 (날짜·날씨·일정)\n· 안 읽은 메일 · 메모장 · 메모장 목록 · 집중 타이머", style = T.Small)
                 }
             }
         }

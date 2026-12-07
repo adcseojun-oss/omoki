@@ -82,6 +82,8 @@ function handle_(p) {
   if (p.action === 'ping') return { ok: true, user: me_(), id: id, name: u.name || '' };
   if (p.action === 'data') return data_(typeof p.body === 'object' && p.body ? p.body : decodeBody_(p.d));
   if (p.action === 'up') return upload_(p);
+  if (p.action === 'imgput') return imgPut_(p);
+  if (p.action === 'imgget') return imgGet_(p);
   const r = sync_(); r.user = me_(); r.id = id; r.name = u.name || ''; return r;
 }
 
@@ -300,7 +302,8 @@ function cleanItem_(c, v) {
   v = v || {};
   if (c === 't') return { title: clip_(v.title, 300), due: iso_(v.due), hasTime: !!v.hasTime, done: !!v.done, doneAt: iso_(v.doneAt), pri: !!v.pri,
     rep: clip_(v.rep, 40), remind: !!v.remind, created: iso_(v.created) || new Date().toISOString() };
-  if (c === 'm') return { text: clip_(v.text, 5000), created: iso_(v.created) || new Date().toISOString(), img: !!v.img };
+  if (c === 'm') return { text: clip_(v.text, 5000), created: iso_(v.created) || new Date().toISOString(), img: (typeof v.img === 'string' && /^c:[A-Za-z0-9_-]{6,40}$/.test(v.img)) ? v.img : !!v.img };
+  if (c === 'c') return { text: clip_(v.text, 5000), from: clip_(v.from, 40), at: iso_(v.at) || new Date().toISOString() };
   return { text: clip_(v.text, 20000), updated: iso_(v.updated) || new Date().toISOString() };
 }
 function data_(body) {
@@ -319,7 +322,7 @@ function data_(body) {
     const ch = Array.isArray(body.ch) ? body.ch.slice(0, 500) : [];
     const applied = [];
     ch.forEach(function (x) {
-      if (!x || !/^[tmn]$/.test(x.c) || !/^[A-Za-z0-9_.-]{1,64}$/.test(String(x.id || ''))) return;
+      if (!x || !/^[tmnc]$/.test(x.c) || !/^[A-Za-z0-9_.-]{1,64}$/.test(String(x.id || ''))) return;
       const key = x.c + ':' + x.id, cur = dRead_(all, key);
       const u = +x.u || Date.now();
       if (cur && cur.u > u) return;                       // 서버 쪽이 더 최근
@@ -333,8 +336,9 @@ function data_(body) {
     let newPurge = purged;
     const lim = Date.now() - DATA_TOMB_DAYS * 86400000;
     Object.keys(all).forEach(function (k) {
-      if (!/^[tmn]:[^#]+$/.test(k) || set[k]) return;
+      if (!/^[tmnc]:[^#]+$/.test(k) || set[k]) return;
       const r = dRead_(all, k);
+      if (r && !r.d && k.charAt(0) === 'c' && r.u < Date.now() - 86400000) { del.push(k); if (all[k].charAt(0) === '~') for (let i = 0; i < +all[k].slice(1); i++) del.push(k + '#' + i); return; }   // 보낸 글은 하루만
       if (r && r.d && r.u < lim) { del.push(k); if (all[k].charAt(0) === '~') for (let i = 0; i < +all[k].slice(1); i++) del.push(k + '#' + i); newPurge = Math.max(newPurge, r.r); }
     });
     if (applied.length || newPurge !== purged) {
@@ -348,7 +352,7 @@ function data_(body) {
     del.forEach(function (k) { if (!set[k]) delete merged[k]; });
     const items = [];
     Object.keys(merged).forEach(function (k) {
-      if (!/^[tmn]:[^#]+$/.test(k)) return;
+      if (!/^[tmnc]:[^#]+$/.test(k)) return;
       const r = dRead_(merged, k); if (!r) return;
       if (!full && r.r <= since) return;
       if (full && r.d) return;
@@ -359,6 +363,29 @@ function data_(body) {
     items.sort(function (a, b) { return a.r - b.r; });
     return { ok: true, rev: rev, full: full, items: items, applied: applied.length };
   } finally { lock.releaseLock(); }
+}
+
+// ---------------- 사진 메모 (휴대폰 → PC, 6시간 동안 보관) ----------------
+const IMG_PART = 90000;
+function imgPut_(p) {
+  const id = String(p.id || ''), b = String(p.b64 || '');
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(id) || !b) return { ok: false, error: '사진 정보가 이상해요.' };
+  if (b.length > IMG_PART * 20) return { ok: false, error: '사진이 너무 커요.' };
+  const cache = CacheService.getUserCache(), n = Math.ceil(b.length / IMG_PART), o = {};
+  for (let i = 0; i < n; i++) o['img:' + id + ':' + i] = b.slice(i * IMG_PART, (i + 1) * IMG_PART);
+  o['img:' + id] = String(n);
+  cache.putAll(o, 21600);
+  return { ok: true, id: id };
+}
+function imgGet_(p) {
+  const id = String(p.id || '');
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) return { ok: false, error: '사진 정보가 이상해요.' };
+  const cache = CacheService.getUserCache(), n = +(cache.get('img:' + id) || 0);
+  if (!n) return { ok: false, code: 'gone', error: '사진 보관 시간이 지났어요.' };
+  const keys = []; for (let i = 0; i < n; i++) keys.push('img:' + id + ':' + i);
+  const got = cache.getAll(keys); let b = '';
+  for (let i = 0; i < n; i++) { if (got[keys[i]] == null) return { ok: false, code: 'gone', error: '사진 보관 시간이 지났어요.' }; b += got[keys[i]]; }
+  return { ok: true, id: id, b64: b };
 }
 
 function addEvent_(p) {

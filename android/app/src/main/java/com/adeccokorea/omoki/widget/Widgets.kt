@@ -68,7 +68,7 @@ private fun ts(size: Int, c: Color = Ink, bold: Boolean = false, strike: Boolean
 
 object Widgets {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val all: List<GlanceAppWidget> by lazy { listOf(TodayWidget(), TodoWidget(), NextWidget(), CountWidget(), QuickWidget(), NoteWidget()) }
+    private val all: List<GlanceAppWidget> by lazy { listOf(TodayWidget(), TodoWidget(), NextWidget(), CountWidget(), QuickWidget(), NoteWidget(), BarWidget(), BirdWidget(), WeekWidget(), MailWidget(), NotesWidget(), FocusWidget()) }
     suspend fun updateAll(ctx: Context) {
         val m = GlanceAppWidgetManager(ctx)
         for (w in all) { try { m.getGlanceIds(w.javaClass).forEach { w.update(ctx, it) } } catch (_: Exception) { } }
@@ -130,7 +130,8 @@ class TodayWidget : GlanceAppWidget() {
                     Row(GlanceModifier.fillMaxWidth().cornerRadius(10.dp).background(Soft).padding(horizontal = 10.dp, vertical = 6.dp).clickable(open(context)), verticalAlignment = Alignment.CenterVertically) {
                         Text(Kt.hm(e.start), style = ts(13, Accent, bold = true))
                         Spacer(GlanceModifier.width(8.dp))
-                        Text(e.title, style = ts(13), maxLines = 1)
+                        Text(e.title, style = ts(13), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                        Text(untilText(e.start, e.end, now), style = ts(11, Accent))
                     }
                     Spacer(GlanceModifier.height(4.dp))
                 }
@@ -183,6 +184,7 @@ class NextWidget : GlanceAppWidget() {
                 else {
                     val d = Kt.dayDiff(e.start, now)
                     Text(if (e.start <= now) "진행 중" else Kt.hm(e.start), style = ts(26, bold = true))
+                    if (e.start > now) Text(untilText(e.start, e.end, now), style = ts(12, Accent, bold = true))
                     if (d > 0) Text(Kt.formatWhen(e.start, false), style = ts(11, Sub))
                     Text(e.title, style = ts(13), maxLines = 2)
                     Spacer(GlanceModifier.defaultWeight())
@@ -267,3 +269,173 @@ class NoteWidget : GlanceAppWidget() {
     }
 }
 class NoteWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = NoteWidget() }
+
+// ---------- 공통: 남은 시간 글 ----------
+fun untilText(start: Long, end: Long, now: Long = System.currentTimeMillis()): String {
+    if (start <= now && end > now) return "진행 중"
+    val m = (start - now) / 60000
+    return when { m < 1 -> "곧 시작"; m < 60 -> "${m}분 뒤"; Kt.dayDiff(start, now) == 0L -> "${m / 60}시간 ${m % 60}분 뒤"; else -> Kt.formatWhen(start, true) }
+}
+private fun gmail(ctx: Context) = actionStartActivity(
+    (ctx.packageManager.getLaunchIntentForPackage("com.google.android.gm") ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://mail.google.com/"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+// ---------- 한 줄 (4×1) ----------
+class BarWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        Store.init(context)
+        provideContent {
+            val st by Store.state.collectAsState()
+            val now = System.currentTimeMillis(); val w = Weather.cur
+            val e = st.events.filter { !it.allDay && it.end > now }.minByOrNull { it.start }
+            Row(GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(White).padding(horizontal = 12.dp).clickable(open(context)), verticalAlignment = Alignment.CenterVertically) {
+                Image(ImageProvider(R.drawable.bird_icon), "오목이", GlanceModifier.size(24.dp))
+                Spacer(GlanceModifier.width(8.dp))
+                Text(Kt.mdw(now).replace("요일", "") + (w?.let { " · ${it.emoji}${it.temp}°" } ?: ""), style = ts(13, bold = true))
+                Spacer(GlanceModifier.width(10.dp))
+                Text(if (e == null) "남은 일정 없음" else "${Kt.hm(e.start)} ${e.title}", style = ts(13), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                if (e != null) Text(untilText(e.start, e.end, now), style = ts(12, Accent, bold = true))
+            }
+        }
+    }
+}
+class BarWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = BarWidget() }
+
+// ---------- 오목이 (2×2) ----------
+class BirdWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        Store.init(context)
+        provideContent {
+            val st by Store.state.collectAsState()
+            val now = System.currentTimeMillis(); val h = Kt.ldt(now).hour
+            val left = todayList(st).count { !it.done }
+            val e = st.events.filter { !it.allDay && it.start > now }.minByOrNull { it.start }
+            val hi = when (h) { in 5..10 -> "좋은 아침!"; in 11..13 -> "점심 맛있게!"; in 14..17 -> "오후도 힘내요"; in 18..21 -> "수고했어요"; else -> "푹 쉬어요" }
+            Column(GlanceModifier.fillMaxSize().cornerRadius(22.dp).background(Color(0xFFEEF3F8)).padding(10.dp).clickable(open(context, "chat")), horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(ImageProvider(if (left == 0) R.drawable.bird_flap4 else R.drawable.bird_blink1), "오목이", GlanceModifier.size(64.dp))
+                Text(hi, style = ts(13, bold = true))
+                Text(if (left == 0) "할 일 다 했어요 🎉" else "할 일 ${left}개 남았어요", style = ts(11, Sub))
+                if (e != null && e.start - now < 3 * 3600_000L) Text("${untilText(e.start, e.end, now)} ${e.title}", style = ts(11, Accent), maxLines = 1)
+            }
+        }
+    }
+}
+class BirdWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = BirdWidget() }
+
+// ---------- 이번 주 할 일 (4×3) ----------
+class WeekWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        Store.init(context)
+        provideContent {
+            val st by Store.state.collectAsState()
+            val today = Kt.today()
+            val end = today.plusDays(7)
+            val list = st.todos.filter { !it.done && it.due != null && Kt.ld(it.due).isBefore(end) }.sortedBy { it.due }
+            Column(GlanceModifier.fillMaxSize().cornerRadius(22.dp).background(White).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Row(GlanceModifier.fillMaxWidth().clickable(open(context, "tasks")), verticalAlignment = Alignment.CenterVertically) {
+                    Text("일주일 할 일", style = ts(14, bold = true), modifier = GlanceModifier.defaultWeight())
+                    Text("${list.size}개", style = ts(12, Sub))
+                }
+                if (list.isEmpty()) Text("앞으로 일주일 할 일이 없어요", style = ts(12, Sub), modifier = GlanceModifier.padding(top = 8.dp))
+                LazyColumn(GlanceModifier.fillMaxSize()) {
+                    items(list.take(30), itemId = { it.id.hashCode().toLong() }) { t ->
+                        Column {
+                            val d = Kt.ld(t.due!!)
+                            val prev = list.getOrNull(list.indexOf(t) - 1)
+                            if (prev == null || Kt.ld(prev.due!!) != d) {
+                                val lab = when { d.isBefore(today) -> "밀린 일"; d == today -> "오늘"; d == today.plusDays(1) -> "내일"; else -> "${d.monthValue}/${d.dayOfMonth} (${Kt.WK[Kt.dow(d)]})" }
+                                Text(lab, style = ts(11, if (d.isBefore(today)) Warn else Accent, bold = true), modifier = GlanceModifier.padding(top = 6.dp))
+                            }
+                            TodoLine(t, 13)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+class WeekWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = WeekWidget() }
+
+// ---------- 안 읽은 메일 (4×2) ----------
+class MailWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        Store.init(context)
+        provideContent {
+            val st by Store.state.collectAsState()
+            Column(GlanceModifier.fillMaxSize().cornerRadius(22.dp).background(White).padding(horizontal = 12.dp, vertical = 10.dp).clickable(gmail(context))) {
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("✉️ 안 읽은 메일", style = ts(14, bold = true), modifier = GlanceModifier.defaultWeight())
+                    Text(if (st.account.signedIn) "${st.unread}통" else "로그인 필요", style = ts(13, Accent, bold = true))
+                }
+                Spacer(GlanceModifier.height(4.dp))
+                if (st.mails.isEmpty()) Text(if (st.account.signedIn) "새 메일이 없어요 📭" else "오목이 앱에서 로그인해 주세요", style = ts(12, Sub))
+                st.mails.take(4).forEach { m ->
+                    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(m.sender, style = ts(12, Accent, bold = true), maxLines = 1, modifier = GlanceModifier.width(70.dp))
+                        Text(m.subject, style = ts(12), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                    }
+                }
+            }
+        }
+    }
+}
+class MailWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = MailWidget() }
+
+// ---------- 메모장 목록 (4×2) ----------
+private val NoteBgs = listOf(Color(0xFFFFF6D6), Color(0xFFE3EEF7), Color(0xFFE6F1E8), Color(0xFFFBE8E4), Color(0xFFEFE8F7), Color(0xFFF1EEE8))
+class NotesWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        Store.init(context)
+        provideContent {
+            val st by Store.state.collectAsState()
+            val notes = st.notes.sortedWith(compareBy({ it.id != Note.PAD_ID }, { -it.updated }))
+            Column(GlanceModifier.fillMaxSize().cornerRadius(22.dp).background(White).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Row(GlanceModifier.fillMaxWidth().clickable(open(context, "tasks")), verticalAlignment = Alignment.CenterVertically) {
+                    Text("📝 메모장", style = ts(14, bold = true), modifier = GlanceModifier.defaultWeight())
+                    Text("${notes.size}개", style = ts(12, Sub))
+                }
+                Spacer(GlanceModifier.height(4.dp))
+                if (notes.isEmpty()) Text("메모장이 없어요", style = ts(12, Sub))
+                LazyColumn(GlanceModifier.fillMaxSize()) {
+                    items(notes.take(20), itemId = { it.id.hashCode().toLong() }) { n ->
+                        val ci = (if (n.color == 0 && n.id != Note.PAD_ID) (n.id.hashCode() and 0x7fffffff) % NoteBgs.size else n.color).coerceIn(0, NoteBgs.size - 1)
+                        Column(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Column(GlanceModifier.fillMaxWidth().cornerRadius(12.dp).background(NoteBgs[ci]).padding(horizontal = 10.dp, vertical = 6.dp).clickable(open(context, "today", n.id))) {
+                                Text(n.title, style = ts(13, bold = true), maxLines = 1)
+                                if (n.body.isNotBlank()) Text(n.body.replace("\n", " · "), style = ts(11, Sub), maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+class NotesWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = NotesWidget() }
+
+// ---------- 집중 타이머 (2×2) ----------
+class FocusToggle : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        Store.init(context)
+        val on = Store.s.focusUntil > System.currentTimeMillis()
+        Store.edit { it.copy(focusUntil = if (on) 0 else System.currentTimeMillis() + it.focusMin * 60_000L) }
+        Reminders.schedule(context)
+        Widgets.updateAll(context)
+    }
+}
+class FocusWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        Store.init(context)
+        provideContent {
+            val st by Store.state.collectAsState()
+            val now = System.currentTimeMillis(); val on = st.focusUntil > now
+            Column(GlanceModifier.fillMaxSize().cornerRadius(22.dp).background(if (on) Color(0xFF1F4469) else White).padding(12.dp)
+                .clickable(actionRunCallback<FocusToggle>()), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (on) "집중하는 중 🔥" else "집중 타이머", style = ts(12, if (on) White else Accent, bold = true))
+                Spacer(GlanceModifier.height(6.dp))
+                Text(if (on) Kt.hm(st.focusUntil) else "${st.focusMin}분", style = ts(28, if (on) White else Ink, bold = true))
+                Text(if (on) "에 끝나요 · 눌러서 멈추기" else "눌러서 시작", style = ts(11, if (on) Color(0xCCFFFFFF) else Sub))
+            }
+        }
+    }
+}
+class FocusWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = FocusWidget() }
