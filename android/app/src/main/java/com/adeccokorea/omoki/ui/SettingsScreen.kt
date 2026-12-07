@@ -113,7 +113,12 @@ fun SettingsScreen(st: AppState, vm: AppVm) {
                     ToggleRow("일정 알림", "구글 캘린더 일정 시작 전에 알려요", Store.prefBool("eventAlert", true)) { set("eventAlert", it); Reminders.schedule(ctx) }
                     ChoiceRow("몇 분 전에", listOf(5, 10, 15, 30).map { "${it}분" to it }, Store.prefInt("leadMin", 10)) { set("leadMin", it); Reminders.schedule(ctx) }
                     ToggleRow("새 메일 알림", "안 읽은 새 메일이 오면 알려요", Store.prefBool("mailAlert", true)) { set("mailAlert", it) }
-                    ToggleRow("회의 중 진동으로", "캘린더 회의가 시작되면 진동으로, 끝나면 소리로 되돌려요", Store.prefBool("meetingVibrate", true)) { set("meetingVibrate", it); Reminders.schedule(ctx) }
+                    ToggleRow("회의 중 조용히", "회의가 시작되면 소리 → 진동, 진동 → 무음으로. 끝나면 원래대로", Store.prefBool("meetingVibrate", true)) { set("meetingVibrate", it); Reminders.schedule(ctx) }
+                    if (Store.prefBool("meetingVibrate", true) && !(ctx.getSystemService(android.app.NotificationManager::class.java)?.isNotificationPolicyAccessGranted ?: true)) {
+                        Btn("진동 → 무음도 바꾸려면 권한 허용", modifier = Modifier.fillMaxWidth()) {
+                            try { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (_: Exception) { }
+                        }
+                    }
                 }
             }
         }
