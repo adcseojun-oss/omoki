@@ -150,3 +150,10 @@ function addEvent_(p) {
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+
+/** 연결된 기기 수 확인 */
+function pairInfo() {
+  const p = PropertiesService.getUserProperties();
+  const list = JSON.parse(p.getProperty('TOKENS') || '[]');
+  Logger.log('연결된 기기: ' + list.length + '대, 연결 가능 시간: ' + new Date(Number(p.getProperty('PAIR_UNTIL') || 0)));
+}
