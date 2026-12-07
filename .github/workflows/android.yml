@@ -54,6 +54,14 @@ jobs:
           name: Omoki-android
           path: out/
 
+      - name: 시험판 릴리스에 올리기 (android 브랜치)
+        if: github.ref == 'refs/heads/android'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-beta >/dev/null 2>&1 || gh release create android-beta --prerelease --latest=false --target android --title "오목이 안드로이드 시험판" --notes "시험용 빌드예요."
+          gh release upload android-beta out/Omoki.apk out/version.txt --clobber
+
       - name: android 릴리스에 올리기 (main 만)
         if: github.ref == 'refs/heads/main'
         env:
