@@ -225,6 +225,42 @@ details.add summary{padding:6px 2px}
 .clip2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-all;font-size:13px}
 .lrow .tp{width:40px;flex-shrink:0}
 input[type=range]{width:100%;accent-color:var(--accent)}
+/* ---------- 바탕화면 메모 위젯 ---------- */
+#widget{display:none}
+body.widgetmode{background:var(--bg);overflow:hidden}
+body.widgetmode > *:not(#widget):not(.toast):not(script){display:none !important}
+body.widgetmode #widget{display:flex;flex-direction:column;height:100vh}
+.wseg{display:flex;gap:4px;background:var(--track);border-radius:10px;padding:3px;margin:2px 8px 8px}
+.wseg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:6px 0;border-radius:8px;cursor:pointer}
+.wseg button.on{background:var(--card);color:var(--text);box-shadow:var(--shadow)}
+.wseg em{font-style:normal;font-size:11px;color:var(--accent);margin-left:3px}
+.wadd{display:flex;gap:6px;margin:0 8px 6px}
+.wadd input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;outline:none}
+.wadd input:focus{border-color:var(--accent)}
+.wadd button{border:0;border-radius:9px;background:var(--accent);color:#fff;font-size:18px;width:36px;cursor:pointer}
+.wlist{flex:1;overflow:auto;padding:0 8px 8px}
+.wg{font-size:11px;font-weight:700;color:var(--muted);margin:10px 4px 4px}
+.wg.red{color:var(--danger)}
+.wi{display:flex;align-items:flex-start;gap:8px;background:var(--card);border-radius:10px;padding:8px 9px;margin-bottom:5px;position:relative}
+.wi .ck{flex:none;width:18px;height:18px;border-radius:6px;border:2px solid var(--faint);margin-top:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+.wi.done .ck{background:var(--ok);border-color:var(--ok)}
+.wi .tt{flex:1;min-width:0;font-size:13px;line-height:1.45;word-break:break-all}
+.wi.done .tt{color:var(--faint);text-decoration:line-through}
+.wi .mt{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.wi .mt.soon{color:var(--warn);font-weight:600}
+.wi .pri{color:var(--danger);font-weight:700;margin-right:3px}
+.wi .x{opacity:0;border:0;background:none;color:var(--faint);cursor:pointer;font-size:14px;padding:0 2px}
+.wi:hover .x{opacity:1}
+.wi .x:hover{color:var(--danger)}
+.wi .mm{flex:1;min-width:0;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-all;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.wi .mm img{max-width:100%;border-radius:6px;display:block;margin-top:4px}
+.wpad{flex:1;margin:0 8px 6px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:13.5px;line-height:1.6;resize:none;outline:none}
+.wpad:focus{border-color:var(--accent)}
+.wfoot{display:flex;align-items:center;gap:6px;padding:6px 10px 8px;font-size:11px;color:var(--faint)}
+.wfoot button{border:0;background:none;color:var(--muted);font:inherit;font-size:11px;cursor:pointer;padding:3px 6px;border-radius:6px}
+.wfoot button:hover{background:var(--track)}
+.wfoot button.on{color:var(--accent)}
+.wempty{color:var(--faint);font-size:12.5px;text-align:center;padding:28px 10px}
 .guide{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;flex-direction:column}
 .guide.show{display:flex}
 .guide .gtop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
@@ -300,6 +336,13 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 
 <div class="bridgebox">오목이가 구글 캘린더·지메일과 연결할 때 쓰는 창이에요. 보통은 숨겨져 있어요.</div>
 <main id="main"></main>
+<div id="widget">
+  <div class="wseg" id="wSeg"><button data-w="todo" class="on">할 일<em id="wTc"></em></button><button data-w="memo">메모<em id="wMc"></em></button><button data-w="pad">메모장</button></div>
+  <div class="wadd" id="wAdd"><input id="wIn" autocomplete="off" spellcheck="false" placeholder="할 일 추가 (Enter) · 내일 3시 회의"><button id="wGo" aria-label="추가">+</button></div>
+  <div class="wlist" id="wList"></div>
+  <textarea class="wpad" id="wPad" placeholder="자유롭게 적어 두는 메모장이에요. 적는 대로 저장돼요." style="display:none"></textarea>
+  <div class="wfoot"><span id="wDate"></span><span style="flex:1"></span><span id="wSaved"></span><button id="wPin" title="눌러서 바꾸기: 바탕화면에 붙이기 → 일반 창 → 항상 위"></button><button id="wNb" title="오목이 수첩 열기">수첩</button></div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="guide" id="guide" role="dialog" aria-label="오목이 사용 방법"><div class="gtop"><b style="font-size:13px">오목이 사용 방법</b><button class="gskip" data-act="gDone">건너뛰기</button></div>
 <div class="gbody" id="gBody"></div>
@@ -311,6 +354,7 @@ const QS = new URLSearchParams(location.search);
 const K = QS.get('k') || '';
 const QUICK = location.pathname === '/quick' || QS.get('mode') === 'quick';
 const BRIDGE = location.pathname === '/bridge' || QS.get('mode') === 'bridge';
+const WIDGET = QS.get('mode') === 'widget';
 if (QUICK){ document.body.classList.add('quickmode'); document.title = '오목이 빠른 입력'; }
 let S = null, tab = 'today', kindOverride = null, suggested = 'todo', lastToast = 0, lenMin = 60, formBuilt = '';
 const $ = id => document.getElementById(id);
@@ -818,7 +862,7 @@ function renderSet(){
   if ($('rgScaleV')){ $('rgScaleV').textContent = $('rgScale').value + '%'; $('rgOpV').textContent = $('rgOp').value + '%'; }
   const us = $('updStatus');
   if (us){ const u = S.update || {}; us.className = 'status-line' + (u.url ? ' ok' : ''); us.textContent = `지금 버전 v${S.version || '?'}` + (u.status ? ' · ' + u.status : '') + (u.lastCheck ? ` (확인 ${u.lastCheck})` : ''); }
-  $('swCard').innerHTML = sw('sound', '효과음', '알림이 오거나 할 일을 끝내면 짹짹 소리를 내요 (조용한 시간엔 쉬어요)') + sw('autoUpdate', '자동 업데이트', '새 버전이 나오면 알아서 받아서 바꿔요') + sw('mailAlert', '새 메일 알림', '새 메일이 오면 제목을 말풍선으로 알려줘요')
+  $('swCard').innerHTML = sw('widgetOn', '바탕화면 메모', '할 일·메모·메모장을 바탕화면에 띄워 둬요 (오목이와 실시간 연동)') + sw('sound', '효과음', '알림이 오거나 할 일을 끝내면 짹짹 소리를 내요 (조용한 시간엔 쉬어요)') + sw('autoUpdate', '자동 업데이트', '새 버전이 나오면 알아서 받아서 바꿔요') + sw('mailAlert', '새 메일 알림', '새 메일이 오면 제목을 말풍선으로 알려줘요')
     + sw('dndMeeting', '회의 중엔 조용히', '캘린더 일정이 진행 중이면 방해 금지로 바뀌어요')
     + sw('wrapOn', '하루 마무리 요약', '정한 시간에 오늘 한 일과 내일 일정을 알려줘요')
     + sw('lunchOn', '점심 알림', '평일 점심시간에 알려줘요')
@@ -1055,7 +1099,7 @@ document.addEventListener('change', async e => {
   }
 });
 // 수첩: Esc 누르면 닫기
-if (!QUICK && !BRIDGE){
+if (!QUICK && !BRIDGE && !WIDGET){
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.isComposing) return;
     e.preventDefault();
@@ -1069,6 +1113,8 @@ if (!QUICK && !BRIDGE){
 if (BRIDGE){
   document.body.classList.add('bridgemode'); document.title = '오목이 연결 도우미';
   runBridge();
+} else if (WIDGET){
+  initWidget();
 } else {
 setTab('today', false);
 refresh();
@@ -1076,6 +1122,96 @@ setInterval(refresh, QUICK ? 800 : 3000);
 setTimeout(() => { $('q').focus(); if (QUICK && QS.get('listen') === '1') startListen(); }, 150);
 window.addEventListener('focus', () => { $('q').focus(); refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
+
+/* ---------- 바탕화면 메모 위젯 ---------- */
+const WG = {tab: 'todo', d: null, padTimer: null, padSent: null, lastPad: null};
+function wEsc(t){ return esc(t); }
+async function wRefresh(){
+  const d = await api('/api/state', {mode: 'widget'});
+  if (!d || !d.ok) return;
+  if (d.uiVer){ if (window.__uiVer && window.__uiVer !== d.uiVer){ location.reload(); return; } window.__uiVer = d.uiVer; }
+  WG.d = d; S = S || {}; S.platform = d.platform;
+  wRender();
+}
+function wRender(){
+  const d = WG.d; if (!d) return;
+  const open = d.todos.filter(t => !t.done).length;
+  $('wTc').textContent = open ? ' ' + open : '';
+  $('wMc').textContent = d.memos.length ? ' ' + d.memos.length : '';
+  $('wDate').textContent = d.dateLabel;
+  const WM = {desk: '🗂 바탕화면', normal: '🪟 일반 창', top: '📌 항상 위'};
+  $('wPin').textContent = WM[d.mode] || WM.desk; $('wPin').classList.toggle('on', d.mode === 'top');
+  document.querySelectorAll('#wSeg button').forEach(b => b.classList.toggle('on', b.dataset.w === WG.tab));
+  const pad = WG.tab === 'pad';
+  $('wAdd').style.display = pad ? 'none' : ''; $('wList').style.display = pad ? 'none' : ''; $('wPad').style.display = pad ? '' : 'none';
+  $('wIn').placeholder = WG.tab === 'memo' ? '메모 추가 (Enter)' : '할 일 추가 (Enter) · 내일 3시 회의';
+  // 메모장: 내가 쓰는 중이 아니면 오목이 쪽 내용으로 맞춤
+  if (document.activeElement !== $('wPad') && !WG.padTimer && d.pad !== WG.lastPad){ $('wPad').value = d.pad || ''; WG.lastPad = d.pad; }
+  if (pad) return;
+  const L = $('wList'); const st = L.scrollTop; let h = '';
+  if (WG.tab === 'todo'){
+    let g = null;
+    d.todos.forEach(t => {
+      const grp = t.done ? '오늘 끝낸 일' : t.group;
+      if (grp !== g){ g = grp; h += `<div class="wg${grp === '밀린 일' ? ' red' : ''}">${wEsc(grp)}</div>`; }
+      const meta = [t.when, t.rep ? '↻ ' + t.rep : '', t.remind ? '알림' : ''].filter(Boolean).join(' · ');
+      h += `<div class="wi${t.done ? ' done' : ''}"><div class="ck" data-wact="toggle" data-id="${t.id}">${t.done ? '✓' : ''}</div>
+        <div class="tt">${t.pri ? '<span class="pri">!</span>' : ''}${wEsc(t.title)}${meta ? `<span class="mt${t.soon ? ' soon' : ''}">${wEsc(meta)}</span>` : ''}</div>
+        <button class="x" data-wact="tdel" data-id="${t.id}" title="지우기">✕</button></div>`;
+    });
+    if (!d.todos.length) h = '<div class="wempty">할 일이 없어요 🐦<br>위에 적거나 오목이에게 말해 보세요</div>';
+  } else {
+    d.memos.forEach(m => {
+      h += `<div class="wi"><div class="mm" data-wact="mcopy" data-id="${m.id}" title="눌러서 복사">${wEsc(m.text)}${m.img ? `<img src="/shot/${m.img}.png?k=${encodeURIComponent(d.key || K)}" alt="캡처">` : ''}<span class="mt">${wEsc(m.created)}</span></div>
+        <button class="x" data-wact="mdel" data-id="${m.id}" title="지우기">✕</button></div>`;
+    });
+    if (!d.memos.length) h = '<div class="wempty">메모가 없어요<br>위에 적거나 캡처해 보세요</div>';
+  }
+  if (L.dataset.h !== h){ L.innerHTML = h; L.dataset.h = h; L.scrollTop = st; }
+}
+async function wAdd(){
+  const v = $('wIn').value.trim(); if (!v) return;
+  $('wIn').value = '';
+  const r = await api('/api/quick', {text: v, kind: WG.tab === 'memo' ? 'memo' : 'todo'});
+  if (r && r.message) toast(r.message);
+  wRefresh();
+}
+function wPadSave(){
+  clearTimeout(WG.padTimer);
+  $('wSaved').textContent = '저장 중…';
+  WG.padTimer = setTimeout(async () => {
+    const v = $('wPad').value;
+    await api('/api/pad', {text: v});
+    WG.lastPad = v; WG.padTimer = null;
+    $('wSaved').textContent = '저장됨'; setTimeout(() => { if (!WG.padTimer) $('wSaved').textContent = ''; }, 1500);
+  }, 600);
+}
+function initWidget(){
+  document.body.classList.add('widgetmode'); document.title = '오목이 메모';
+  $('wSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; WG.tab = b.dataset.w; wRender(); if (WG.tab === 'pad') $('wPad').focus(); else $('wIn').focus(); });
+  $('wIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); wAdd(); } });
+  $('wGo').addEventListener('click', wAdd);
+  $('wPad').addEventListener('input', wPadSave);
+  $('wPin').addEventListener('click', async () => {
+    const order = ['desk', 'normal', 'top'], cur = (WG.d && WG.d.mode) || 'desk', next = order[(order.indexOf(cur) + 1) % 3];
+    const r = await api('/api/widget', {op: 'mode', mode: next});
+    if (r) toast({desk: '바탕화면에 붙였어요 (다른 창들 뒤에 있어요)', normal: '일반 창으로 바꿨어요', top: '다른 창보다 항상 위에 둘게요'}[r.mode] || '');
+    wRefresh();
+  });
+  $('wNb').addEventListener('click', () => api('/api/show', {}));
+  $('wList').addEventListener('click', async e => {
+    const el = e.target.closest('[data-wact]'); if (!el) return;
+    const id = el.dataset.id, a = el.dataset.wact;
+    if (a === 'toggle') await api('/api/todo', {op: 'toggle', id});
+    else if (a === 'tdel') await api('/api/todo', {op: 'delete', id});
+    else if (a === 'mdel'){ if (!confirm('이 메모를 지울까요?')) return; await api('/api/memo', {op: 'delete', id}); }
+    else if (a === 'mcopy'){ const m = WG.d.memos.find(x => x.id === id); if (m){ try { await navigator.clipboard.writeText(m.text); toast('복사했어요'); } catch(_){ await api('/api/memo', {op: 'copy', id}); toast('복사했어요'); } } return; }
+    wRefresh();
+  });
+  wRefresh();
+  setInterval(wRefresh, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wRefresh(); });
 }
 
 /* ---------- 구글 연결 도우미 (숨긴 창) ---------- */

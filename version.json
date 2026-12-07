@@ -1,11 +1,11 @@
 {
- "version": "3.7.0",
- "notes": "빠른 입력에 '카톡 켜줘', '오늘 일정 뭐야'처럼 말로 시킬 수 있어요. (뭐 할 수 있어? 라고 물어보세요)",
+ "version": "3.8.0",
+ "notes": "바탕화면 메모가 생겼어요! 할 일·메모·메모장을 바탕화면에 띄워 두고 체크·기록할 수 있어요. (오목이 오른쪽 클릭 > 바탕화면 메모 띄우기)",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "b86d8338081799a2a480e885e7b0ce1351d3ee1b36dbc5153cc3543bd409d0fd"
+    "sha256": "0837679cb44bfa219a8d062a477b87448d3450a7928e09d644f80224f63d383c"
    },
    {
     "path": "README.txt",
@@ -177,21 +177,21 @@
    },
    {
     "path": "ui/assistant.json",
-    "sha256": "737f91fa19a59a4f25d2a3343a9f2def74711364d8133c1224428e2a7ec4e19e"
+    "sha256": "b2fd2a0eaadfd60a53de244fd956eff9a6719eab8bd6b33e7f23bbcc818d4067"
    },
    {
     "path": "ui/index.html",
-    "sha256": "4859c5509ddc0c4b03031b19f3e9b4824b04ae69c69e44731221fd0e00fdda07"
+    "sha256": "2e744828e4fe7c65a5ac7e82d70d1921611a537b9ee6997f66aa94a96f8a7ee8"
    }
   ]
  },
  "mac": {
-  "version": "3.7.0",
-  "shell": 6,
+  "version": "3.8.0",
+  "shell": 7,
   "res": [
    {
     "path": "core.js",
-    "sha256": "f2a27898a97b48cd39c75f743bbc280e711e2016f04f25f718dd4e807c37734b"
+    "sha256": "2e9cae7fba418720e3be78df8aabd540563ecb44c7ebae836e46e3433589c54d"
    },
    {
     "path": "sounds/chirp_alert.wav",
@@ -331,11 +331,11 @@
    },
    {
     "path": "ui/assistant.json",
-    "sha256": "737f91fa19a59a4f25d2a3343a9f2def74711364d8133c1224428e2a7ec4e19e"
+    "sha256": "b2fd2a0eaadfd60a53de244fd956eff9a6719eab8bd6b33e7f23bbcc818d4067"
    },
    {
     "path": "ui/index.html",
-    "sha256": "4859c5509ddc0c4b03031b19f3e9b4824b04ae69c69e44731221fd0e00fdda07"
+    "sha256": "2e744828e4fe7c65a5ac7e82d70d1921611a537b9ee6997f66aa94a96f8a7ee8"
    },
    {
     "path": "webapp_url.txt",
@@ -349,7 +349,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "84746b20a3a72f6ff85a629706e50507c1bd200907456b76dd808a2a5ca0efba"
+    "sha256": "88206afd2d9b56ca71466c85d1ed1421b1db0e78fa00072697918fb8a9ac54ef"
    },
    {
     "path": "dmg/background.png",
@@ -409,7 +409,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "f2a27898a97b48cd39c75f743bbc280e711e2016f04f25f718dd4e807c37734b"
+    "sha256": "2e9cae7fba418720e3be78df8aabd540563ecb44c7ebae836e46e3433589c54d"
    },
    {
     "path": "res/sounds/chirp_alert.wav",
@@ -549,11 +549,11 @@
    },
    {
     "path": "res/ui/assistant.json",
-    "sha256": "737f91fa19a59a4f25d2a3343a9f2def74711364d8133c1224428e2a7ec4e19e"
+    "sha256": "b2fd2a0eaadfd60a53de244fd956eff9a6719eab8bd6b33e7f23bbcc818d4067"
    },
    {
     "path": "res/ui/index.html",
-    "sha256": "4859c5509ddc0c4b03031b19f3e9b4824b04ae69c69e44731221fd0e00fdda07"
+    "sha256": "2e744828e4fe7c65a5ac7e82d70d1921611a537b9ee6997f66aa94a96f8a7ee8"
    },
    {
     "path": "res/webapp_url.txt",
@@ -565,7 +565,7 @@
    },
    {
     "path": "src/App.swift",
-    "sha256": "a0ec6c0dc3f8a4a9f15052d79b4a3d37ba9a5d1c558eb6deb3f20e33550779bc"
+    "sha256": "df1deeb366df6c7fdf2a03c926174d0328ff0956ff942b125b58e876117efe31"
    },
    {
     "path": "src/Bird.swift",
@@ -577,7 +577,7 @@
    },
    {
     "path": "src/Core.swift",
-    "sha256": "f6273d2050462a47c66529a5239d269425b1a3127697c1ac065f2f42d7d3f985"
+    "sha256": "9576b265cf9591066eac1924e6e36437c40bca834fae9a37b4df49055c793a14"
    },
    {
     "path": "src/Hotkey.swift",
@@ -605,11 +605,15 @@
    },
    {
     "path": "src/Updater.swift",
-    "sha256": "43859d05d2e0438fffdb0122d664f38f0155067128f07dbb5b6c8af4b537b4e2"
+    "sha256": "93303de6342a96e490d1fb84708c17a43541f1c33eb019616eca7f22d11523ed"
    },
    {
     "path": "src/Util.swift",
     "sha256": "2b5f648ab1659ad9701b507ba64a34e28812b1fdd783916f9da72cf70624c954"
+   },
+   {
+    "path": "src/Widget.swift",
+    "sha256": "07bcfbf0ddfb7f6e64f822c8dd2b7d1db23848ee56324527958ef3e8c8e30084"
    },
    {
     "path": "src/main.swift",

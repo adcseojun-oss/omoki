@@ -79,6 +79,9 @@ final class Core {
         let askScreen: @convention(block) () -> Void = { Sys.shared.askScreen() }
         let askAll: @convention(block) () -> Void = { Sys.shared.askAll() }
         let relaunch: @convention(block) () -> Void = { Updater.shared.relaunch() }
+        let widgetShow: @convention(block) (String) -> Void = { md in DispatchQueue.main.async { Widget.shared.show(mode: md) } }
+        let widgetHide: @convention(block) () -> Void = { DispatchQueue.main.async { Widget.shared.hide() } }
+        let widgetMode: @convention(block) (String) -> Void = { md in DispatchQueue.main.async { Widget.shared.setMode(md) } }
         let appVersion: @convention(block) () -> String = { Updater.shared.currentVersion }
         let updateState: @convention(block) () -> String = { Updater.shared.stateJSON() }
         let updateCheck: @convention(block) (Bool) -> Void = { m in Updater.shared.check(manual: m) }
@@ -93,7 +96,7 @@ final class Core {
         put("makeZip", makeZip); put("pill", pill); put("hearts", hearts); put("seasonCheck", seasonCheck); put("configChanged", configChanged)
         put("setHotkey", setHotkey); put("setStartup", setStartup); put("isStartup", isStartup); put("appList", appList)
         put("secretGet", secretGet); put("secretSet", secretSet); put("port", port); put("key", key); put("ensureBridge", ensureBridge); put("linkRun", linkRun); put("openLogin", openLogin); put("closeLogin", closeLogin)
-        put("uiVer", uiVer); put("dictate", dictate); put("axTrusted", axTrusted); put("askAx", askAx); put("screenTrusted", screenTrusted); put("askScreen", askScreen); put("askAll", askAll); put("relaunch", relaunch); put("resText", resText); put("appVersion", appVersion); put("updateState", updateState); put("updateCheck", updateCheck)
+        put("uiVer", uiVer); put("dictate", dictate); put("axTrusted", axTrusted); put("askAx", askAx); put("screenTrusted", screenTrusted); put("askScreen", askScreen); put("askAll", askAll); put("relaunch", relaunch); put("widgetShow", widgetShow); put("widgetHide", widgetHide); put("widgetMode", widgetMode); put("resText", resText); put("appVersion", appVersion); put("updateState", updateState); put("updateCheck", updateCheck)
         ctx.setObject(native, forKeyedSubscript: "native" as NSString)
 
         guard let src = try? String(contentsOf: Paths.res.appendingPathComponent("core.js"), encoding: .utf8) else {

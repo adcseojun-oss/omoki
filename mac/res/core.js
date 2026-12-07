@@ -46,7 +46,7 @@ function fmtNum(d, maxDec) {
 
 // ---------------- 설정 ----------------
 var Cfg = {
-  wander: true, chatter: true, scale: 1.0, sound: true, gasUrl: '', account: '', accountName: '', accountEmail: '', linkMode: '', leadMin: 10, mailAlert: true, syncMin: 3,
+  wander: true, chatter: true, scale: 1.0, sound: true, widgetOn: false, widgetPin: false, widgetMode: 'desk', gasUrl: '', account: '', accountName: '', accountEmail: '', linkMode: '', leadMin: 10, mailAlert: true, syncMin: 3,
   briefDate: '', nudgeDate: '', hotkey: { code: 49, mods: 2048, label: '⌥ Space' },
   opacity: 1.0, seasonal: true, affection: 0, petDate: '',
   dndMeeting: true, dndFrom: '', dndTo: '', dndUntil: '',
@@ -554,6 +554,7 @@ function matchIntent(text) {
     } else if (it.op === 'search' && it.id === 'search') {
       var r2 = astResolve(a); if (r2 && !r2.missing) { act.op = 'open'; act.res = r2; act.label = '열기 · ' + r2.name; }
     } else if (['memo', 'todo', 'event', 'search', 'map', 'translate'].indexOf(it.op) >= 0 && !a) continue;
+    if (it.op === 'widget' && /꺼|숨겨|닫아|치워/.test(x)) act.label = '바탕화면 메모 숨기기';
     if (it.op === 'focus' && !n) act.n = n = Cfg.focusMin || 25;
     if (it.op === 'timer') { if (u === '초') act.n = n = Math.max(1, Math.ceil(n / 60)); if (!n) act.n = n = 5; }
     if (it.op === 'dnd') { if (!n) n = 60; if (u === '시간') n = n * 60; act.n = n; }
@@ -632,6 +633,7 @@ function runIntent(a, fromNotebook) {
     case 'lock': N.open('/System/Library/CoreServices/ScreenSaverEngine.app'); return { message: '화면 보호기를 켰어요', hide: true };
     case 'vol': N.open('x-apple.systempreferences:com.apple.Sound-Settings.extension'); return astSay('맥에서는 소리 설정을 열어 드릴게요. (키보드 소리 키도 돼요)', 5);
     case 'home': N.goHome(); return { message: '', hide: true };
+    case 'widget': widgetCmd(/꺼|숨겨|닫아|치워/.test(a.x) ? 'hide' : 'show'); return { message: '', hide: true };
     case 'wake': N.wake(); return astSay('부르셨어요? 삐요!', 3);
     case 'tab': openNotebook({ tab_todo: 'todo', tab_memo: 'memo', tab_event: 'event', tab_log: 'log', tab_clip: 'tool', tab_set: 'set', tab_nb: 'today' }[a.id] || 'today'); return { message: '', hide: true };
     case 'clipmemo': {
@@ -1319,7 +1321,7 @@ function showUpdatedNote() {
 
 // ---------------- 수첩 화면 상태 ----------------
 function settingsState() {
-  return { leadMin: Cfg.leadMin, syncMin: Cfg.syncMin, mailAlert: !!Cfg.mailAlert, wander: !!Cfg.wander, chatter: !!Cfg.chatter, sound: !!Cfg.sound, startup: !!N.isStartup(),
+  return { leadMin: Cfg.leadMin, syncMin: Cfg.syncMin, mailAlert: !!Cfg.mailAlert, wander: !!Cfg.wander, chatter: !!Cfg.chatter, sound: !!Cfg.sound, widgetOn: !!Cfg.widgetOn, startup: !!N.isStartup(),
     hotkey: Cfg.hotkey.label, dndMeeting: !!Cfg.dndMeeting, dndFrom: Cfg.dndFrom, dndTo: Cfg.dndTo, briefTime: Cfg.briefTime, wrapTime: Cfg.wrapTime, wrapOn: !!Cfg.wrapOn,
     lunchTime: Cfg.lunchTime, lunchOn: !!Cfg.lunchOn, stretchMin: Cfg.stretchMin, waterMin: Cfg.waterMin, eyeMin: Cfg.eyeMin, focusMin: Cfg.focusMin, breakMin: Cfg.breakMin,
     city: Cfg.city, weatherOn: !!Cfg.weatherOn, pcAlert: !!Cfg.pcAlert, clipHistory: !!Cfg.clipHistory, snipPaste: !!Cfg.snipPaste, seasonal: !!Cfg.seasonal,
@@ -1331,6 +1333,30 @@ function wxState() {
   if (!c) return { on: true, ready: false, err: Wx.err, city: Cfg.city };
   return { on: true, ready: true, city: Cfg.city, text: wxText(c.code), temp: Math.round(c.temp), feel: Math.round(c.feel), max: Math.round(c.max), min: Math.round(c.min),
     rain: c.rain, pm10: pmGrade(Wx.pm10, false), pm25: pmGrade(Wx.pm25, true), tomorrow: weatherLine(true), at: Wx.at ? hm(Wx.at) : '', err: Wx.err };
+}
+// ---------------- 바탕화면 메모 위젯 ----------------
+var PadText = ''; try { PadText = N.readFile('pad.txt') || ''; } catch (e) { }
+function savePad(t) { t = String(t || ''); if (t.length > 50000) t = t.slice(0, 50000); PadText = t; N.writeFile('pad.txt', t); }
+function widgetState() {
+  var nw = now(), today = dOnly(nw);
+  var list = Todos.filter(function (t) { return !t.done || (t.doneAt && dOnly(t.doneAt).getTime() === today.getTime()); }).sort(function (a, b) {
+    var ga = GroupOrder.indexOf(todoGroup(a)), gb = GroupOrder.indexOf(todoGroup(b)); if (ga !== gb) return ga - gb;
+    if (a.pri !== b.pri) return a.pri ? -1 : 1;
+    var da = a.due ? a.due.getTime() : 8.64e15, db = b.due ? b.due.getTime() : 8.64e15; if (da !== db) return da - db;
+    return a.created - b.created;
+  });
+  return { ok: true, widget: true, platform: 'mac', dateLabel: (nw.getMonth() + 1) + '월 ' + nw.getDate() + '일 ' + WK[nw.getDay()] + '요일',
+    todos: list.map(function (t) { var ml = t.due ? (t.due - nw) / 60000 : 99999;
+      return { id: t.id, title: t.title, when: formatWhen(t.due, t.hasTime), group: todoGroup(t), done: t.done, pri: t.pri, rep: formatRep(t.rep), remind: t.remind, soon: !t.done && t.hasTime && ml >= 0 && ml <= 60 }; }),
+    memos: Memos.slice(0, 40).map(function (m) { return { id: m.id, text: m.text, created: (m.created.getMonth() + 1) + '월 ' + m.created.getDate() + '일 ' + hm(m.created), img: m.img || '' }; }),
+    pad: PadText, mode: Cfg.widgetMode || 'desk', key: N.key(), uiVer: N.uiVer() };
+}
+function widgetCmd(op, on) {
+  if (typeof N.widgetShow !== 'function') return false;
+  if (op === 'show' || (op === 'toggle' && !Cfg.widgetOn)) { Cfg.widgetOn = true; saveSettings(); N.widgetShow(Cfg.widgetMode || 'desk'); }
+  else if (op === 'hide' || op === 'toggle') { Cfg.widgetOn = false; saveSettings(); N.widgetHide(); }
+  else if (op === 'mode') { var md = ['desk', 'normal', 'top'].indexOf(on) >= 0 ? on : 'desk'; Cfg.widgetMode = md; Cfg.widgetPin = md === 'top'; saveSettings(); N.widgetMode(md); }
+  return true;
 }
 function uiState() {
   var nw = now(), today = dOnly(nw);
@@ -1378,7 +1404,11 @@ function apiCall(path, j) {
   if (!NoTouch[path]) N.touch();
   var t, m, r, i;
   switch (path) {
-    case '/api/state': return j.mode === 'quick' ? { ok: true } : uiState();
+    case '/api/state': return j.mode === 'quick' ? { ok: true } : j.mode === 'widget' ? widgetState() : uiState();
+    case '/api/pad': savePad(j.text); return { ok: true };
+    case '/api/widget':
+      if (!widgetCmd(String(j.op || ''), j.op === 'mode' ? String(j.mode || '') : j.on)) return { ok: false, message: '앱을 업데이트하면 쓸 수 있어요' };
+      return { ok: true, mode: Cfg.widgetMode, on: !!Cfg.widgetOn };
     case '/api/show': openNotebook(''); return { ok: true };
     case '/api/quickhide': N.hideQuick(); return { ok: true };
     case '/api/nbclose': N.hideNotebook(); return { ok: true };
@@ -1552,6 +1582,7 @@ function apiSettings(j) {
   }
   if (j.scale !== undefined && j.scale !== null) { Cfg.scale = Math.max(0.5, Math.min(1.6, +j.scale)); msg = '오목이 모습을 바꿨어요'; }
   if (j.opacity !== undefined && j.opacity !== null) { Cfg.opacity = Math.max(0.3, Math.min(1, +j.opacity)); msg = '오목이 모습을 바꿨어요'; }
+  if (j.widgetOn !== undefined && j.widgetOn !== null) { widgetCmd(j.widgetOn ? 'show' : 'hide'); msg = j.widgetOn ? '바탕화면 메모를 띄웠어요' : '바탕화면 메모를 숨겼어요'; }
   if (j.startup !== undefined && j.startup !== null) { N.setStartup(!!j.startup); msg = j.startup ? '자동 실행을 켰어요' : '자동 실행을 껐어요'; }
   if (j.gasUrl !== undefined && j.gasUrl !== null) {
     var url = String(j.gasUrl).trim();
@@ -1623,6 +1654,9 @@ var core = {
   onLinkResult: onLinkResult,
   onLoginTitle: onLoginTitle,
   onLoginClosed: function () { Login.open = false; },
+  onWidgetClosed: function () { Cfg.widgetOn = false; saveSettings(); },
+  toggleWidget: function () { widgetCmd('toggle'); },
+  widgetVisible: function () { return !!Cfg.widgetOn; },
   bubbleClick: function (url) { var m = /^omoki:tab:(\w+)$/.exec(url); if (m) openNotebook(m[1]); else if (url === 'omoki:focus') startFocus(0); else if (url && url.indexOf('omoki:') !== 0) N.open(url); },
   noteUpdate: noteUpdate,
   onClip: onClip, onCapture: onCapture, onFetch: onFetch, pet: pet,
@@ -1634,6 +1668,6 @@ var core = {
   capture: startCapture,
   sync: function () { if (gasReady()) { S.syncing = false; startSync(); bubble('일정이랑 메일 확인해 볼게요!', 3); } else openNotebook('set'); },
   openNotebook: openNotebook,
-  config: function () { return JSON.stringify({ autoUpdate: !!Cfg.autoUpdate, wander: !!Cfg.wander, chatter: !!Cfg.chatter, scale: Cfg.scale, opacity: Cfg.opacity, seasonal: !!Cfg.seasonal, hotkey: Cfg.hotkey, focusMin: Cfg.focusMin, gas: gasReady() }); },
+  config: function () { return JSON.stringify({ widgetOn: !!Cfg.widgetOn, widgetMode: Cfg.widgetMode || 'desk', autoUpdate: !!Cfg.autoUpdate, wander: !!Cfg.wander, chatter: !!Cfg.chatter, scale: Cfg.scale, opacity: Cfg.opacity, seasonal: !!Cfg.seasonal, hotkey: Cfg.hotkey, focusMin: Cfg.focusMin, gas: gasReady() }); },
   setBool: function (k, v) { Cfg[k] = !!v; saveSettings(); }
 };

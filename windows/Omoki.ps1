@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.7.0'
+$AppVersion = '3.8.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -75,7 +75,7 @@ $StartupLink  = Join-Path ([Environment]::GetFolderPath('Startup')) 'Omoki.lnk'
 
 $Cfg = @{
     wander = $true; chatter = $true; scale = 1.0; sound = $true
-    gasUrl = ''; account = ''; accountName = ''; accountEmail = ''; linkMode = ''; leadMin = 10; mailAlert = $true; syncMin = 3
+    gasUrl = ''; account = ''; accountName = ''; accountEmail = ''; linkMode = ''; widgetOn = $false; widgetPin = $false; widgetMode = 'desk'; widgetX = $null; widgetY = $null; widgetW = 0; widgetH = 0; leadMin = 10; mailAlert = $true; syncMin = 3
     briefDate = ''; nudgeDate = ''; hotkey = 'win'
     opacity = 1.0; seasonal = $true; affection = 0; petDate = ''
     dndMeeting = $true; dndFrom = ''; dndTo = ''; dndUntil = ''
@@ -831,6 +831,7 @@ function Get-Intent([string]$text) {
             if ($r2 -and -not $r2.missing) { $act.op = 'open'; $act.res = $r2; $act.label = "열기 · $($r2.name)" }
         } elseif ($act.op -in @('memo', 'todo', 'event', 'search', 'map', 'translate') -and -not $aa) { $skip = $true }
         if ($skip) { continue }
+        if ($act.op -eq 'widget' -and $xx -match '꺼|숨겨|닫아|치워') { $act.label = '바탕화면 메모 숨기기' }
         if ($act.op -eq 'focus' -and -not $act.n) { $act.n = [int]$Cfg.focusMin; if (-not $act.n) { $act.n = 25 } }
         if ($act.op -eq 'timer') { if ($uu -eq '초') { $act.n = [Math]::Max(1, [int][Math]::Ceiling($act.n / 60)) }; if (-not $act.n) { $act.n = 5 } }
         if ($act.op -eq 'dnd') { if (-not $act.n) { $act.n = 60 }; if ($uu -eq '시간') { $act.n = $act.n * 60 } }
@@ -925,6 +926,7 @@ function Run-Intent($ac, [bool]$fromNotebook = $false) {
             }
         }
         'home' { Go-Home; return @{ message = ''; hide = $true } }
+        'widget' { if ($ac.x -match '꺼|숨겨|닫아|치워') { Hide-Widget } else { Show-Widget }; return @{ message = ''; hide = $true } }
         'wake' { return (Ast-Say '부르셨어요? 삐요!' 3) }
         'tab' {
             $tb = switch ($ac.id) { 'tab_todo' { 'todo' } 'tab_memo' { 'memo' } 'tab_event' { 'event' } 'tab_log' { 'log' } 'tab_clip' { 'tool' } 'tab_set' { 'set' } default { 'today' } }
@@ -2012,6 +2014,7 @@ function Get-UiState([string]$mode) {
         $UI.qcmd = $null
         return $qx
     }
+    if ($mode -eq 'widget') { return Get-WidgetState }
     $UI.lastPing = $now
     $evs = @($S.events | Where-Object { $_.end -gt $today } | ForEach-Object {
         $day = if ($_.allDay) { $_.start.Date } else { $_.start.Date }
@@ -2065,7 +2068,7 @@ function Get-UiState([string]$mode) {
 
 function Get-SettingsState {
     return @{ leadMin = [int]$Cfg.leadMin; syncMin = [int]$Cfg.syncMin; mailAlert = [bool]$Cfg.mailAlert
-              wander = [bool]$Cfg.wander; chatter = [bool]$Cfg.chatter; sound = [bool]$Cfg.sound; startup = [bool](Test-Path $StartupLink); hotkey = [string]$Cfg.hotkey
+              wander = [bool]$Cfg.wander; chatter = [bool]$Cfg.chatter; sound = [bool]$Cfg.sound; widgetOn = [bool]$Cfg.widgetOn; startup = [bool](Test-Path $StartupLink); hotkey = [string]$Cfg.hotkey
               dndMeeting = [bool]$Cfg.dndMeeting; dndFrom = [string]$Cfg.dndFrom; dndTo = [string]$Cfg.dndTo
               briefTime = [string]$Cfg.briefTime; wrapTime = [string]$Cfg.wrapTime; wrapOn = [bool]$Cfg.wrapOn; lunchTime = [string]$Cfg.lunchTime; lunchOn = [bool]$Cfg.lunchOn
               stretchMin = [int]$Cfg.stretchMin; waterMin = [int]$Cfg.waterMin; eyeMin = [int]$Cfg.eyeMin; focusMin = [int]$Cfg.focusMin; breakMin = [int]$Cfg.breakMin
@@ -2278,6 +2281,7 @@ function Invoke-Api([string]$path, $j) {
                 if ($null -ne $j.opacity) { $Cfg.opacity = [Math]::Max(0.3, [Math]::Min(1.0, [double]$j.opacity)) }
                 Apply-Look; $msg = '오목이 모습을 바꿨어요'
             }
+            if ($null -ne $j.widgetOn) { if ($j.widgetOn) { Show-Widget; $msg = '바탕화면 메모를 띄웠어요' } else { Hide-Widget; $msg = '바탕화면 메모를 숨겼어요' } }
             if ($null -ne $j.startup) { Set-Startup ([bool]$j.startup); $miStartup.Checked = (Test-Path $StartupLink); $msg = $(if ($j.startup) { '자동 실행을 켰어요' } else { '자동 실행을 껐어요' }) }
             if ($null -ne $j.gasUrl) {
                 $url = ([string]$j.gasUrl).Trim()
@@ -2355,6 +2359,14 @@ function Invoke-Api([string]$path, $j) {
         }
         '/api/update' { Start-UpdateCheck $true; return @{ ok = $true; message = '새 버전이 있는지 확인할게요' } }
         '/api/weather' { $Wx.nextTry = Get-Date; $Wx.err = $null; return @{ ok = $true; message = '날씨를 새로 받아올게요' } }
+        '/api/pad' { Save-Pad ([string]$j.text); return @{ ok = $true } }
+        '/api/widget' {
+            switch ([string]$j.op) {
+                'show' { Show-Widget } 'hide' { Hide-Widget } 'toggle' { Toggle-Widget }
+                'mode' { Set-WidgetMode ([string]$j.mode) }
+            }
+            return @{ ok = $true; mode = [string]$Cfg.widgetMode; on = [bool]$Cfg.widgetOn }
+        }
         '/api/account' {
             switch ([string]$j.op) {
                 'login' { return (Open-LoginWindow ([string]$j.id) $false) }
@@ -2539,6 +2551,7 @@ function Toggle-Notebook {
     if ($script:NbForm.Visible -and [OmokiWin]::IsFront($script:NbForm.Handle)) { Hide-Notebook } else { Open-Notebook '' }
 }
 function Check-Notebook {
+    if ($UI.widgetAt -and (Get-Date) -ge $UI.widgetAt) { $UI.widgetAt = $null; try { Show-Widget } catch { Write-Log "메모 위젯 오류: $_" } }
     if ($UI.firstOpenAt -and (Get-Date) -ge $UI.firstOpenAt) { $UI.firstOpenAt = $null; try { Open-Notebook '' } catch { } }
     if (-not $script:UseWv) { Check-NotebookChrome; return }
     if ($UI.vtAt -ne [datetime]::MinValue -and (Get-Date) -ge $UI.vtAt) {
@@ -2547,6 +2560,159 @@ function Check-Notebook {
     }
 }
 function Get-NbHwnd { if ($script:UseWv) { return $script:NbForm.Handle } else { return Get-NbHwndChrome } }
+
+# ================= 바탕화면 메모 위젯 (할 일 · 메모 · 메모장, 오목이와 실시간 연동) =================
+$PadFile = Join-Path $DataDir 'pad.txt'
+$script:PadText = ''
+try { if (Test-Path $PadFile) { $script:PadText = [System.IO.File]::ReadAllText($PadFile, [System.Text.Encoding]::UTF8) } } catch { }
+function Save-Pad([string]$tx) {
+    if ($tx.Length -gt 50000) { $tx = $tx.Substring(0, 50000) }
+    $script:PadText = $tx
+    try { [System.IO.File]::WriteAllText($PadFile, $tx, (New-Object System.Text.UTF8Encoding($false))) } catch { Write-Log "메모장 저장 실패: $_" }
+}
+if (-not ('OmokiWidgetForm' -as [type])) {
+    Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -IgnoreWarnings -WarningAction SilentlyContinue -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+public class OmokiWidgetForm : Form {
+    public int Edge = 7, Cap = 30;
+    [StructLayout(LayoutKind.Sequential)] struct RC { public int L, T, R, B; }
+    [StructLayout(LayoutKind.Sequential)] struct MI { public int cb; public RC mon; public RC work; public int flags; }
+    [StructLayout(LayoutKind.Sequential)] struct PT { public int x, y; }
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(PT p, uint f);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MI i);
+    [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr m, int t, out uint x, out uint y);
+    // 지금 스레드의 DPI 기준(오목이는 PerMonitor 로 불러요) 작업 영역 [왼, 위, 오른, 아래, dpi]
+    public static int[] Work(IntPtr near) {
+        IntPtr m = near != IntPtr.Zero ? MonitorFromWindow(near, 2) : MonitorFromPoint(new PT(), 1);
+        MI i = new MI(); i.cb = Marshal.SizeOf(typeof(MI)); GetMonitorInfo(m, ref i);
+        uint dx = 96, dy = 96; try { GetDpiForMonitor(m, 0, out dx, out dy); } catch { }
+        return new int[] { i.work.L, i.work.T, i.work.R, i.work.B, (int)dx };
+    }
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
+    public bool DeskMode = false;
+    // 바탕화면에 붙이기: 다른 창들 뒤로
+    public void SendBack() { SetWindowPos(Handle, (IntPtr)1, 0, 0, 0, 0, 0x0013); }
+    protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (DeskMode) SendBack(); }
+    public static bool OnAnyScreen(int x, int y) {
+        PT p = new PT(); p.x = x; p.y = y;
+        return MonitorFromPoint(p, 0) != IntPtr.Zero;
+    }
+    public OmokiWidgetForm() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+    protected override CreateParams CreateParams {
+        get { CreateParams cp = base.CreateParams; cp.ClassStyle |= 0x20000; cp.ExStyle |= 0x80; return cp; }   // 그림자, Alt+Tab 숨김
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+        base.OnPaint(e);
+        e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+        using (var b = new SolidBrush(Color.FromArgb(163, 169, 182))) e.Graphics.DrawString(Text, Font, b, 12, (Cap - Font.Height) / 2 + 1);
+    }
+    protected override void WndProc(ref Message m) {
+        base.WndProc(ref m);
+        if (m.Msg != 0x84) return;   // WM_NCHITTEST: 가장자리는 크기 조절, 위쪽 띠는 끌어서 옮기기
+        long lp = m.LParam.ToInt64();
+        Point p = PointToClient(new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF)));
+        bool l = p.X < Edge, r = p.X >= ClientSize.Width - Edge, t = p.Y < Edge, b = p.Y >= ClientSize.Height - Edge;
+        if (t && l) m.Result = (IntPtr)13; else if (t && r) m.Result = (IntPtr)14; else if (b && l) m.Result = (IntPtr)16; else if (b && r) m.Result = (IntPtr)17;
+        else if (l) m.Result = (IntPtr)10; else if (r) m.Result = (IntPtr)11; else if (t) m.Result = (IntPtr)12; else if (b) m.Result = (IntPtr)15;
+        else if (p.Y < Cap) m.Result = (IntPtr)2;
+    }
+}
+'@
+}
+$script:WgForm = $null; $script:WgWv = $null
+function Save-WidgetBounds {
+    $fx = $script:WgForm
+    if (-not $fx -or $fx.WindowState -ne 'Normal') { return }
+    $old = [OmokiWin]::EnterPerMonitor()   # 위치는 늘 화면 실제 픽셀 기준으로 저장
+    try { $Cfg.widgetX = $fx.Left; $Cfg.widgetY = $fx.Top; $Cfg.widgetW = $fx.Width; $Cfg.widgetH = $fx.Height } finally { [OmokiWin]::LeaveDpi($old) }
+    Save-Settings
+}
+function Init-Widget {
+    if ($script:WgForm) { return $true }
+    if (-not (Load-WebView2)) { return $false }
+    $old = [OmokiWin]::EnterPerMonitor()
+    try {
+        $fx = New-Object OmokiWidgetForm
+        $fx.FormBorderStyle = 'None'; $fx.ShowInTaskbar = $false; $fx.StartPosition = 'Manual'; $fx.AutoScaleMode = 'None'
+        $fx.Text = '오목이 메모'; $fx.Font = New-Object System.Drawing.Font('Malgun Gothic', 9)
+        $fx.BackColor = [System.Drawing.Color]::FromArgb(24, 26, 32)
+        $wk = [OmokiWidgetForm]::Work($form.Handle)
+        $sc = $wk[4] / 96.0
+        $fx.MinimumSize = New-Object System.Drawing.Size([int](260 * $sc), [int](300 * $sc))
+        $w = [int]$(if ($Cfg.widgetW -ge 200) { $Cfg.widgetW } else { 340 * $sc }); $h = [int]$(if ($Cfg.widgetH -ge 200) { $Cfg.widgetH } else { 520 * $sc })
+        $x = [int]$(if ($null -ne $Cfg.widgetX -and [string]$Cfg.widgetX -ne '') { $Cfg.widgetX } else { $wk[2] - $w - 24 * $sc })
+        $y = [int]$(if ($null -ne $Cfg.widgetY -and [string]$Cfg.widgetY -ne '') { $Cfg.widgetY } else { $wk[1] + 24 * $sc })
+        if (-not [OmokiWidgetForm]::OnAnyScreen($x + 40, $y + 10)) { $x = [int]($wk[2] - $w - 24 * $sc); $y = [int]($wk[1] + 24 * $sc) }
+        $fx.Bounds = New-Object System.Drawing.Rectangle($x, $y, $w, $h)
+        $fx.TopMost = ($Cfg.widgetMode -eq 'top')
+        try { $fx.Icon = $TrayIcon } catch { }
+        $cl = New-Object System.Windows.Forms.Label
+        $fx.Cap = [int](30 * $sc); $fx.Edge = [int](7 * $sc)
+        $cl.Text = '✕'; $cl.AutoSize = $false; $cl.Size = New-Object System.Drawing.Size([int](30 * $sc), [int](28 * $sc)); $cl.TextAlign = 'MiddleCenter'
+        $cl.ForeColor = [System.Drawing.Color]::FromArgb(163, 169, 182); $cl.Cursor = [System.Windows.Forms.Cursors]::Hand
+        $cl.Location = New-Object System.Drawing.Point([int]($w - 34 * $sc), 1); $cl.Anchor = 'Top, Right'
+        $cl.add_Click({ Hide-Widget })
+        $cl.add_MouseEnter({ param($sx, $e) $sx.ForeColor = [System.Drawing.Color]::FromArgb(255, 107, 110) })
+        $cl.add_MouseLeave({ param($sx, $e) $sx.ForeColor = [System.Drawing.Color]::FromArgb(163, 169, 182) })
+        $fx.Controls.Add($cl)
+        $wv = New-OmokiWebView
+        $wv.DefaultBackgroundColor = [System.Drawing.Color]::FromArgb(24, 26, 32)
+        $wv.Dock = 'None'
+        $pd = [int](5 * $sc); $tp = [int](30 * $sc)
+        $wv.Location = New-Object System.Drawing.Point($pd, $tp); $wv.Size = New-Object System.Drawing.Size(($w - $pd * 2), ($h - $tp - $pd)); $wv.Anchor = 'Top, Bottom, Left, Right'
+        $fx.Controls.Add($wv)
+        $fx.add_ResizeEnd({ Save-WidgetBounds })
+        $fx.add_FormClosing({ param($sx, $e) if ($e.CloseReason -eq 'UserClosing') { $e.Cancel = $true; Hide-Widget } })
+        [void]$fx.Handle
+        $wv.CreateControl()
+        $wv.Source = New-Object System.Uri("http://127.0.0.1:$($Srv.port)/?k=$($Srv.key)&mode=widget&host=wv")
+        $script:WgForm = $fx; $script:WgWv = $wv
+    } catch { Write-Log "메모 위젯 만들기 실패: $_"; return $false }
+    finally { [OmokiWin]::LeaveDpi($old) }
+    try { [OmokiWin]::RoundCorners($script:WgForm.Handle) } catch { }
+    return $true
+}
+function Show-Widget {
+    if (-not (Init-Widget)) { Show-Bubble '메모 위젯을 띄우지 못했어요. (WebView2 필요)' 5; return }
+    if (-not $script:WgForm.Visible) { $script:WgForm.Show() }
+    Apply-WidgetMode
+    if ($Cfg.widgetMode -ne 'desk') { $script:WgForm.Activate() }
+    if (-not $Cfg.widgetOn) { $Cfg.widgetOn = $true; Save-Settings }
+}
+function Hide-Widget {
+    if ($script:WgForm) { Save-WidgetBounds; $script:WgForm.Hide() }
+    if ($Cfg.widgetOn) { $Cfg.widgetOn = $false; Save-Settings }
+}
+function Toggle-Widget { if ($script:WgForm -and $script:WgForm.Visible) { Hide-Widget } else { Show-Widget } }
+function Apply-WidgetMode {
+    $fx = $script:WgForm; if (-not $fx) { return }
+    $md = [string]$Cfg.widgetMode
+    $fx.TopMost = ($md -eq 'top')
+    $fx.DeskMode = ($md -eq 'desk')
+    if ($md -eq 'desk') { try { $fx.SendBack() } catch { } }
+}
+function Set-WidgetMode([string]$md) {
+    if ($md -notin @('desk', 'normal', 'top')) { $md = 'desk' }
+    $Cfg.widgetMode = $md; $Cfg.widgetPin = ($md -eq 'top'); Save-Settings
+    Apply-WidgetMode
+}
+function Get-WidgetState {
+    $now = Get-Date; $today = $now.Date
+    $wt = @($Todos | Where-Object { (-not $_.done) -or ($_.doneAt -and ([datetime]$_.doneAt).Date -eq $today) } | Sort-Object @{ Expression = { [array]::IndexOf($GroupOrder, (Get-TodoGroup $_)) } }, @{ Expression = { -not $_.pri } }, @{ Expression = { if ($_.due) { $_.due } else { [datetime]::MaxValue } } }, @{ Expression = { $_.created } })
+    $tdw = @($wt | ForEach-Object {
+        $mleft = if ($_.due) { ($_.due - $now).TotalMinutes } else { 99999 }
+        @{ id = $_.id; title = $_.title; when = (Format-When $_.due $_.hasTime); group = (Get-TodoGroup $_); done = [bool]$_.done
+           pri = [bool]$_.pri; rep = (Format-Rep $_.rep); remind = [bool]$_.remind; soon = [bool]((-not $_.done) -and $_.hasTime -and $mleft -ge 0 -and $mleft -le 60) } })
+    $mmw = @($Memos | Select-Object -First 40 | ForEach-Object { @{ id = $_.id; text = $_.text; created = $_.created.ToString('M월 d일 HH:mm'); img = [string]$_.img } })
+    return @{ ok = $true; widget = $true; platform = 'win'
+              dateLabel = ('{0}월 {1}일 {2}요일' -f $now.Month, $now.Day, $WeekKo[[int]$now.DayOfWeek])
+              todos = $tdw; memos = $mmw; pad = $script:PadText; mode = [string]$Cfg.widgetMode; key = $Srv.key
+              uiVer = [string](Get-Item (Join-Path $UiDir 'index.html')).LastWriteTimeUtc.Ticks }
+}
 
 # ================= 알림 / 브리핑 =================
 function Check-Alerts {
@@ -4282,6 +4448,7 @@ $miSyncM = $menu.Items.Add('일정·메일 지금 확인')
 $miFocus = $menu.Items.Add('집중 타이머 시작')
 $miDnd   = $menu.Items.Add('1시간 동안 조용히')
 $miCap   = $menu.Items.Add('화면 캡처해서 메모')
+$miWidget = $menu.Items.Add('바탕화면 메모 띄우기')
 $miUpd   = $menu.Items.Add('업데이트 확인')
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $miWander  = New-Object System.Windows.Forms.ToolStripMenuItem('돌아다니기');  $miWander.CheckOnClick = $true;  $miWander.Checked = [bool]$Cfg.wander
@@ -4306,9 +4473,11 @@ $miSet.add_Click({ Open-Notebook 'set' })
 $miFocus.add_Click({ if ($F.on) { Stop-Focus; Show-Bubble '집중 타이머를 껐어요.' 3 } else { Start-Focus 0 } })
 $miDnd.add_Click({ if ($Cfg.dndUntil -and (Parse-Iso $Cfg.dndUntil) -gt (Get-Date)) { Show-Bubble (Set-Dnd 'off' 0) 3 } else { Show-Bubble (Set-Dnd 'min' 60) 3 } })
 $miCap.add_Click({ Start-Capture })
+$miWidget.add_Click({ Toggle-Widget })
 $miUpd.add_Click({ Start-UpdateCheck $true; Show-Bubble '새 버전이 있는지 확인할게요!' 3 })
 $menu.add_Opening({
     $miFocus.Text = if ($F.on) { '집중 타이머 끄기' } else { ('집중 타이머 시작 ({0}분)' -f [int]$Cfg.focusMin) }
+    $miWidget.Text = if ($script:WgForm -and $script:WgForm.Visible) { '바탕화면 메모 숨기기' } else { '바탕화면 메모 띄우기' }
     $miDnd.Text = if ($Cfg.dndUntil -and (Parse-Iso $Cfg.dndUntil) -gt (Get-Date)) { '방해 금지 끄기' } else { '1시간 동안 조용히' }
 })
 $miExit.add_Click({
@@ -4368,7 +4537,8 @@ $form.add_Shown({
     Show-Bubble $msg 5
     Start-Alert 40
     try { Play-Chirp 'hello' } catch { }
-    if (-not $Cfg.onboarded) { $UI.firstOpenAt = (Get-Date).AddSeconds(4) }   # 처음이면 수첩을 열어 사용 방법 안내
+    if (-not $Cfg.onboarded) { $UI.firstOpenAt = (Get-Date).AddSeconds(4) }
+    if ($Cfg.widgetOn) { $UI.widgetAt = (Get-Date).AddSeconds(3) }   # 지난번에 띄워 둔 메모 위젯 다시 띄우기   # 처음이면 수첩을 열어 사용 방법 안내
     try { Show-UpdatedNote } catch { }
 })
 
