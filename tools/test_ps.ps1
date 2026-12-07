@@ -6,7 +6,7 @@ $psAst = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path
 # 맨 위 함수 정의만 불러오기
 foreach ($f in $psAst.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] }) { . ([scriptblock]::Create($f.Extent.Text)) }
 # 필요한 맨 위 변수
-$want = @('Inv', 'WeekKo', 'WeekIdx', 'AstSuffix', 'GroupOrder', 'Lunar', 'DsPart', 'EventWords')
+$want = @('AstCtx', 'Inv', 'WeekKo', 'WeekIdx', 'AstSuffix', 'GroupOrder', 'Lunar', 'DsPart', 'EventWords')
 foreach ($st in $psAst.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.AssignmentStatementAst] }) {
     $nm = $st.Left.Extent.Text -replace '^\$(script:)?', ''
     if ($nm -in $want) { . ([scriptblock]::Create($st.Extent.Text)) }
@@ -42,6 +42,19 @@ $Clip = @{ items = @(@{ text = '복사한 글' }) }
 
 $fail = 0
 function Check($name, $cond, $info = '') { if ($cond) { "  ok  $name" } else { "  XX  $name  $info"; $script:fail++ } }
+
+"[더 자연스러운 대화]"
+[void](Add-Todo '보고서 제출 금요일'); [void](Add-Todo '주차 내역 정리 오늘')
+$nat = [ordered]@{ '혹시 오늘 일정 있나요?' = 'schedule'; '오목아 혹시 할 일 뭐 남았나요' = 'todos'; '저기 25분 집중하고 싶어' = 'focus1'; '크리스마스까지 며칠 남았지?' = 'until_holiday'
+    '날씨 어떤가요' = 'weather'; '점심 메뉴 추천해 줄래요?' = 'lunch'; '다음 주 월요일 10시 면담 잡아 줄래요?' = 'event_add'; '메모: 토너 3층' = 'p_memo'; '할 일: 금요일까지 보고서' = 'p_todo'
+    '알림: 3시에 회의 준비' = 'p_remind'; '골라줘: 짜장, 짬뽕' = 'pick'; '방금 거 취소해줘' = 'undo'; '하나 더' = 'again'; '보고서 끝났고 내일 3시 팀 회의 잡아줘' = 'multi'
+    '오늘 회의 잡혀 있는 거 있어?' = 'suggest'; '다음에서 오목눈이 검색' = 'engine' }
+foreach ($k in $nat.Keys) { $ia = Ast-Understand $k; Check $k ($ia -and $ia.id -eq $nat[$k]) $(if ($ia) { $ia.id } else { '(없음)' }) }
+$r = Run-Intent (Ast-Understand '주차 내역 정리 다 했어요'); Check '완료' ($r.message -match '완료') $r.message
+$r = Run-Intent (Ast-Understand '방금 거 되돌려'); Check '되돌리기' ($r.message -match '되돌렸어요' -and -not (@($Todos | Where-Object { $_.title -eq '주차 내역 정리' })[0].done)) $r.message
+$r = Run-Intent (Ast-Understand '보고서 제출 중요 표시해줘'); $ia = Ast-Understand '그거 금요일로 미뤄줘'; Check '그거 → 앞 할 일' ($ia -and $ia.id -eq 'todo_snooze' -and $ia.a -match '보고서') "$($ia.id) $($ia.a)"
+$ia = Ast-Understand '보고서 끝났고 메모장에 견적 적어줘'; $r = Run-Intent $ia; Check '여러 개 실행' ($r.message -match '2가지') ("$($r.message)".Replace("`n", ' / '))
+$Todos.Clear(); $script:PadText = ''
 
 "[말로 계산]"
 Check '48000원 3명' ((Ko-Calc '48000원 3명이서 나누면').label -eq '= 1인당 16,000원') (Ko-Calc '48000원 3명이서 나누면').label

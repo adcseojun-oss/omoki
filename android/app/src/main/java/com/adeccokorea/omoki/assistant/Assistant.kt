@@ -46,7 +46,10 @@ data class Reply(val text: String, val card: JSONObject? = null, val effect: Eff
 /** '말로 시키기' — PC 오목이와 같은 사전(assistant.json)으로 알아듣고, 휴대폰에서 할 수 있는 일로 바꿔요. */
 class Assistant(private val ctx: Context) {
     private data class Intent0(val id: String, val rx: Regex?, val op: String, val label: String, val a: Int, val n: Int, val x: Int, val u: Int)
-    private class Dict(val apps: JSONArray, val sites: JSONArray, val folders: JSONArray, val settings: JSONArray, val intents: List<Intent0>, val chat: JSONObject, val help: JSONArray)
+    private class Dict(val apps: JSONArray, val sites: JSONArray, val folders: JSONArray, val settings: JSONArray, val intents: List<Intent0>, val chat: JSONObject, val help: JSONArray,
+                       val normRx: List<Pair<Regex, String>> = emptyList(), val fixRx: List<Pair<Regex, String>> = emptyList(), val ctxRx: Regex? = null, val splitRx: Regex? = null,
+                       val askRx: Regex? = null, val guess: List<Pair<List<String>, String>> = emptyList(), val slash: List<SlashItem> = emptyList())
+    data class SlashItem(val g: String, val t: String, val s: String, val d: String)
 
     private val dict: Dict by lazy { loadDict() }
     private var appIndex: List<Pair<String, String>>? = null   // (라벨 정규화, 패키지)
@@ -64,8 +67,16 @@ class Assistant(private val ctx: Context) {
             val rx = try { Regex(it.getString("re"), RegexOption.IGNORE_CASE) } catch (e: Exception) { null }
             its.add(Intent0(it.getString("id"), rx, it.getString("op"), it.optString("label"), it.optInt("a"), it.optInt("n"), it.optInt("x"), it.optInt("u")))
         }
+        fun rx(r: String, ci: Boolean = true): Regex? = try { if (ci) Regex(r, RegexOption.IGNORE_CASE) else Regex(r) } catch (e: Exception) { null }
+        fun pairs(k: String): List<Pair<Regex, String>> { val arr = o.optJSONArray(k) ?: return emptyList(); return (0 until arr.length()).mapNotNull { i -> val p = arr.optJSONArray(i) ?: return@mapNotNull null; rx(p.optString(0))?.let { it to p.optString(1) } } }
+        val ga = o.optJSONArray("guess") ?: JSONArray()
+        val guess = (0 until ga.length()).mapNotNull { i -> val g = ga.optJSONArray(i) ?: return@mapNotNull null; strs(g.optJSONArray(0)) to g.optString(1) }
+        val sa = o.optJSONArray("slash") ?: JSONArray()
+        val slash = (0 until sa.length()).mapNotNull { i -> val x = sa.optJSONObject(i) ?: return@mapNotNull null; if (x.optString("p") == "pc") null else SlashItem(x.optString("g"), x.optString("t"), x.optString("s"), x.optString("d")) }
         return Dict(o.optJSONArray("apps") ?: JSONArray(), o.optJSONArray("sites") ?: JSONArray(), o.optJSONArray("folders") ?: JSONArray(),
-            o.optJSONArray("settings") ?: JSONArray(), its, o.optJSONObject("chat") ?: JSONObject(), o.optJSONArray("help") ?: JSONArray())
+            o.optJSONArray("settings") ?: JSONArray(), its, o.optJSONObject("chat") ?: JSONObject(), o.optJSONArray("help") ?: JSONArray(),
+            pairs("norm"), pairs("splitfix"), o.optString("ctx").takeIf { it.isNotEmpty() }?.let { rx(it) }, o.optString("split").takeIf { it.isNotEmpty() }?.let { rx(it, false) },
+            o.optString("ask").takeIf { it.isNotEmpty() }?.let { rx(it) }, guess, slash)
     }
 
     fun helpList(): List<Pair<String, String>> = (0 until dict.help.length()).map { val h = dict.help.getJSONArray(it); h.getString(0) to h.getString(1) }
@@ -142,7 +153,48 @@ class Assistant(private val ctx: Context) {
     }
 
     // ---------- 알아듣기 ----------
-    data class Match(val id: String, val op: String, val a: String, val n: Int, val x: String, val u: String, val label: String, val raw: String)
+    data class Match(val id: String, val op: String, val a: String, val n: Int, val x: String, val u: String, val label: String, val raw: String,
+                     val list: List<Match> = emptyList(), val inner: Match? = null)
+
+    // ---------- 대화를 더 잘 알아듣기: 말투 다듬기 · 앞 대화 이어받기 · 여러 요청 · '혹시 이거요?' ----------
+    private var lastTodo = ""; private var lastAt = 0L; private var lastAct: Match? = null
+    private class Snap(val at: Long, val label: String, val todos: List<Todo>, val memos: List<Memo>, val notes: List<Note>)
+    private var snap: Snap? = null
+    fun slashList(): List<SlashItem> = dict.slash
+    private fun normText(t0: String): String { var t = t0; for ((r, v) in dict.normRx) t = try { r.replace(t, v) } catch (e: Exception) { t }; return t.replace(Regex("\\s+"), " ").trim() }
+    private fun ctxText(t: String): String {
+        val r = dict.ctxRx ?: return t
+        if (lastTodo.isEmpty() || System.currentTimeMillis() - lastAt > 3600_000) return t
+        return r.replaceFirst(t, Regex.escapeReplacement(lastTodo))
+    }
+    private fun guessText(t: String): String? {
+        val k = t.lowercase(); val k2 = k.replace(" ", ""); var best: String? = null; var bs = 0
+        for ((ws, ex) in dict.guess) { var sc = 0; for (w in ws) if (k.contains(w) || k2.contains(w.replace(" ", ""))) sc += w.length; if (sc > bs) { bs = sc; best = ex } }
+        return best
+    }
+    fun understand(text: String): Match? {
+        val t0 = clean(text); if (t0.isEmpty()) return null
+        val t = ctxText(normText(t0))
+        dict.splitRx?.let { sr ->
+            var s = t; for ((r, v) in dict.fixRx) s = try { r.replace(s, v) } catch (e: Exception) { s }
+            val parts = s.split(sr).map { it.trim() }.filter { it.isNotEmpty() }
+            if (parts.size in 2..4) {
+                val list = ArrayList<Match>()
+                for (p in parts) { val pa = match(p) ?: match(ctxText(normText(p))); if (pa == null || pa.op == "undo" || pa.op == "again") { list.clear(); break }; list.add(pa) }
+                if (list.size == parts.size) return Match("multi", "multi", "", 0, "", "", list.joinToString(" + ") { it.label }, t0, list = list)
+            }
+        }
+        match(text)?.let { return it }
+        if (t != t0) match(t)?.let { return it }
+        return null
+    }
+    private fun undo(): Reply {
+        val u = snap
+        if (u == null || System.currentTimeMillis() - u.at > 1800_000) return Reply("되돌릴 게 없어요. (말로 한 일만, 30분 안에 되돌릴 수 있어요)")
+        snap = null
+        Store.restore(u.todos, u.memos, u.notes)
+        return Reply("되돌렸어요 ↩ · ${u.label}", mood = "happy")
+    }
 
     fun match(text: String): Match? {
         val t = clean(text); if (t.isEmpty()) return null
@@ -240,8 +292,18 @@ class Assistant(private val ctx: Context) {
             }
             Kt.tryConvert(t, rates)?.let { return Reply(it.first) }
         }
-        val m = match(t)
+        val m = understand(t)
         if (m != null) return run(m)
+        if (dict.askRx?.containsMatchIn(t) == true) {
+            val g = guessText(clean(t))
+            if (g != null && match(g) != null) {
+                val card = JSONObject().put("type", "choice").put("options", JSONArray()
+                    .put(JSONObject().put("label", g).put("cmd", g))
+                    .put(JSONObject().put("label", "할 일로 추가").put("cmd", "@todo $t"))
+                    .put(JSONObject().put("label", "메모로 저장").put("cmd", "@memo $t")))
+                return Reply("혹시 '$g' 물어보신 거예요?", card)
+            }
+        }
         // 모르는 말 → 할 일/메모/일정으로 넣을지 물어봄
         val kind = Kt.guessKind(t)
         val card = JSONObject().put("type", "choice").put("options", JSONArray()
@@ -303,7 +365,27 @@ class Assistant(private val ctx: Context) {
     }
 
     // ---------- 동작 ----------
-    private suspend fun run(a: Match): Reply {
+    private suspend fun run(a: Match, inner: Boolean = false): Reply {
+        val now = System.currentTimeMillis()
+        if (!inner && a.op in listOf("todo", "memo", "remind", "tododone", "tododel", "todopri", "todosnooze", "todoclean", "memodel", "noteadd", "clipmemo", "multi"))
+            snap = Snap(now, a.label, Store.s.todos, Store.s.memos, Store.s.notes)
+        if (a.op in listOf("chat", "lotto", "rand", "genpw", "info") && a.id != "pick") lastAct = a
+        if (a.op in listOf("tododone", "tododel", "todopri", "todosnooze")) findTodo(a.a)?.let { lastTodo = it.title; lastAt = now }
+        if (a.op == "todo" || a.op == "remind") { lastTodo = Kt.parseTodo(a.a).title; lastAt = now }
+        when (a.op) {
+            "undo" -> return undo()
+            "again" -> return lastAct?.let { run0(it) } ?: Reply("무엇을 한 번 더 할까요? 예) 아재개그 해줘")
+            "suggest" -> return a.inner?.let { run(it) } ?: Reply("삐요?")
+            "remind" -> return addTodo(a.a + " 알려줘")
+            "multi" -> {
+                val outs = ArrayList<String>(); var eff: Effect? = null; var mood = "done"
+                for (x in a.list) { val r = run(x, true); outs.add("· " + r.text); if (r.effect != null) eff = r.effect; if (r.mood.isNotEmpty()) mood = r.mood }
+                return Reply("${a.list.size}가지 처리했어요!\n" + outs.joinToString("\n"), effect = eff, mood = mood)
+            }
+        }
+        return run0(a)
+    }
+    private suspend fun run0(a: Match): Reply {
         val st = Store.s; val enc = { s: String -> URLEncoder.encode(s, "UTF-8") }
         when (a.op) {
             "chat" -> {

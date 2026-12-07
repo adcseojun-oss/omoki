@@ -480,7 +480,51 @@ function ast() {
   if (AST) return AST;
   try { AST = JSON.parse(N.resText('ui/assistant.json')); } catch (e) { log('assistant.json 읽기 실패: ' + e); AST = { apps: [], sites: [], folders: [], settings: [], intents: [], chat: {}, help: [] }; }
   AST.intents.forEach(function (it) { try { it.rx = new RegExp(it.re, 'i'); } catch (e) { it.rx = null; log('명령 패턴 오류 ' + it.id); } });
+  function rx(r, f) { try { return new RegExp(r, f); } catch (e) { log('말투 규칙 오류 ' + r); return null; } }
+  AST.normRx = (AST.norm || []).map(function (n) { return [rx(n[0], 'gi'), n[1]]; }).filter(function (n) { return n[0]; });
+  AST.fixRx = (AST.splitfix || []).map(function (n) { return [rx(n[0], 'gi'), n[1]]; }).filter(function (n) { return n[0]; });
+  AST.ctxRx = AST.ctx ? rx(AST.ctx, 'i') : null; AST.splitRx = AST.split ? rx(AST.split, '') : null; AST.askRx = AST.ask ? rx(AST.ask, 'i') : null;
   return AST;
+}
+// ---------- 대화를 더 잘 알아듣기: 말투 다듬기 · 앞 대화 이어받기 · 여러 요청 · '혹시 이거요?' ----------
+var AstCtx = { lastTodo: '', lastAt: 0, last: null, undo: null };
+function astNormText(t) { var A = ast(); for (var i = 0; i < A.normRx.length; i++) t = t.replace(A.normRx[i][0], A.normRx[i][1]); return t.replace(/\s+/g, ' ').trim(); }
+function astCtxText(t) { var A = ast(); if (!A.ctxRx || !AstCtx.lastTodo || Date.now() - AstCtx.lastAt > 3600000) return t; return t.replace(A.ctxRx, function () { return AstCtx.lastTodo; }); }
+function astGuess(t) {
+  var A = ast(), k = String(t).toLowerCase(), k2 = k.replace(/\s/g, ''), best = null, bs = 0;
+  (A.guess || []).forEach(function (g) { var sc = 0; g[0].forEach(function (w) { if (k.indexOf(w) >= 0 || k2.indexOf(w.replace(/\s/g, '')) >= 0) sc += w.length; }); if (sc > bs) { bs = sc; best = g[1]; } });
+  return best;
+}
+function astUnderstand(text) {
+  var it, A = ast(), t0 = astClean(text); if (!t0) return null;
+  var t = astCtxText(astNormText(t0));
+  if (A.splitRx) {
+    var s = t; A.fixRx.forEach(function (f) { s = s.replace(f[0], f[1]); });
+    var parts = s.split(A.splitRx).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length >= 2 && parts.length <= 4) {
+      var list = [];
+      for (var i = 0; i < parts.length; i++) { var pa = matchIntent(parts[i]) || matchIntent(astCtxText(astNormText(parts[i]))); if (!pa || pa.op === 'undo' || pa.op === 'again') { list = null; break; } list.push(pa); }
+      if (list) return { type: 'intent', id: 'multi', op: 'multi', list: list, a: '', n: 0, x: '', label: list.map(function (x) { return x.label; }).join(' + ') };
+    }
+  }
+  it = matchIntent(text); if (it) return it;
+  if (t !== t0) { it = matchIntent(t); if (it) return it; }
+  if (A.askRx && A.askRx.test(String(text))) {
+    var g = astGuess(t0), inner = g && matchIntent(g);
+    if (inner) return { type: 'intent', id: 'suggest', op: 'suggest', inner: inner, a: '', n: 0, x: '', label: '혹시 이거요? · ' + inner.label };
+  }
+  return null;
+}
+var AST_MUT = ['todo', 'memo', 'remind', 'tododone', 'tododel', 'todopri', 'todosnooze', 'todoclean', 'memodel', 'noteadd', 'clipmemo', 'multi'];
+function astSnap(label) {
+  function cl(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
+  AstCtx.undo = { at: Date.now(), label: label, todos: Todos.map(cl), memos: Memos.map(cl), pad: PadText };
+}
+function astUndo() {
+  var u = AstCtx.undo;
+  if (!u || Date.now() - u.at > 1800000) return astSay('되돌릴 게 없어요. (말로 한 일만, 30분 안에 되돌릴 수 있어요)', 5);
+  AstCtx.undo = null; Todos = u.todos; Memos = u.memos; saveTodos(); saveMemos(); if (u.pad !== PadText) savePad(u.pad);
+  chirp('happy'); return astSay('되돌렸어요 ↩ · ' + u.label, 5);
 }
 function astClean(t) {
   t = String(t || '').trim().replace(/[?!.~ㅎㅋㅠㅜ]+$/g, '').replace(/^(오목아|오목이야|오목이|목아)\s*[,!]?\s*/, '').replace(/\s+/g, ' ').trim();
@@ -754,9 +798,22 @@ function astMore(a) {
   }
   return null;
 }
-function runIntent(a, fromNotebook) {
+function runIntent(a, fromNotebook, inner) {
   var A = ast(), enc = encodeURIComponent, msg;
+  if (!inner && AST_MUT.indexOf(a.op) >= 0) astSnap(a.label);
+  if (['chat', 'lotto', 'rand', 'genpw', 'info'].indexOf(a.op) >= 0 && a.id !== 'pick') AstCtx.last = a;
+  if (['tododone', 'tododel', 'todopri', 'todosnooze'].indexOf(a.op) >= 0) { var ft = astFindTodo(a.a); if (ft) { AstCtx.lastTodo = ft.title; AstCtx.lastAt = Date.now(); } }
+  if (a.op === 'todo' || a.op === 'remind') { AstCtx.lastTodo = parseTodo(a.a).title; AstCtx.lastAt = Date.now(); }
   switch (a.op) {
+    case 'undo': return astUndo();
+    case 'again': if (!AstCtx.last) return astSay('무엇을 한 번 더 할까요? 예) 아재개그 해줘', 5); return runIntent(AstCtx.last, fromNotebook, true);
+    case 'suggest': return runIntent(a.inner, fromNotebook);
+    case 'remind': return { message: addTodo(a.a + ' 알려줘'), hide: !fromNotebook };
+    case 'multi': {
+      var outs = [], failN = 0;
+      a.list.forEach(function (x) { var r; try { r = runIntent(x, fromNotebook, true); } catch (e) { r = { message: '실행하지 못했어요', fail: true }; } if (r && r.fail) failN++; if (r && r.message) outs.push('· ' + r.message); });
+      return astSay((failN ? '일부는 못 했어요.\n' : a.list.length + '가지 처리했어요!\n') + outs.join('\n'), 8);
+    }
     case 'chat': {
       var c = A.chat;
       if (a.id === 'hello') msg = /아침|굿모닝/.test(a.x) ? pickOne(c.morning) : pickOne(c.hello);
@@ -858,7 +915,7 @@ function runIntent(a, fromNotebook) {
 function quickAction(text) {
   var t = text.trim(); if (!t) return null;
   var c = tryCalc(t) || tryDateCalc(t) || tryConvert(t); if (c) return c;
-  if (t.charAt(0) !== '/') { var it = matchIntent(t); if (it) return it; }
+  if (t.charAt(0) !== '/') { var it = astUnderstand(t); if (it) return it; }
   var name = null, slash = false, m;
   if (t.charAt(0) === '/') { name = t.slice(1).trim(); slash = true; }
   else if ((m = /^(열기|실행)\s+(.+)$/.exec(t))) name = m[2].trim();
@@ -1758,6 +1815,7 @@ function apiCall(path, j) {
     case '/api/nbclose': N.hideNotebook(); return { ok: true };
     case '/api/voicetype': N.dictate(); return { ok: true };
     case '/api/voice': case '/api/quickmetrics': return { ok: true };
+    case '/api/slash': return { ok: true, items: (ast().slash || []).filter(function (x) { return x.p !== 'and'; }), snips: Snips.map(function (x) { return x.name; }) };
     case '/api/bridge/wait':
       if (String(j.s) !== Bridge.session) return { cmd: 'close' };
       Bridge.lastSeen = Date.now();

@@ -47,7 +47,18 @@ svg{flex-shrink:0}
 .pill.ok .dot{background:var(--ok)} .pill.err .dot{background:var(--danger)} .pill.busy .dot{background:var(--warn)}
 
 /* 빠른 입력 */
-.quick{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px}
+.quick{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;position:relative}
+/* / 명령 목록 */
+.slash{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(20,24,40,.16);padding:6px;max-height:min(360px,60vh);overflow:auto;display:none;animation:slIn .14s ease-out}
+.slash.show{display:block}
+@keyframes slIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.slash .sg{font-size:11px;font-weight:700;color:var(--faint);padding:8px 10px 3px;letter-spacing:.02em}
+.slash .si{display:flex;align-items:baseline;gap:8px;padding:8px 10px;border-radius:10px;cursor:pointer;min-width:0}
+.slash .si b{font-weight:600;font-size:13.5px;white-space:nowrap}
+.slash .si span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.slash .si.on{background:var(--accent-weak)} .slash .si.on b{color:var(--accent-text)}
+.slash .sf{font-size:11px;color:var(--faint);padding:6px 10px 2px;border-top:1px solid var(--line);margin-top:4px}
+.slash mark{background:none;color:var(--accent);font-weight:700}
 .quick-row{display:flex;align-items:center;gap:8px}
 .quick input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:15px;padding:4px 2px}
 .quick input::placeholder{color:var(--faint)}
@@ -315,7 +326,7 @@ body.widgetmode #widget{display:flex;flex-direction:column;height:100vh}
 
   <div class="quick">
     <div class="quick-row">
-      <input id="q" placeholder="할 일, 일정, 메모를 적어보세요" autocomplete="off" aria-label="빠른 입력">
+      <input id="q" placeholder="할 일, 일정, 메모를 적어보세요 · / 를 치면 명령 목록" autocomplete="off" aria-label="빠른 입력">
       <button class="mic" id="qMic" aria-label="음성으로 입력" title="음성으로 입력">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       </button>
@@ -329,6 +340,7 @@ body.widgetmode #widget{display:flex;flex-direction:column;height:100vh}
       </div>
       <span id="pv" class="hint">예) 내일 3시 팀 회의 · 금요일까지 보고서 · 메모: 토너 위치</span>
     </div>
+    <div class="slash" id="slash" role="listbox" aria-label="명령 목록"></div>
     <div class="qfoot"><kbd>Enter</kbd> 등록 · <kbd>Esc</kbd> 닫기 · <kbd id="hkName">Win + Space</kbd> 다시 듣기</div>
   </div>
 
@@ -1008,7 +1020,59 @@ document.addEventListener('keydown', e => {
 }, true);
 $('q').addEventListener('mousedown', cancelAuto);
 $('q').addEventListener('input', () => { clearTimeout(updatePreview.h); updatePreview.h = setTimeout(updatePreview, 150); });
-$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); submitQuick(); } });
+/* ---------- / 를 치면 뜨는 명령 목록 ---------- */
+const SL = {items: [], list: [], sel: 0, open: false, dismissed: null, loaded: false};
+async function slashLoad(){
+  if (SL.loaded) return; const r = await api('/api/slash', {}); if (!r || !r.items) return;
+  SL.items = r.items.concat((r.snips || []).map(n => ({g: '상용구', t: n, s: '/' + n, d: '복사해서 붙여 넣어요'}))); SL.loaded = true;
+}
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function cho(s){ let o = ''; for (const ch of s){ const c = ch.charCodeAt(0); if (c >= 0xAC00 && c <= 0xD7A3) o += CHO[Math.floor((c - 0xAC00) / 588)]; else if (ch !== ' ') o += ch; } return o; }
+function slashFilter(q){
+  const nq = q.toLowerCase().replace(/\s/g, ''); if (!nq) return SL.items.slice();
+  const jamo = /^[ㄱ-ㅎ]+$/.test(nq);
+  return SL.items.filter(it => ((it.t + it.s + (it.d || '') + it.g).toLowerCase().replace(/\s/g, '')).includes(nq) || (jamo && cho(it.t).includes(nq)));
+}
+function slashHi(t, q){ const e = esc(t); if (!q) return e; const i = t.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? e : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)); }
+function slashPaint(q){
+  const box = $('slash'); let h = '', last = null;
+  SL.list.forEach((it, i) => {
+    if (it.g !== last){ h += `<div class="sg">${esc(it.g)}</div>`; last = it.g; }
+    h += `<div class="si${i === SL.sel ? ' on' : ''}" data-i="${i}" role="option"><b>${slashHi(it.t, q)}</b><span>${esc(it.d || it.s)}</span></div>`;
+  });
+  h += '<div class="sf">↑↓ 고르기 · Enter 선택 · Esc 닫기</div>';
+  box.innerHTML = h; box.classList.add('show'); SL.open = true;
+  const on = box.querySelector('.si.on'); if (on) on.scrollIntoView({block: 'nearest'});
+}
+function slashHide(){ $('slash').classList.remove('show'); SL.open = false; }
+async function slashUpdate(){
+  const v = $('q').value;
+  if (!v.startsWith('/') || /\s/.test(v)){ SL.dismissed = null; slashHide(); return; }
+  if (SL.dismissed === v) return; SL.dismissed = null;
+  await slashLoad(); if ($('q').value !== v) return;
+  SL.list = slashFilter(v.slice(1)); SL.sel = 0;
+  if (!SL.list.length){ slashHide(); return; }
+  slashPaint(v.slice(1));
+}
+function slashPick(i){
+  const it = SL.list[i]; if (!it) return;
+  slashHide(); $('q').value = it.s; $('q').focus(); $('q').setSelectionRange(it.s.length, it.s.length);
+  $('qSend').disabled = false;
+  if (it.s.endsWith(' ')){ updatePreview(); return; }
+  submitQuick();
+}
+$('q').addEventListener('input', slashUpdate);
+$('q').addEventListener('blur', () => setTimeout(slashHide, 150));
+$('slash').addEventListener('mousedown', e => { e.preventDefault(); const r = e.target.closest('.si'); if (r) slashPick(+r.dataset.i); });
+$('slash').addEventListener('mousemove', e => { const r = e.target.closest('.si'); if (r && +r.dataset.i !== SL.sel){ SL.sel = +r.dataset.i; $('slash').querySelectorAll('.si').forEach(x => x.classList.toggle('on', +x.dataset.i === SL.sel)); } });
+window.addEventListener('keydown', e => {
+  if (!SL.open || document.activeElement !== $('q') || e.isComposing) return;
+  const mv = {ArrowDown: 1, ArrowUp: -1, PageDown: 6, PageUp: -6}[e.key];
+  if (mv){ e.preventDefault(); e.stopPropagation(); SL.sel = Math.max(0, Math.min(SL.list.length - 1, SL.sel + mv)); slashPaint($('q').value.slice(1)); return; }
+  if (e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); e.stopPropagation(); slashPick(SL.sel); return; }
+  if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); SL.dismissed = $('q').value; slashHide(); }
+}, true);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && !SL.open){ e.preventDefault(); submitQuick(); } });
 $('qSend').addEventListener('click', submitQuick);
 $('kindSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kindOverride = b.dataset.kind; updatePreview(); $('q').focus(); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });

@@ -76,7 +76,8 @@ final class Quick: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     var closeAt: Date? = nil
     var idleAt = Date.distantFuture
     var prevApp: NSRunningApplication?
-    let defFoot = "Enter 등록 · Esc 닫기 · / 바로가기·명령 · = 계산"
+    let defFoot = "Enter 등록 · Esc 닫기 · / 명령 목록 · = 계산"
+    let slash = SlashMenu()
     var visible: Bool { return win.isVisible }
 
     override init() {
@@ -123,6 +124,15 @@ final class Quick: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         foot.textColor = mutedColor
         foot.stringValue = defFoot
         view.addSubview(foot)
+        slash.onPick = { [weak self] it in self?.pickSlash(it) }
+    }
+    func pickSlash(_ it: SlashItem) {
+        slash.hide()
+        field.stringValue = it.s
+        win.makeFirstResponder(field)
+        field.currentEditor()?.selectedRange = NSRange(location: (it.s as NSString).length, length: 0)
+        updatePreview()
+        if !it.s.hasSuffix(" ") { submit() }
     }
 
     // ---- 위치 ----
@@ -135,6 +145,7 @@ final class Quick: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         let tail = max(28, min(W - 28, b.midX - px))
         if tail != view.tail { view.tail = tail; view.needsDisplay = true }
         if win.frame.origin != NSPoint(x: px, y: py) { win.setFrameOrigin(NSPoint(x: px, y: py)) }
+        if slash.open { slash.place(win.frame) }
     }
 
     func open() {
@@ -152,7 +163,7 @@ final class Quick: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         closeAt = nil
         idleAt = Date().addingTimeInterval(90)
     }
-    func hide() { closeAt = nil; win.orderOut(nil) }
+    func hide() { closeAt = nil; slash.hide(); win.orderOut(nil) }
 
     func tick() {
         guard win.isVisible else { return }
@@ -185,8 +196,17 @@ final class Quick: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func controlTextDidChange(_ obj: Notification) {
         idleAt = Date().addingTimeInterval(90)
         updatePreview()
+        slash.update(field.stringValue, anchor: win.frame)
     }
     func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
+        if slash.open {
+            if sel == #selector(NSResponder.moveDown(_:)) { slash.move(1); return true }
+            if sel == #selector(NSResponder.moveUp(_:)) { slash.move(-1); return true }
+            if sel == #selector(NSResponder.pageDown(_:)) || sel == #selector(NSResponder.scrollPageDown(_:)) { slash.move(6); return true }
+            if sel == #selector(NSResponder.pageUp(_:)) || sel == #selector(NSResponder.scrollPageUp(_:)) { slash.move(-6); return true }
+            if sel == #selector(NSResponder.insertNewline(_:)) || sel == #selector(NSResponder.insertTab(_:)) { if let it = slash.current() { pickSlash(it) }; return true }
+            if sel == #selector(NSResponder.cancelOperation(_:)) { slash.dismissed = field.stringValue; slash.hide(); return true }
+        }
         if sel == #selector(NSResponder.insertNewline(_:)) { submit(); return true }
         if sel == #selector(NSResponder.cancelOperation(_:)) { hide(); return true }
         return false
@@ -239,4 +259,175 @@ final class Quick: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             NSApp.sendAction(Selector(("startDictation:")), to: nil, from: nil)
         }
     }
+}
+
+// ---------- / 를 치면 뜨는 명령 목록 ----------
+struct SlashItem { let g: String; let t: String; let s: String; let d: String }
+struct SlashRow { let head: Bool; let text: String; let sub: String; let idx: Int }
+
+final class SlashView: NSView {
+    static let rowH: CGFloat = 32, headH: CGFloat = 22, footH: CGFloat = 30
+    var rows: [SlashRow] = []
+    var sel = 0
+    var hover = -1
+    var top: CGFloat = 0
+    var onPick: ((Int) -> Void)?
+    let faint = NSColor(calibratedRed: 150 / 255, green: 156 / 255, blue: 170 / 255, alpha: 1)
+    let soft = NSColor(calibratedRed: 236 / 255, green: 241 / 255, blue: 255 / 255, alpha: 1)
+    override var isFlipped: Bool { return true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { return true }
+
+    var totalH: CGFloat { return rows.reduce(CGFloat(0)) { $0 + ($1.head ? SlashView.headH : SlashView.rowH) } }
+    var viewH: CGFloat { return bounds.height - SlashView.footH }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let p = NSBezierPath(roundedRect: bounds.insetBy(dx: 1.5, dy: 1.5), xRadius: 12, yRadius: 12)
+        NSColor.white.setFill(); p.fill()
+        inkColor.setStroke(); p.lineWidth = 2; p.stroke()
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(rect: NSRect(x: 2, y: 6, width: bounds.width - 4, height: max(0, viewH - 6))).addClip()
+        var y: CGFloat = 6 - top
+        let ps = NSMutableParagraphStyle(); ps.lineBreakMode = .byTruncatingTail
+        for r in rows {
+            let h = r.head ? SlashView.headH : SlashView.rowH
+            if y + h >= 0 && y <= viewH {
+                if r.head {
+                    (r.text as NSString).draw(at: NSPoint(x: 16, y: y + 6), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 10.5), .foregroundColor: faint])
+                } else {
+                    if r.idx == sel || r.idx == hover {
+                        soft.setFill()
+                        NSBezierPath(roundedRect: NSRect(x: 8, y: y + 2, width: bounds.width - 16, height: h - 4), xRadius: 8, yRadius: 8).fill()
+                    }
+                    let on = r.idx == sel
+                    let ta: [NSAttributedString.Key: Any] = [.font: on ? NSFont.boldSystemFont(ofSize: 13) : NSFont.systemFont(ofSize: 13), .foregroundColor: on ? accentColor : inkColor]
+                    let ts = r.text as NSString
+                    ts.draw(at: NSPoint(x: 18, y: y + 7), withAttributes: ta)
+                    let tw = ts.size(withAttributes: ta).width
+                    let sa: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: mutedColor, .paragraphStyle: ps]
+                    (r.sub as NSString).draw(in: NSRect(x: 26 + tw, y: y + 9, width: max(0, bounds.width - 44 - tw), height: 16), withAttributes: sa)
+                }
+            }
+            y += h
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        ("↑↓ 고르기 · Enter 선택 · Esc 닫기" as NSString).draw(at: NSPoint(x: 16, y: bounds.height - 22), withAttributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: faint])
+    }
+    func hit(_ py: CGFloat) -> Int {
+        var y: CGFloat = 6 - top
+        for r in rows {
+            let h = r.head ? SlashView.headH : SlashView.rowH
+            if py >= y && py < y + h { return r.head ? -1 : r.idx }
+            y += h
+        }
+        return -1
+    }
+    func ensureVisible() {
+        var y: CGFloat = 0, ylo: CGFloat = 0, prevHead = false
+        for r in rows {
+            let h = r.head ? SlashView.headH : SlashView.rowH
+            if !r.head && r.idx == sel { ylo = prevHead ? y - SlashView.headH : y; break }
+            prevHead = r.head
+            y += h
+        }
+        let v = viewH - 6
+        if ylo < top { top = ylo }
+        if y + SlashView.rowH > top + v { top = y + SlashView.rowH - v }
+        top = max(0, min(top, max(0, totalH - v)))
+    }
+    override func updateTrackingAreas() {
+        for t in trackingAreas { removeTrackingArea(t) }
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
+        super.updateTrackingAreas()
+    }
+    override func mouseMoved(with event: NSEvent) {
+        let h = hit(convert(event.locationInWindow, from: nil).y)
+        if h != hover { hover = h; needsDisplay = true }
+    }
+    override func mouseExited(with event: NSEvent) { hover = -1; needsDisplay = true }
+    override func mouseDown(with event: NSEvent) { }
+    override func mouseUp(with event: NSEvent) {
+        let h = hit(convert(event.locationInWindow, from: nil).y)
+        if h >= 0 { onPick?(h) }
+    }
+    override func scrollWheel(with event: NSEvent) {
+        top = max(0, min(top - event.scrollingDeltaY, max(0, totalH - (viewH - 6))))
+        needsDisplay = true
+    }
+}
+
+final class SlashMenu {
+    let win = FloatPanel(size: NSSize(width: QuickView.W, height: 200), level: NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 4), key: false)
+    let view = SlashView(frame: NSRect(x: 0, y: 0, width: QuickView.W, height: 200))
+    var all: [SlashItem] = []
+    var list: [SlashItem] = []
+    var dismissed: String? = nil
+    var open: Bool { return win.isVisible }
+    var onPick: ((SlashItem) -> Void)?
+
+    init() {
+        win.contentView = view
+        view.onPick = { [weak self] i in guard let s = self, i < s.list.count else { return }; s.onPick?(s.list[i]) }
+    }
+    func load() {
+        let r = jsonObject(Core.shared.api("/api/slash", "{}"))
+        var out: [SlashItem] = []
+        for o in (r["items"] as? [[String: Any]]) ?? [] {
+            out.append(SlashItem(g: (o["g"] as? String) ?? "", t: (o["t"] as? String) ?? "", s: (o["s"] as? String) ?? "", d: (o["d"] as? String) ?? ""))
+        }
+        for n in (r["snips"] as? [String]) ?? [] { out.append(SlashItem(g: "상용구", t: n, s: "/" + n, d: "복사해서 붙여 넣어요")) }
+        all = out
+    }
+    static func cho(_ s: String) -> String {
+        let c = Array("ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ")
+        var o = ""
+        for u in s.unicodeScalars {
+            let v = Int(u.value)
+            if v >= 0xAC00 && v <= 0xD7A3 { o.append(c[(v - 0xAC00) / 588]) } else if u != " " { o.unicodeScalars.append(u) }
+        }
+        return o
+    }
+    func filter(_ q: String) -> [SlashItem] {
+        let nq = q.lowercased().replacingOccurrences(of: " ", with: "")
+        if nq.isEmpty { return all }
+        let jamo = nq.unicodeScalars.allSatisfy { $0.value >= 0x3131 && $0.value <= 0x314E }
+        return all.filter { it in
+            let hay = (it.t + it.s + it.d + it.g).lowercased().replacingOccurrences(of: " ", with: "")
+            return hay.contains(nq) || (jamo && SlashMenu.cho(it.t).contains(nq))
+        }
+    }
+    func update(_ text: String, anchor: NSRect) {
+        if !text.hasPrefix("/") || text.contains(" ") { dismissed = nil; hide(); return }
+        if let d = dismissed, d == text { return }
+        dismissed = nil
+        if all.isEmpty { load() }
+        list = filter(String(text.dropFirst()))
+        if list.isEmpty { hide(); return }
+        var rows: [SlashRow] = []
+        var last = ""
+        for (i, it) in list.enumerated() {
+            if it.g != last { rows.append(SlashRow(head: true, text: it.g, sub: "", idx: -1)); last = it.g }
+            rows.append(SlashRow(head: false, text: it.t, sub: it.d.isEmpty ? it.s : it.d, idx: i))
+        }
+        view.rows = rows; view.sel = 0; view.top = 0; view.hover = -1
+        let h = min(330, view.totalH + SlashView.footH + 6)
+        view.frame = NSRect(x: 0, y: 0, width: QuickView.W, height: h)
+        win.setContentSize(NSSize(width: QuickView.W, height: h))
+        place(anchor)
+        view.needsDisplay = true
+        if !win.isVisible { win.orderFrontRegardless() }
+    }
+    func place(_ anchor: NSRect) {
+        let h = win.frame.height
+        let vf = screenFor(point: NSPoint(x: anchor.midX, y: anchor.midY)).visibleFrame
+        var y = anchor.maxY + 6
+        if y + h > vf.maxY - 2 { y = anchor.minY - h - 6 }
+        let o = NSPoint(x: anchor.minX, y: y)
+        if win.frame.origin != o { win.setFrameOrigin(o) }
+    }
+    func move(_ d: Int) {
+        if list.isEmpty { return }
+        view.sel = max(0, min(list.count - 1, view.sel + d)); view.ensureVisible(); view.needsDisplay = true
+    }
+    func current() -> SlashItem? { return view.sel < list.count ? list[view.sel] : nil }
+    func hide() { if win.isVisible { win.orderOut(nil) } }
 }

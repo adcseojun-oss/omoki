@@ -89,10 +89,17 @@ fun ChatScreen(st: AppState, vm: AppVm) {
                 if (vm.thinking) Typing()
             }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val slashItems = if (slashOpen(input)) slashFilter(vm.ast.slashList(), input.drop(1)) else emptyList()
+        val pick: (com.adeccokorea.omoki.assistant.Assistant.SlashItem) -> Unit = { it -> if (it.s.endsWith(" ")) input = it.s else { vm.send(it.s, act); input = "" } }
+        AnimatedVisibility(slashItems.isNotEmpty(), enter = fadeIn(tween(140)) + slideInVertically(tween(180)) { it / 6 }, exit = androidx.compose.animation.fadeOut(tween(100))) {
+            SlashMenu(slashItems, input.drop(1), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), onPick = pick)
+        }
+        if (slashItems.isEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill("/ 명령 목록", color = C.AccentSoft, textColor = C.Accent, border = C.AccentSoft) { input = "/" }
             Suggest.forEach { s -> Pill(s) { vm.send(s, act) } }
         }
-        InputBar(input, { input = it }, onSend = { vm.send(input, act); input = "" }, onMic = { MicBus.request?.invoke() },
+        InputBar(input, { input = it }, onSend = { if (slashItems.isNotEmpty()) pick(slashItems[0]) else { vm.send(input, act); input = "" } }, onMic = { MicBus.request?.invoke() },
+            hint = "오목이에게 말하기 · / 명령 목록",
             modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp))
     }
 }

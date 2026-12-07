@@ -187,11 +187,14 @@ fun Pill(text: String, modifier: Modifier = Modifier, color: Color = C.Card, tex
 /** 아래쪽 입력칸 (글·말) */
 @Composable
 fun InputBar(value: String, onChange: (String) -> Unit, onSend: () -> Unit, onMic: () -> Unit, modifier: Modifier = Modifier, hint: String = "오목이에게 말하기", accent: Color = C.Accent) {
+    // 밖에서 글이 바뀌면(명령 목록에서 고르기 등) 커서를 맨 끝으로
+    var tfv by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
+    if (tfv.text != value) tfv = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(26.dp)).padding(start = 18.dp, end = 6.dp).height(52.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text(hint, style = T.Body.copy(color = C.Faint), maxLines = 1)
-            BasicTextField(value, onChange, singleLine = true, textStyle = T.Body, cursorBrush = SolidColor(accent),
+            BasicTextField(tfv, { v -> tfv = v; if (v.text != value) onChange(v.text) }, singleLine = true, textStyle = T.Body, cursorBrush = SolidColor(accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { onSend() }), modifier = Modifier.fillMaxWidth())
         }
         val hasText = value.isNotBlank()
@@ -218,5 +221,37 @@ fun Empty(text: String, sub: String = "") {
         Bird(56.dp)
         Text(text, style = T.BodyM.copy(color = C.Sub))
         if (sub.isNotEmpty()) Text(sub, style = T.Tiny)
+    }
+}
+
+
+// ---------- / 를 치면 뜨는 명령 목록 ----------
+private const val CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+private fun cho(s: String): String = buildString { for (ch in s) { val c = ch.code; if (c in 0xAC00..0xD7A3) append(CHO[(c - 0xAC00) / 588]) else if (ch != ' ') append(ch) } }
+fun slashFilter(all: List<com.adeccokorea.omoki.assistant.Assistant.SlashItem>, q: String): List<com.adeccokorea.omoki.assistant.Assistant.SlashItem> {
+    val nq = q.lowercase().replace(" ", ""); if (nq.isEmpty()) return all
+    val jamo = nq.all { it in 'ㄱ'..'ㅎ' }
+    return all.filter { (it.t + it.s + it.d + it.g).lowercase().replace(" ", "").contains(nq) || (jamo && cho(it.t).contains(nq)) }
+}
+fun slashOpen(input: String) = input.startsWith("/") && !input.contains(' ')
+
+@Composable
+fun SlashMenu(items: List<com.adeccokorea.omoki.assistant.Assistant.SlashItem>, q: String, modifier: Modifier = Modifier, onPick: (com.adeccokorea.omoki.assistant.Assistant.SlashItem) -> Unit) {
+    Box(modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(20.dp), clip = false).clip(RoundedCornerShape(20.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(20.dp))) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 300.dp), contentPadding = PaddingValues(6.dp)) {
+            var last = ""
+            items.forEachIndexed { i, it ->
+                if (it.g != last) { val g = it.g; item(key = "h$i") { Text(g, style = T.Tiny.copy(color = C.Faint, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 3.dp)) }; last = it.g }
+                item(key = "i$i") {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (i == 0) C.AccentSoft else Color.Transparent).press { onPick(it) }.padding(horizontal = 12.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(it.t, style = T.BodyM.copy(color = if (i == 0) C.Accent else C.Ink), maxLines = 1)
+                        Spacer(Modifier.width(8.dp))
+                        Text(it.d.ifEmpty { it.s }, style = T.Tiny.copy(color = C.Sub), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        if (it.s.endsWith(" ")) Text("이어서 적기", style = T.Tiny.copy(color = C.Faint))
+                    }
+                }
+            }
+        }
     }
 }

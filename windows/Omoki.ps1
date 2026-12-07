@@ -736,8 +736,59 @@ function Get-Ast {
     foreach ($grp in @($ax.apps, $ax.sites, $ax.folders, $ax.settings)) {
         foreach ($it in $grp) { $ks = @((Norm $it.n)) + @($it.a | ForEach-Object { Norm $_ }); $it | Add-Member -NotePropertyName ks -NotePropertyValue $ks -Force }
     }
+    $ro = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+    $nr = @(); foreach ($n in @($ax.norm)) { if ($n) { try { $nr += ,@([regex]::new([string]$n[0], $ro), [string]$n[1]) } catch { Write-Log "말투 규칙 오류: $($n[0])" } } }
+    $fr = @(); foreach ($n in @($ax.splitfix)) { if ($n) { try { $fr += ,@([regex]::new([string]$n[0], $ro), [string]$n[1]) } catch { } } }
+    $ax | Add-Member -NotePropertyName normRx -NotePropertyValue $nr -Force
+    $ax | Add-Member -NotePropertyName fixRx -NotePropertyValue $fr -Force
+    foreach ($k in @('ctx', 'split', 'ask')) { $rv = $null; if ($ax.$k) { try { $rv = [regex]::new([string]$ax.$k, $(if ($k -eq 'split') { [System.Text.RegularExpressions.RegexOptions]::None } else { $ro })) } catch { } }; $ax | Add-Member -NotePropertyName ($k + 'Rx') -NotePropertyValue $rv -Force }
     $script:Ast = $ax
     return $ax
+}
+# ---------- 대화를 더 잘 알아듣기: 말투 다듬기 · 앞 대화 이어받기 · 여러 요청 · '혹시 이거요?' ----------
+$AstCtx = @{ lastTodo = ''; lastAt = [datetime]::MinValue; last = $null; undo = $null }
+function Ast-NormText([string]$tx) { $ax = Get-Ast; foreach ($n in $ax.normRx) { $tx = $n[0].Replace($tx, $n[1]) }; return ($tx -replace '\s+', ' ').Trim() }
+function Ast-CtxText([string]$tx) {
+    $ax = Get-Ast
+    if (-not $ax.ctxRx -or -not $AstCtx.lastTodo -or ((Get-Date) - $AstCtx.lastAt).TotalMinutes -gt 60) { return $tx }
+    return $ax.ctxRx.Replace($tx, $AstCtx.lastTodo.Replace('$', '$$'), 1)
+}
+function Ast-Guess([string]$tx) {
+    $ax = Get-Ast; $k = $tx.ToLower(); $k2 = $k -replace '\s', ''; $best = $null; $bs = 0
+    foreach ($g in @($ax.guess)) { $sc = 0; foreach ($w in @($g[0])) { if ($k.Contains($w) -or $k2.Contains(($w -replace '\s', ''))) { $sc += $w.Length } }; if ($sc -gt $bs) { $bs = $sc; $best = [string]$g[1] } }
+    return $best
+}
+function Ast-Understand([string]$text) {
+    $ax = Get-Ast; $t0 = Ast-Clean $text; if (-not $t0) { return $null }
+    $tt = Ast-CtxText (Ast-NormText $t0)
+    if ($ax.splitRx) {
+        $sx = $tt; foreach ($f in $ax.fixRx) { $sx = $f[0].Replace($sx, $f[1]) }
+        $parts = @($ax.splitRx.Split($sx) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        if ($parts.Count -ge 2 -and $parts.Count -le 4) {
+            $list = @()
+            foreach ($pt in $parts) { $pa = Get-Intent $pt; if (-not $pa) { $pa = Get-Intent (Ast-CtxText (Ast-NormText $pt)) }; if (-not $pa -or $pa.op -in @('undo', 'again')) { $list = $null; break }; $list += $pa }
+            if ($list) { return @{ type = 'intent'; id = 'multi'; op = 'multi'; list = $list; a = ''; n = 0; x = ''; label = (($list | ForEach-Object { $_.label }) -join ' + ') } }
+        }
+    }
+    $it = Get-Intent $text; if ($it) { return $it }
+    if ($tt -ne $t0) { $it = Get-Intent $tt; if ($it) { return $it } }
+    if ($ax.askRx -and $ax.askRx.IsMatch($text)) {
+        $g = Ast-Guess $t0
+        if ($g) { $inner = Get-Intent $g; if ($inner) { return @{ type = 'intent'; id = 'suggest'; op = 'suggest'; inner = $inner; a = ''; n = 0; x = ''; label = ('혹시 이거요? · ' + $inner.label) } } }
+    }
+    return $null
+}
+function Copy-Obj($o) { if ($o -is [hashtable]) { return $o.Clone() }; return $o.psobject.Copy() }
+function Ast-Snap([string]$label) { $AstCtx.undo = @{ at = Get-Date; label = $label; todos = @($Todos | ForEach-Object { Copy-Obj $_ }); memos = @($Memos | ForEach-Object { Copy-Obj $_ }); pad = $script:PadText } }
+function Ast-Undo {
+    $u = $AstCtx.undo
+    if (-not $u -or ((Get-Date) - $u.at).TotalMinutes -gt 30) { return (Ast-Say '되돌릴 게 없어요. (말로 한 일만, 30분 안에 되돌릴 수 있어요)' 5) }
+    $AstCtx.undo = $null
+    $Todos.Clear(); foreach ($x in $u.todos) { [void]$Todos.Add($x) }; Save-Todos
+    $Memos.Clear(); foreach ($x in $u.memos) { [void]$Memos.Add($x) }; Save-Memos
+    if ([string]$u.pad -ne [string]$script:PadText) { Save-Pad ([string]$u.pad) }
+    Play-Chirp 'happy'
+    return (Ast-Say ('되돌렸어요 ↩ · ' + $u.label) 5)
 }
 function Ast-Clean([string]$tx) {
     $tx = $tx.Trim() -replace '[?!.~ㅎㅋㅠㅜ]+$', ''
@@ -1073,10 +1124,23 @@ function Ast-More($ac) {
     }
     return $null
 }
-function Run-Intent($ac, [bool]$fromNotebook = $false) {
+function Run-Intent($ac, [bool]$fromNotebook = $false, [bool]$inner = $false) {
     $ax = Get-Ast
     $enc = { param($v) [Uri]::EscapeDataString([string]$v) }
+    if (-not $inner -and $ac.op -in @('todo', 'memo', 'remind', 'tododone', 'tododel', 'todopri', 'todosnooze', 'todoclean', 'memodel', 'noteadd', 'clipmemo', 'multi')) { Ast-Snap ([string]$ac.label) }
+    if ($ac.op -in @('chat', 'lotto', 'rand', 'genpw', 'info') -and $ac.id -ne 'pick') { $AstCtx.last = $ac }
+    if ($ac.op -in @('tododone', 'tododel', 'todopri', 'todosnooze')) { $ft = Ast-FindTodo $ac.a; if ($ft) { $AstCtx.lastTodo = [string]$ft.title; $AstCtx.lastAt = Get-Date } }
+    if ($ac.op -in @('todo', 'remind')) { $AstCtx.lastTodo = [string](Parse-Todo $ac.a).title; $AstCtx.lastAt = Get-Date }
     switch ($ac.op) {
+        'undo' { return (Ast-Undo) }
+        'again' { if (-not $AstCtx.last) { return (Ast-Say '무엇을 한 번 더 할까요? 예) 아재개그 해줘' 5) }; return (Run-Intent $AstCtx.last $fromNotebook $true) }
+        'suggest' { return (Run-Intent $ac.inner $fromNotebook) }
+        'remind' { return @{ message = (Add-Todo ($ac.a + ' 알려줘')); hide = (-not $fromNotebook) } }
+        'multi' {
+            $outs = @(); $failN = 0
+            foreach ($x in $ac.list) { $r = $null; try { $r = Run-Intent $x $fromNotebook $true } catch { $r = @{ message = '실행하지 못했어요'; fail = $true } }; if ($r.fail) { $failN++ }; if ($r.message) { $outs += ('· ' + [string]$r.message) } }
+            return (Ast-Say ($(if ($failN) { "일부는 못 했어요.`n" } else { "$($ac.list.Count)가지 처리했어요!`n" }) + ($outs -join "`n")) 8)
+        }
         'chat' {
             $ch = $ax.chat
             $id = $ac.id
@@ -1241,7 +1305,7 @@ function Get-QuickAction([string]$text) {
     $c = Try-Calc $t; if ($c) { return $c }
     $c = Try-DateCalc $t; if ($c) { return $c }
     $c = Try-Convert $t; if ($c) { return $c }
-    if (-not $t.StartsWith('/')) { $ia = $null; try { $ia = Get-Intent $t } catch { Write-Log "말로 시키기 해석 오류: $_" }; if ($ia) { return $ia } }
+    if (-not $t.StartsWith('/')) { $ia = $null; try { $ia = Ast-Understand $t } catch { Write-Log "말로 시키기 해석 오류: $_" }; if ($ia) { return $ia } }
     $name = $null; $slash = $false
     if ($t.StartsWith('/')) { $name = $t.Substring(1).Trim(); $slash = $true }
     else {
@@ -2372,6 +2436,7 @@ function Invoke-Api([string]$path, $j) {
         }
         '/api/show' { Open-Notebook ''; return @{ ok = $true } }
         '/api/quickhide' { Hide-Quick; return @{ ok = $true } }
+        '/api/slash' { $ax = Get-Ast; return @{ ok = $true; items = @($ax.slash | Where-Object { [string]$_.p -ne 'and' }); snips = @($Snips | ForEach-Object { [string]$_.name }) } }
         '/api/nbclose' { Hide-Notebook; return @{ ok = $true } }
         '/api/voicetype' { $UI.vtAt = (Get-Date).AddMilliseconds(200); return @{ ok = $true } }
         '/api/quickmetrics' {
@@ -3899,7 +3964,7 @@ function Update-QPreview {
     if ($kind -eq 'event') { $when = Format-When $p.due $p.hasTime; $qPreview.Text = if ($when) { "$when · $($p.title)" } else { $p.title } }
     else { $qPreview.Text = Get-TodoPreview $text }
 }
-$qText.add_TextChanged({ Update-QPreview; $Q.idleAt = (Get-Date).AddSeconds(90) })
+$qText.add_TextChanged({ Update-QPreview; $Q.idleAt = (Get-Date).AddSeconds(90); try { Update-Slash } catch { Write-Log "명령 목록 오류: $_" } })
 
 function Submit-Quick {
     $text = $qText.Text.Trim()
@@ -3933,9 +3998,161 @@ function Start-QVoice {
 }
 $qText.add_KeyDown({
     param($sx, $e)
+    if ($SM.open) {
+        if ($e.KeyCode -eq 'Down') { $e.SuppressKeyPress = $true; Move-Slash 1; return }
+        if ($e.KeyCode -eq 'Up') { $e.SuppressKeyPress = $true; Move-Slash -1; return }
+        if ($e.KeyCode -eq 'PageDown') { $e.SuppressKeyPress = $true; Move-Slash 6; return }
+        if ($e.KeyCode -eq 'PageUp') { $e.SuppressKeyPress = $true; Move-Slash -6; return }
+        if ($e.KeyCode -eq 'Enter' -or $e.KeyCode -eq 'Tab') { $e.SuppressKeyPress = $true; Pick-Slash $SM.sel; return }
+        if ($e.KeyCode -eq 'Escape') { $e.SuppressKeyPress = $true; Hide-Slash; $SM.dismissed = $qText.Text; return }
+    }
     if ($e.KeyCode -eq 'Enter') { $e.SuppressKeyPress = $true; Submit-Quick }
     elseif ($e.KeyCode -eq 'Escape') { $e.SuppressKeyPress = $true; Hide-Quick }
 })
+$qText.add_PreviewKeyDown({ param($sx, $e) if ($SM.open -and $e.KeyCode -eq 'Tab') { $e.IsInputKey = $true } })
+
+# ---------- / 를 치면 뜨는 명령 목록 ----------
+$SM = @{ open = $false; items = @(); rows = @(); sel = 0; top = 0; dismissed = $null; rowH = 32; headH = 22; maxH = 330; hover = -1 }
+$smForm = New-Object OmokiForm
+$smForm.FormBorderStyle = 'None'; $smForm.ShowInTaskbar = $false; $smForm.TopMost = $true; $smForm.StartPosition = 'Manual'
+$smForm.BackColor = [System.Drawing.Color]::White
+$smForm.ClientSize = New-Object System.Drawing.Size($QW, 200)
+$smTitle = New-Object System.Drawing.Font('Malgun Gothic', 10)
+$smTitleB = New-Object System.Drawing.Font('Malgun Gothic', 10, [System.Drawing.FontStyle]::Bold)
+$smSub = New-Object System.Drawing.Font('Malgun Gothic', 8.5)
+$smHead = New-Object System.Drawing.Font('Malgun Gothic', 8, [System.Drawing.FontStyle]::Bold)
+$smFaint = [System.Drawing.Color]::FromArgb(150, 156, 170)
+$smSelBg = [System.Drawing.Color]::FromArgb(236, 241, 255)
+$smFmt = New-Object System.Drawing.StringFormat([System.Drawing.StringFormatFlags]::NoWrap); $smFmt.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter
+function Get-Cho([string]$sx) {
+    $cho = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
+    $sb = New-Object System.Text.StringBuilder
+    foreach ($ch in $sx.ToCharArray()) { $c = [int]$ch; if ($c -ge 0xAC00 -and $c -le 0xD7A3) { [void]$sb.Append($cho[[int][Math]::Floor(($c - 0xAC00) / 588)]) } elseif ($ch -ne ' ') { [void]$sb.Append($ch) } }
+    return $sb.ToString()
+}
+function Get-SlashItems([string]$qx) {
+    $ax = Get-Ast
+    $all = New-Object System.Collections.ArrayList
+    foreach ($it in @($ax.slash)) { if ($it -and [string]$it.p -ne 'and') { [void]$all.Add($it) } }
+    foreach ($sn in @($Snips)) { if ($sn -and $sn.name) { [void]$all.Add([pscustomobject]@{ g = '상용구'; t = [string]$sn.name; s = '/' + [string]$sn.name; d = '복사해서 붙여 넣어요'; p = '' }) } }
+    $nq = ($qx.ToLower() -replace '\s', '')
+    if (-not $nq) { return @($all) }
+    $jamo = $nq -match '^[ㄱ-ㅎ]+$'
+    $out = @()
+    foreach ($it in $all) {
+        $hay = (([string]$it.t + ' ' + [string]$it.s + ' ' + [string]$it.d + ' ' + [string]$it.g).ToLower() -replace '\s', '')
+        if ($hay.Contains($nq) -or ($jamo -and (Get-Cho ([string]$it.t)).Contains($nq))) { $out += $it }
+    }
+    return $out
+}
+function Build-SlashRows {
+    $rows = @(); $last = $null; $i = 0
+    foreach ($it in $SM.items) {
+        if ([string]$it.g -ne $last) { $rows += @{ head = $true; text = [string]$it.g }; $last = [string]$it.g }
+        $rows += @{ head = $false; it = $it; idx = $i }; $i++
+    }
+    $SM.rows = $rows
+}
+function Get-SlashRowY([int]$ri) { $y = 0; for ($k = 0; $k -lt $ri; $k++) { $y += $(if ($SM.rows[$k].head) { $SM.headH } else { $SM.rowH }) }; return $y }
+function Get-SlashTotalH { return (Get-SlashRowY $SM.rows.Count) }
+function Show-Slash {
+    Build-SlashRows
+    $total = Get-SlashTotalH
+    $h = [Math]::Min($SM.maxH, $total + 36)
+    $smForm.ClientSize = New-Object System.Drawing.Size($QW, $h)
+    $wa = Get-WorkArea
+    $y = $qf.Top - $h - 6
+    if ($y -lt $wa.Top + 2) { $y = $qf.Bottom + 4 }
+    $smForm.Location = New-Object System.Drawing.Point($qf.Left, $y)
+    try { $pth = New-Object System.Drawing.Drawing2D.GraphicsPath; $r = 12
+        $pth.AddArc(0, 0, $r*2, $r*2, 180, 90); $pth.AddArc($QW - $r*2 - 1, 0, $r*2, $r*2, 270, 90); $pth.AddArc($QW - $r*2 - 1, $h - $r*2 - 1, $r*2, $r*2, 0, 90); $pth.AddArc(0, $h - $r*2 - 1, $r*2, $r*2, 90, 90); $pth.CloseFigure()
+        $smForm.Region = New-Object System.Drawing.Region($pth); $pth.Dispose() } catch { }
+    if (-not $smForm.Visible) { $smForm.Show() }
+    $SM.open = $true
+    Ensure-SlashVisible
+    $smForm.Invalidate()
+}
+function Hide-Slash { $SM.open = $false; if ($smForm.Visible) { $smForm.Hide() } }
+function Ensure-SlashVisible {
+    $ri = 0; for ($k = 0; $k -lt $SM.rows.Count; $k++) { if (-not $SM.rows[$k].head -and $SM.rows[$k].idx -eq $SM.sel) { $ri = $k; break } }
+    $y = Get-SlashRowY $ri; $ylo = $y; if ($ri -gt 0 -and $SM.rows[$ri - 1].head) { $ylo = $y - $SM.headH }
+    $view = $smForm.ClientSize.Height - 36
+    if ($ylo -lt $SM.top) { $SM.top = $ylo }
+    if ($y + $SM.rowH -gt $SM.top + $view) { $SM.top = $y + $SM.rowH - $view }
+    $SM.top = [Math]::Max(0, [Math]::Min($SM.top, [Math]::Max(0, (Get-SlashTotalH) - $view)))
+}
+function Update-Slash {
+    $tx = $qText.Text
+    if (-not $tx.StartsWith('/') -or $tx.Contains(' ')) { Hide-Slash; $SM.dismissed = $null; return }
+    if ($SM.dismissed -ne $null -and $SM.dismissed -eq $tx) { return }
+    $SM.dismissed = $null
+    $SM.items = @(Get-SlashItems $tx.Substring(1))
+    if ($SM.items.Count -eq 0) { Hide-Slash; return }
+    $SM.sel = 0; $SM.top = 0; $SM.hover = -1
+    Show-Slash
+}
+function Move-Slash([int]$d) {
+    if ($SM.items.Count -eq 0) { return }
+    $SM.sel = [Math]::Max(0, [Math]::Min($SM.items.Count - 1, $SM.sel + $d))
+    Ensure-SlashVisible; $smForm.Invalidate()
+}
+function Pick-Slash([int]$i) {
+    if ($i -lt 0 -or $i -ge $SM.items.Count) { return }
+    $it = $SM.items[$i]; $sv = [string]$it.s
+    Hide-Slash
+    $qText.Text = $sv; $qText.SelectionStart = $qText.Text.Length; $qText.Focus()
+    if ($sv.EndsWith(' ')) { return }
+    Submit-Quick
+}
+$smForm.add_Paint({
+    param($sx, $e)
+    $g = $e.Graphics
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::ClearTypeGridFit
+    $W = $smForm.ClientSize.Width; $H = $smForm.ClientSize.Height
+    $pen = New-Object System.Drawing.Pen($qInk, 2)
+    $pp = New-Object System.Drawing.Drawing2D.GraphicsPath; $r = 12
+    $pp.AddArc(1, 1, $r*2, $r*2, 180, 90); $pp.AddArc($W - $r*2 - 2, 1, $r*2, $r*2, 270, 90); $pp.AddArc($W - $r*2 - 2, $H - $r*2 - 2, $r*2, $r*2, 0, 90); $pp.AddArc(1, $H - $r*2 - 2, $r*2, $r*2, 90, 90); $pp.CloseFigure()
+    $g.DrawPath($pen, $pp); $pp.Dispose(); $pen.Dispose()
+    $view = $H - 36
+    $g.SetClip((New-Object System.Drawing.Rectangle(2, 6, ($W - 4), $view)))
+    $y = 6 - $SM.top
+    $mb = New-Object System.Drawing.SolidBrush($qMuted); $ib = New-Object System.Drawing.SolidBrush($qInk); $fb = New-Object System.Drawing.SolidBrush($smFaint)
+    $ab = New-Object System.Drawing.SolidBrush($qAccent); $sb = New-Object System.Drawing.SolidBrush($smSelBg)
+    foreach ($row in $SM.rows) {
+        $rh = $(if ($row.head) { $SM.headH } else { $SM.rowH })
+        if ($y + $rh -ge 0 -and $y -le $view + 6) {
+            if ($row.head) { $g.DrawString([string]$row.text, $smHead, $fb, 16, ($y + 6)) }
+            else {
+                $it = $row.it
+                if ($row.idx -eq $SM.sel -or $row.idx -eq $SM.hover) {
+                    $bp = New-Object System.Drawing.Drawing2D.GraphicsPath; $rx = New-Object System.Drawing.Rectangle(8, ($y + 2), ($W - 16), ($rh - 4)); $rr = 8
+                    $bp.AddArc($rx.X, $rx.Y, $rr*2, $rr*2, 180, 90); $bp.AddArc($rx.Right - $rr*2, $rx.Y, $rr*2, $rr*2, 270, 90); $bp.AddArc($rx.Right - $rr*2, $rx.Bottom - $rr*2, $rr*2, $rr*2, 0, 90); $bp.AddArc($rx.X, $rx.Bottom - $rr*2, $rr*2, $rr*2, 90, 90); $bp.CloseFigure()
+                    $g.FillPath($sb, $bp); $bp.Dispose()
+                }
+                $sel = ($row.idx -eq $SM.sel)
+                $tf = $(if ($sel) { $smTitleB } else { $smTitle })
+                $g.DrawString([string]$it.t, $tf, $(if ($sel) { $ab } else { $ib }), 18, ($y + 7))
+                $tw = [int]$g.MeasureString([string]$it.t, $tf).Width
+                $sub = $(if ($it.d) { [string]$it.d } else { [string]$it.s })
+                $g.DrawString($sub, $smSub, $mb, (New-Object System.Drawing.RectangleF((22 + $tw), ($y + 9), ($W - 40 - $tw), 18)), $smFmt)
+            }
+        }
+        $y += $rh
+    }
+    $g.ResetClip()
+    $g.DrawString('↑↓ 고르기 · Enter 선택 · Esc 닫기', $smSub, $fb, 16, ($H - 26))
+    $mb.Dispose(); $ib.Dispose(); $fb.Dispose(); $ab.Dispose(); $sb.Dispose()
+})
+function Get-SlashHit([int]$py) {
+    $y = 6 - $SM.top
+    foreach ($row in $SM.rows) { $rh = $(if ($row.head) { $SM.headH } else { $SM.rowH }); if ($py -ge $y -and $py -lt $y + $rh) { if ($row.head) { return -1 }; return [int]$row.idx }; $y += $rh }
+    return -1
+}
+$smForm.add_MouseMove({ param($sx, $e) $h = Get-SlashHit $e.Y; if ($h -ne $SM.hover) { $SM.hover = $h; $smForm.Invalidate() } })
+$smForm.add_MouseLeave({ $SM.hover = -1; $smForm.Invalidate() })
+$smForm.add_MouseClick({ param($sx, $e) $h = Get-SlashHit $e.Y; if ($h -ge 0) { Pick-Slash $h } })
+$smForm.add_MouseWheel({ param($sx, $e) $view = $smForm.ClientSize.Height - 36; $SM.top = [Math]::Max(0, [Math]::Min($SM.top - [int]($e.Delta / 2), [Math]::Max(0, (Get-SlashTotalH) - $view))); $smForm.Invalidate() })
 $qf.add_KeyDown({ param($sx, $e) if ($e.KeyCode -eq 'Escape') { Hide-Quick } })
 $qAdd.add_Click({ Submit-Quick })
 $qMic.add_Click({ Start-QVoice })
@@ -3972,7 +4189,7 @@ function Open-Quick {
     $Q.closeAt = [datetime]::MinValue
     $Q.idleAt = (Get-Date).AddSeconds(90)
 }
-function Hide-Quick { $Q.closeAt = [datetime]::MinValue; $qf.Hide() }
+function Hide-Quick { $Q.closeAt = [datetime]::MinValue; try { Hide-Slash } catch { }; $qf.Hide() }
 function Check-Quick {
     $now = Get-Date
     # 상용구: 하던 창으로 돌아가서 붙여넣기

@@ -131,6 +131,20 @@ object Store {
     fun deleteNote(id: String) = edit { st -> st.copy(notes = st.notes.filter { it.id != id }, dirty = dirtyDel(st, "n:$id")) }
 
     // ---------- 대화 ----------
+    /** 되돌리기: 예전 목록으로 바꾸고, 달라진 것만 다른 기기에 알려요 */
+    fun restore(todos0: List<Todo>, memos0: List<Memo>, notes0: List<Note>) = edit { st ->
+        val now = System.currentTimeMillis()
+        var d = st.dirty
+        fun <T> diff(old: List<T>, new: List<T>, id: (T) -> String, pre: String): Set<String> {
+            val om = old.associateBy(id); val nm = new.associateBy(id); val ch = HashSet<String>()
+            for ((k, v) in nm) if (om[k] != v) { d = d - "-$pre:$k" + "$pre:$k"; ch.add(k) }
+            for (k in om.keys) if (k !in nm) d = d - "$pre:$k" + "-$pre:$k"
+            return ch
+        }
+        val ct = diff(st.todos, todos0, { it.id }, "t"); val cm = diff(st.memos, memos0, { it.id }, "m"); val cn = diff(st.notes, notes0, { it.id }, "n")
+        st.copy(todos = todos0.map { if (it.id in ct) it.copy(u = now) else it }, memos = memos0.map { if (it.id in cm) it.copy(u = now) else it },
+            notes = notes0.map { if (it.id in cn) it.copy(u = now) else it }, dirty = d)
+    }
     fun addChat(m: ChatMsg) = edit { st -> st.copy(chat = (st.chat + m).takeLast(300)) }
     fun clearChat() = edit { st -> st.copy(chat = emptyList()) }
 
