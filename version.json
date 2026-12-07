@@ -1,11 +1,11 @@
 {
- "version": "3.11.0",
- "notes": "휴대폰 앱·다른 PC와 할 일·메모·메모장 실시간 동기화, 말로 시키기 110가지 (브리핑·퇴근 정리, 할 일 완료·미루기, 메모장에 적기, 말로 계산, 남은 시간 등)",
+ "version": "3.12.0",
+ "notes": "휴대폰↔PC 글 보내기(받으면 바로 복사), 휴대폰 사진 메모가 PC에도 보여요, 말로 시키기 111가지",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "90be9b61f1ec53dbe67fdcdd6bddc98542ecf146375495f7e9d86b94bd6ae099"
+    "sha256": "740f4d29cdf9f6cf6cddc14358a4ff8c43d7ffe59d8c5ad3171c524dd0a2131a"
    },
    {
     "path": "README.txt",
@@ -13,7 +13,7 @@
    },
    {
     "path": "google/Code.gs",
-    "sha256": "5e42861f268e7be777f21c638a1fd042f462a43b11f49c64f0873fb8282cc900"
+    "sha256": "1119d6e34228403cd1bc9874f4aeba8482f3781149c84cb9202e25009119c653"
    },
    {
     "path": "google/SETUP_GOOGLE.txt",
@@ -177,7 +177,7 @@
    },
    {
     "path": "ui/assistant.json",
-    "sha256": "0a5c162e0b556579ec45551efa9a1ba9b8b0bcfcafb0badecd2e37b08b15e300"
+    "sha256": "2d4b9a1bc20a2ca38d6264aec9d374017cde50fed120c81258a6819873cc401d"
    },
    {
     "path": "ui/index.html",
@@ -186,12 +186,12 @@
   ]
  },
  "mac": {
-  "version": "3.11.0",
-  "shell": 9,
+  "version": "3.12.0",
+  "shell": 10,
   "res": [
    {
     "path": "core.js",
-    "sha256": "f7d7407ef8472f84f888bd7772f5fab32a477a539a7656dfb18920d790d38312"
+    "sha256": "9b7b9b971dad15d7a47d2191e89ecd7695113e35c975215794e513885bb9a3d8"
    },
    {
     "path": "sounds/chirp_alert.wav",
@@ -331,7 +331,7 @@
    },
    {
     "path": "ui/assistant.json",
-    "sha256": "0a5c162e0b556579ec45551efa9a1ba9b8b0bcfcafb0badecd2e37b08b15e300"
+    "sha256": "2d4b9a1bc20a2ca38d6264aec9d374017cde50fed120c81258a6819873cc401d"
    },
    {
     "path": "ui/index.html",
@@ -349,7 +349,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "d30f1520c6b70aa635e37a22df030c16723c65eb74814c5e751fe40eeed95b7a"
+    "sha256": "4ee3cbf41cc9299a8d53e8f0b03b6ab94af15583b82e386a10bd47aa51ca0d95"
    },
    {
     "path": "dmg/background.png",
@@ -361,7 +361,7 @@
    },
    {
     "path": "google/Code.gs",
-    "sha256": "5e42861f268e7be777f21c638a1fd042f462a43b11f49c64f0873fb8282cc900"
+    "sha256": "1119d6e34228403cd1bc9874f4aeba8482f3781149c84cb9202e25009119c653"
    },
    {
     "path": "install.command",
@@ -409,7 +409,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "f7d7407ef8472f84f888bd7772f5fab32a477a539a7656dfb18920d790d38312"
+    "sha256": "9b7b9b971dad15d7a47d2191e89ecd7695113e35c975215794e513885bb9a3d8"
    },
    {
     "path": "res/sounds/chirp_alert.wav",
@@ -549,7 +549,7 @@
    },
    {
     "path": "res/ui/assistant.json",
-    "sha256": "0a5c162e0b556579ec45551efa9a1ba9b8b0bcfcafb0badecd2e37b08b15e300"
+    "sha256": "2d4b9a1bc20a2ca38d6264aec9d374017cde50fed120c81258a6819873cc401d"
    },
    {
     "path": "res/ui/index.html",
@@ -577,7 +577,7 @@
    },
    {
     "path": "src/Core.swift",
-    "sha256": "afc2af7293ac69b2cfed41d30180021c0b199999bc17d914e30f49693a9ca668"
+    "sha256": "c23efeb4fb1d63934802da4b7477c290788f34147cf2a88a2a9e6a48eefe4b43"
    },
    {
     "path": "src/Hotkey.swift",
@@ -605,7 +605,7 @@
    },
    {
     "path": "src/Updater.swift",
-    "sha256": "f6cacec7c02b696900eae6826bb915c3774b515d18d72fff78b85324ffdb9df2"
+    "sha256": "4892cc6ba5bc7d6acd23ee58a001b8dea39122813c02c551f5c1729a536efd77"
    },
    {
     "path": "src/Util.swift",
