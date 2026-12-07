@@ -6,7 +6,7 @@ $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $
 # 맨 위 함수 정의만 불러오기
 foreach ($f in $ast.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] }) { . ([scriptblock]::Create($f.Extent.Text)) }
 # 필요한 맨 위 변수
-$want = @('Inv', 'WeekKo', 'AstSuffix', 'GroupOrder', 'Lunar', 'DsPart')
+$want = @('Inv', 'WeekKo', 'WeekIdx', 'AstSuffix', 'GroupOrder', 'Lunar', 'DsPart', 'EventWords')
 foreach ($st in $ast.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.AssignmentStatementAst] }) {
     $nm = $st.Left.Extent.Text -replace '^\$(script:)?', ''
     if ($nm -in $want) { . ([scriptblock]::Create($st.Extent.Text)) }
