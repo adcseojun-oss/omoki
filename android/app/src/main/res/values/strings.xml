@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">오목이</string>
+    <string name="w_today">오목이 · 오늘 한눈에</string>
+    <string name="w_todo">오목이 · 할 일</string>
+    <string name="w_next">오목이 · 다음 일정</string>
+    <string name="w_count">오목이 · 남은 할 일</string>
+    <string name="w_quick">오목이 · 빠른 입력</string>
+    <string name="w_note">오목이 · 메모장</string>
+</resources>

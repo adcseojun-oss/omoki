@@ -1,0 +1,3219 @@
+{
+"v": 2,
+"apps": [
+{
+"n": "카카오톡",
+"a": [
+"카톡",
+"카카오",
+"톡",
+"kakaotalk",
+"kakao",
+"까톡",
+"카톡방"
+],
+"win": [
+"카카오톡",
+"KakaoTalk"
+],
+"mac": [
+"KakaoTalk",
+"카카오톡"
+],
+"url": "",
+"proc": [
+"KakaoTalk"
+],
+"and": [
+"com.kakao.talk"
+]
+},
+{
+"n": "슬랙",
+"a": [
+"slack",
+"슬렉"
+],
+"win": [
+"Slack"
+],
+"mac": [
+"Slack"
+],
+"url": "https://app.slack.com/",
+"proc": [
+"slack"
+],
+"and": [
+"com.Slack"
+]
+},
+{
+"n": "노션",
+"a": [
+"notion",
+"노선"
+],
+"win": [
+"Notion"
+],
+"mac": [
+"Notion"
+],
+"url": "https://www.notion.so/",
+"proc": [
+"Notion"
+],
+"and": [
+"notion.id"
+]
+},
+{
+"n": "줌",
+"a": [
+"zoom",
+"줌미팅",
+"줌회의"
+],
+"win": [
+"Zoom",
+"Zoom Workplace"
+],
+"mac": [
+"zoom.us"
+],
+"url": "https://zoom.us/",
+"proc": [
+"Zoom"
+],
+"and": [
+"us.zoom.videomeetings"
+]
+},
+{
+"n": "팀즈",
+"a": [
+"teams",
+"msteams",
+"마이크로소프트팀즈",
+"팀스"
+],
+"win": [
+"Microsoft Teams",
+"Teams"
+],
+"mac": [
+"Microsoft Teams"
+],
+"url": "https://teams.microsoft.com/",
+"proc": [
+"ms-teams",
+"Teams"
+],
+"and": [
+"com.microsoft.teams"
+]
+},
+{
+"n": "구글 크롬",
+"a": [
+"크롬",
+"chrome",
+"구글크롬",
+"크롬브라우저"
+],
+"win": [
+"Google Chrome",
+"Chrome"
+],
+"mac": [
+"Google Chrome"
+],
+"url": "",
+"proc": [
+"chrome"
+],
+"and": [
+"com.android.chrome"
+]
+},
+{
+"n": "엣지",
+"a": [
+"edge",
+"마이크로소프트엣지",
+"엣지브라우저",
+"익스플로러",
+"인터넷"
+],
+"win": [
+"Microsoft Edge"
+],
+"mac": [
+"Microsoft Edge"
+],
+"url": "",
+"proc": [
+"msedge"
+],
+"and": [
+"com.microsoft.emmx"
+]
+},
+{
+"n": "웨일",
+"a": [
+"네이버웨일",
+"whale"
+],
+"win": [
+"Naver Whale",
+"웨일"
+],
+"mac": [
+"Naver Whale",
+"Whale"
+],
+"url": "",
+"proc": [
+"whale"
+],
+"and": [
+"com.naver.whale"
+]
+},
+{
+"n": "사파리",
+"a": [
+"safari"
+],
+"win": [],
+"mac": [
+"Safari"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "파이어폭스",
+"a": [
+"firefox",
+"불여우"
+],
+"win": [
+"Firefox"
+],
+"mac": [
+"Firefox"
+],
+"url": "",
+"proc": [
+"firefox"
+],
+"and": [
+"org.mozilla.firefox"
+]
+},
+{
+"n": "엑셀",
+"a": [
+"excel",
+"엑셀파일",
+"xls",
+"xlsx"
+],
+"win": [
+"Excel"
+],
+"mac": [
+"Microsoft Excel"
+],
+"url": "https://www.office.com/launch/excel",
+"proc": [
+"EXCEL"
+],
+"and": [
+"com.microsoft.office.excel",
+"com.microsoft.office.officehubrow"
+]
+},
+{
+"n": "워드",
+"a": [
+"word",
+"워드파일",
+"doc",
+"docx",
+"ms워드"
+],
+"win": [
+"Word"
+],
+"mac": [
+"Microsoft Word"
+],
+"url": "https://www.office.com/launch/word",
+"proc": [
+"WINWORD"
+],
+"and": [
+"com.microsoft.office.word",
+"com.microsoft.office.officehubrow"
+]
+},
+{
+"n": "파워포인트",
+"a": [
+"피피티",
+"ppt",
+"파포",
+"powerpoint",
+"파워포인트",
+"pptx",
+"발표자료"
+],
+"win": [
+"PowerPoint"
+],
+"mac": [
+"Microsoft PowerPoint"
+],
+"url": "https://www.office.com/launch/powerpoint",
+"proc": [
+"POWERPNT"
+],
+"and": [
+"com.microsoft.office.powerpoint",
+"com.microsoft.office.officehubrow"
+]
+},
+{
+"n": "아웃룩",
+"a": [
+"outlook",
+"아웃룩메일"
+],
+"win": [
+"Outlook"
+],
+"mac": [
+"Microsoft Outlook"
+],
+"url": "https://outlook.office.com/",
+"proc": [
+"OUTLOOK",
+"olk"
+],
+"and": [
+"com.microsoft.office.outlook"
+]
+},
+{
+"n": "원노트",
+"a": [
+"onenote"
+],
+"win": [
+"OneNote"
+],
+"mac": [
+"Microsoft OneNote"
+],
+"url": "",
+"proc": [
+"ONENOTE"
+],
+"and": [
+"com.microsoft.office.onenote"
+]
+},
+{
+"n": "원드라이브",
+"a": [
+"onedrive"
+],
+"win": [
+"OneDrive"
+],
+"mac": [
+"OneDrive"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.microsoft.skydrive"
+]
+},
+{
+"n": "한글",
+"a": [
+"한컴",
+"hwp",
+"아래아한글",
+"한글프로그램",
+"한컴오피스",
+"한글파일",
+"흔글"
+],
+"win": [
+"한글",
+"한컴오피스 한글",
+"Hwp",
+"Hancom Office Hwp"
+],
+"mac": [
+"Hancom Office HWP",
+"한컴오피스 한글"
+],
+"url": "",
+"proc": [
+"Hwp"
+],
+"and": [
+"com.hancom.office.editor.hidden",
+"com.hancom.androidpc.launcher.shared"
+]
+},
+{
+"n": "메모장",
+"a": [
+"notepad",
+"노트패드",
+"텍스트편집기",
+"텍스트에디터"
+],
+"win": [
+"메모장",
+"Notepad"
+],
+"mac": [
+"TextEdit"
+],
+"url": "",
+"proc": [
+"notepad"
+],
+"and": [
+"com.samsung.android.app.notes",
+"com.google.android.keep"
+]
+},
+{
+"n": "계산기",
+"a": [
+"calc",
+"calculator",
+"계산"
+],
+"win": [
+"계산기",
+"Calculator"
+],
+"mac": [
+"Calculator"
+],
+"url": "",
+"proc": [
+"CalculatorApp"
+],
+"and": [
+"com.sec.android.app.popupcalculator",
+"com.google.android.calculator"
+]
+},
+{
+"n": "그림판",
+"a": [
+"paint",
+"페인트"
+],
+"win": [
+"그림판",
+"Paint"
+],
+"mac": [],
+"url": "",
+"proc": [
+"mspaint"
+],
+"and": []
+},
+{
+"n": "캡처 도구",
+"a": [
+"스닙",
+"캡처도구",
+"캡쳐도구",
+"snipping",
+"스니핑툴",
+"캡처프로그램"
+],
+"win": [
+"캡처 도구",
+"Snipping Tool"
+],
+"mac": [
+"Screenshot"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "파일 탐색기",
+"a": [
+"탐색기",
+"내컴퓨터",
+"내pc",
+"파일탐색기",
+"explorer",
+"파인더",
+"finder",
+"폴더"
+],
+"win": [
+"탐색기",
+"파일 탐색기"
+],
+"mac": [
+"Finder"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.sec.android.app.myfiles",
+"com.google.android.documentsui",
+"com.google.android.apps.nbu.files"
+]
+},
+{
+"n": "작업 관리자",
+"a": [
+"작관",
+"작업관리자",
+"taskmgr",
+"활성상태보기",
+"활성상태",
+"작업관리"
+],
+"win": [
+"작업 관리자"
+],
+"mac": [
+"Activity Monitor"
+],
+"url": "",
+"proc": [
+"Taskmgr"
+],
+"and": []
+},
+{
+"n": "제어판",
+"a": [
+"control",
+"컨트롤패널"
+],
+"win": [
+"제어판"
+],
+"mac": [],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "명령 프롬프트",
+"a": [
+"cmd",
+"명령프롬프트",
+"커맨드",
+"도스창",
+"도스"
+],
+"win": [
+"명령 프롬프트"
+],
+"mac": [
+"Terminal"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "터미널",
+"a": [
+"terminal",
+"파워셸",
+"powershell",
+"파워쉘"
+],
+"win": [
+"Terminal",
+"파워셸",
+"Windows PowerShell"
+],
+"mac": [
+"Terminal"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "VS Code",
+"a": [
+"비코",
+"브이에스코드",
+"vscode",
+"비주얼스튜디오코드",
+"visualstudiocode",
+"비쥬얼스튜디오코드"
+],
+"win": [
+"Visual Studio Code"
+],
+"mac": [
+"Visual Studio Code"
+],
+"url": "",
+"proc": [
+"Code"
+],
+"and": []
+},
+{
+"n": "포토샵",
+"a": [
+"포샵",
+"photoshop",
+"뽀샵"
+],
+"win": [
+"Photoshop",
+"Adobe Photoshop"
+],
+"mac": [
+"Adobe Photoshop"
+],
+"url": "",
+"proc": [
+"Photoshop"
+],
+"and": []
+},
+{
+"n": "일러스트레이터",
+"a": [
+"일러",
+"illustrator",
+"일러스트"
+],
+"win": [
+"Illustrator",
+"Adobe Illustrator"
+],
+"mac": [
+"Adobe Illustrator"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "프리미어 프로",
+"a": [
+"프리미어",
+"premiere",
+"프프"
+],
+"win": [
+"Premiere Pro",
+"Adobe Premiere Pro"
+],
+"mac": [
+"Adobe Premiere Pro"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "어도비 아크로뱃",
+"a": [
+"아크로뱃",
+"acrobat",
+"pdf",
+"pdf리더",
+"어도비리더",
+"pdf뷰어",
+"애크로뱃"
+],
+"win": [
+"Acrobat",
+"Adobe Acrobat"
+],
+"mac": [
+"Adobe Acrobat",
+"Preview"
+],
+"url": "",
+"proc": [
+"Acrobat",
+"AcroRd32"
+],
+"and": [
+"com.adobe.reader"
+]
+},
+{
+"n": "피그마",
+"a": [
+"figma"
+],
+"win": [
+"Figma"
+],
+"mac": [
+"Figma"
+],
+"url": "https://www.figma.com/",
+"proc": [
+"Figma"
+],
+"and": [
+"com.figma.mirror"
+]
+},
+{
+"n": "디스코드",
+"a": [
+"디코",
+"discord"
+],
+"win": [
+"Discord"
+],
+"mac": [
+"Discord"
+],
+"url": "https://discord.com/app",
+"proc": [
+"Discord"
+],
+"and": [
+"com.discord"
+]
+},
+{
+"n": "텔레그램",
+"a": [
+"텔레",
+"telegram"
+],
+"win": [
+"Telegram"
+],
+"mac": [
+"Telegram"
+],
+"url": "",
+"proc": [
+"Telegram"
+],
+"and": [
+"org.telegram.messenger"
+]
+},
+{
+"n": "라인",
+"a": [
+"line",
+"네이버라인"
+],
+"win": [
+"LINE"
+],
+"mac": [
+"LINE"
+],
+"url": "",
+"proc": [
+"LINE"
+],
+"and": [
+"jp.naver.line.android"
+]
+},
+{
+"n": "스팀",
+"a": [
+"steam"
+],
+"win": [
+"Steam"
+],
+"mac": [
+"Steam"
+],
+"url": "",
+"proc": [
+"steam"
+],
+"and": [
+"com.valvesoftware.android.steam.community"
+]
+},
+{
+"n": "멜론",
+"a": [
+"melon"
+],
+"win": [
+"Melon",
+"멜론"
+],
+"mac": [
+"Melon"
+],
+"url": "https://www.melon.com/",
+"proc": [
+"Melon"
+],
+"and": [
+"com.iloen.melon"
+]
+},
+{
+"n": "스포티파이",
+"a": [
+"spotify",
+"스포티"
+],
+"win": [
+"Spotify"
+],
+"mac": [
+"Spotify"
+],
+"url": "https://open.spotify.com/",
+"proc": [
+"Spotify"
+],
+"and": [
+"com.spotify.music"
+]
+},
+{
+"n": "반디집",
+"a": [
+"bandizip",
+"반디"
+],
+"win": [
+"반디집",
+"Bandizip"
+],
+"mac": [
+"Bandizip"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "알집",
+"a": [
+"alzip"
+],
+"win": [
+"알집",
+"ALZip"
+],
+"mac": [],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "곰플레이어",
+"a": [
+"곰플",
+"gom",
+"gomplayer"
+],
+"win": [
+"곰플레이어",
+"GOM Player"
+],
+"mac": [],
+"url": "",
+"proc": [
+"GOM"
+],
+"and": []
+},
+{
+"n": "팟플레이어",
+"a": [
+"팟플",
+"potplayer",
+"팟플레이어"
+],
+"win": [
+"다음팟플레이어",
+"PotPlayer"
+],
+"mac": [],
+"url": "",
+"proc": [
+"PotPlayerMini64",
+"PotPlayer64"
+],
+"and": [
+"com.kakao.tv.potplayer"
+]
+},
+{
+"n": "VLC",
+"a": [
+"vlc",
+"브이엘씨"
+],
+"win": [
+"VLC media player"
+],
+"mac": [
+"VLC"
+],
+"url": "",
+"proc": [
+"vlc"
+],
+"and": [
+"org.videolan.vlc"
+]
+},
+{
+"n": "팀뷰어",
+"a": [
+"팀뷰",
+"teamviewer"
+],
+"win": [
+"TeamViewer"
+],
+"mac": [
+"TeamViewer"
+],
+"url": "",
+"proc": [
+"TeamViewer"
+],
+"and": [
+"com.teamviewer.teamviewer.market.mobile"
+]
+},
+{
+"n": "애니데스크",
+"a": [
+"anydesk",
+"애니데스크"
+],
+"win": [
+"AnyDesk"
+],
+"mac": [
+"AnyDesk"
+],
+"url": "",
+"proc": [
+"AnyDesk"
+],
+"and": [
+"com.anydesk.anydeskandroid"
+]
+},
+{
+"n": "크롬 원격 데스크톱",
+"a": [
+"크롬원격",
+"원격데스크톱",
+"원격"
+],
+"win": [
+"Chrome 원격 데스크톱",
+"Chrome Remote Desktop",
+"원격 데스크톱 연결"
+],
+"mac": [
+"Chrome Remote Desktop"
+],
+"url": "https://remotedesktop.google.com/",
+"proc": [],
+"and": [
+"com.google.chromeremotedesktop"
+]
+},
+{
+"n": "에버노트",
+"a": [
+"evernote"
+],
+"win": [
+"Evernote"
+],
+"mac": [
+"Evernote"
+],
+"url": "",
+"proc": [
+"Evernote"
+],
+"and": [
+"com.evernote"
+]
+},
+{
+"n": "깃허브 데스크톱",
+"a": [
+"깃허브데스크탑",
+"githubdesktop",
+"깃데스크탑"
+],
+"win": [
+"GitHub Desktop"
+],
+"mac": [
+"GitHub Desktop"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.github.android"
+]
+},
+{
+"n": "파일질라",
+"a": [
+"filezilla"
+],
+"win": [
+"FileZilla"
+],
+"mac": [
+"FileZilla"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "사진",
+"a": [
+"photos",
+"사진앱",
+"포토",
+"사진보기"
+],
+"win": [
+"사진",
+"Photos"
+],
+"mac": [
+"Photos"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.sec.android.gallery3d",
+"com.google.android.apps.photos"
+]
+},
+{
+"n": "미리보기",
+"a": [
+"preview",
+"프리뷰"
+],
+"win": [],
+"mac": [
+"Preview"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "메모 앱",
+"a": [
+"노트앱",
+"애플메모",
+"notes",
+"메모앱",
+"맥메모"
+],
+"win": [
+"Sticky Notes",
+"스티커 메모"
+],
+"mac": [
+"Notes"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.samsung.android.app.notes",
+"com.google.android.keep"
+]
+},
+{
+"n": "스티커 메모",
+"a": [
+"스티커메모",
+"포스트잇",
+"stickynotes"
+],
+"win": [
+"Sticky Notes",
+"스티커 메모"
+],
+"mac": [
+"Stickies"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.samsung.android.app.notes",
+"com.google.android.keep"
+]
+},
+{
+"n": "키노트",
+"a": [
+"keynote"
+],
+"win": [],
+"mac": [
+"Keynote"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "넘버스",
+"a": [
+"numbers"
+],
+"win": [],
+"mac": [
+"Numbers"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "페이지스",
+"a": [
+"pages"
+],
+"win": [],
+"mac": [
+"Pages"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "메시지",
+"a": [
+"imessage",
+"아이메시지",
+"문자"
+],
+"win": [],
+"mac": [
+"Messages"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.samsung.android.messaging",
+"com.google.android.apps.messaging"
+]
+},
+{
+"n": "페이스타임",
+"a": [
+"facetime"
+],
+"win": [],
+"mac": [
+"FaceTime"
+],
+"url": "",
+"proc": [],
+"and": []
+},
+{
+"n": "앱 스토어",
+"a": [
+"appstore",
+"앱스토어",
+"마이크로소프트스토어",
+"msstore",
+"스토어"
+],
+"win": [
+"Microsoft Store"
+],
+"mac": [
+"App Store"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.android.vending",
+"com.sec.android.app.samsungapps"
+]
+},
+{
+"n": "음악",
+"a": [
+"music",
+"애플뮤직",
+"뮤직"
+],
+"win": [
+"미디어 플레이어",
+"Media Player"
+],
+"mac": [
+"Music"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.google.android.apps.youtube.music",
+"com.samsung.android.app.music.chn"
+]
+},
+{
+"n": "카메라",
+"a": [
+"camera",
+"웹캠"
+],
+"win": [
+"카메라",
+"Camera"
+],
+"mac": [
+"Photo Booth"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.sec.android.app.camera",
+"com.google.android.GoogleCamera"
+]
+},
+{
+"n": "녹음기",
+"a": [
+"voicerecorder",
+"음성녹음",
+"녹음"
+],
+"win": [
+"녹음기",
+"Sound Recorder"
+],
+"mac": [
+"Voice Memos"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.sec.android.app.voicenotes",
+"com.google.android.apps.recorder"
+]
+},
+{
+"n": "시계",
+"a": [
+"알람",
+"clock",
+"스톱워치"
+],
+"win": [
+"시계",
+"Clock"
+],
+"mac": [
+"Clock"
+],
+"url": "",
+"proc": [],
+"and": [
+"com.sec.android.app.clockpackage",
+"com.google.android.deskclock"
+]
+}
+],
+"sites": [
+{
+"n": "지메일",
+"a": [
+"메일함",
+"gmail",
+"구글메일",
+"받은편지함",
+"메일",
+"이메일",
+"편지함",
+"지메"
+],
+"url": "https://mail.google.com/",
+"and": [
+"com.google.android.gm"
+]
+},
+{
+"n": "구글 캘린더",
+"a": [
+"캘린더",
+"달력",
+"calendar",
+"구캘",
+"구글달력",
+"일정표"
+],
+"url": "https://calendar.google.com/",
+"and": [
+"com.google.android.calendar",
+"com.samsung.android.calendar"
+]
+},
+{
+"n": "구글 드라이브",
+"a": [
+"드라이브",
+"drive",
+"구드",
+"구글드라이브"
+],
+"url": "https://drive.google.com/",
+"and": [
+"com.google.android.apps.docs"
+]
+},
+{
+"n": "구글 시트",
+"a": [
+"시트",
+"스프레드시트",
+"sheets",
+"구글시트",
+"구글엑셀"
+],
+"url": "https://docs.google.com/spreadsheets/",
+"and": [
+"com.google.android.apps.docs.editors.sheets"
+]
+},
+{
+"n": "구글 문서",
+"a": [
+"구글독스",
+"docs",
+"구글문서",
+"구글닥스"
+],
+"url": "https://docs.google.com/document/",
+"and": [
+"com.google.android.apps.docs.editors.docs"
+]
+},
+{
+"n": "구글 슬라이드",
+"a": [
+"슬라이드",
+"slides",
+"구글슬라이드",
+"구글피피티"
+],
+"url": "https://docs.google.com/presentation/",
+"and": [
+"com.google.android.apps.docs.editors.slides"
+]
+},
+{
+"n": "구글 미트",
+"a": [
+"미트",
+"meet",
+"구글미트",
+"화상회의",
+"구글밋"
+],
+"url": "https://meet.google.com/",
+"and": [
+"com.google.android.apps.meetings",
+"com.google.android.apps.tachyon"
+]
+},
+{
+"n": "유튜브",
+"a": [
+"유튭",
+"youtube",
+"유투브",
+"유트브",
+"유튜브뮤직"
+],
+"url": "https://www.youtube.com/",
+"and": [
+"com.google.android.youtube"
+]
+},
+{
+"n": "네이버",
+"a": [
+"naver",
+"네이바",
+"녹색창"
+],
+"url": "https://www.naver.com/",
+"and": [
+"com.nhn.android.search"
+]
+},
+{
+"n": "다음",
+"a": [
+"daum"
+],
+"url": "https://www.daum.net/",
+"and": [
+"net.daum.android.daum"
+]
+},
+{
+"n": "구글",
+"a": [
+"google",
+"구글검색"
+],
+"url": "https://www.google.com/",
+"and": [
+"com.google.android.googlequicksearchbox"
+]
+},
+{
+"n": "네이버 지도",
+"a": [
+"지도",
+"네이버지도",
+"길찾기",
+"맵",
+"지도앱"
+],
+"url": "https://map.naver.com/",
+"and": [
+"com.nhn.android.nmap"
+]
+},
+{
+"n": "카카오맵",
+"a": [
+"카맵",
+"카카오지도",
+"kakaomap"
+],
+"url": "https://map.kakao.com/",
+"and": [
+"net.daum.android.map"
+]
+},
+{
+"n": "파파고",
+"a": [
+"번역기",
+"papago",
+"번역",
+"파파고번역"
+],
+"url": "https://papago.naver.com/",
+"and": [
+"com.naver.labs.translator"
+]
+},
+{
+"n": "챗GPT",
+"a": [
+"챗지피티",
+"chatgpt",
+"gpt",
+"지피티",
+"쳇지피티",
+"챗gpt",
+"오픈ai"
+],
+"url": "https://chatgpt.com/",
+"and": [
+"com.openai.chatgpt"
+]
+},
+{
+"n": "클로드",
+"a": [
+"claude",
+"클로드ai"
+],
+"url": "https://claude.ai/",
+"and": [
+"com.anthropic.claude"
+]
+},
+{
+"n": "제미나이",
+"a": [
+"gemini",
+"재미나이",
+"제미니"
+],
+"url": "https://gemini.google.com/",
+"and": [
+"com.google.android.apps.bard"
+]
+},
+{
+"n": "아데코 오피스",
+"a": [
+"허브",
+"오피스허브",
+"아데코오피스",
+"인트라넷",
+"아데코",
+"오피스",
+"그룹웨어",
+"아데코허브"
+],
+"url": "https://script.google.com/a/macros/woowafriends.com/s/AKfycbxEDRDssoaI2kmjL9pVZvXPneDkvYVRsxWi2rE_PTAmxWALK4qca38R9fx68IXC6xo5/exec",
+"and": []
+},
+{
+"n": "깃허브",
+"a": [
+"github",
+"깃헙"
+],
+"url": "https://github.com/",
+"and": [
+"com.github.android"
+]
+},
+{
+"n": "쿠팡",
+"a": [
+"coupang"
+],
+"url": "https://www.coupang.com/",
+"and": [
+"com.coupang.mobile"
+]
+},
+{
+"n": "배달의민족",
+"a": [
+"배민",
+"배달의 민족"
+],
+"url": "https://www.baemin.com/",
+"and": [
+"com.sampleapp"
+]
+},
+{
+"n": "네이버 뉴스",
+"a": [
+"뉴스",
+"네이버뉴스",
+"오늘뉴스"
+],
+"url": "https://news.naver.com/",
+"and": []
+},
+{
+"n": "네이버 메일",
+"a": [
+"네이버메일",
+"네메일"
+],
+"url": "https://mail.naver.com/",
+"and": [
+"com.nhn.android.mail"
+]
+},
+{
+"n": "네이버 웍스",
+"a": [
+"웍스",
+"naverworks",
+"네이버웍스"
+],
+"url": "https://naver.worksmobile.com/",
+"and": [
+"com.gworks.oneapp",
+"com.navercorp.works"
+]
+},
+{
+"n": "지라",
+"a": [
+"jira"
+],
+"url": "https://www.atlassian.com/software/jira",
+"and": [
+"com.atlassian.android.jira.core"
+]
+},
+{
+"n": "컨플루언스",
+"a": [
+"confluence",
+"컨플"
+],
+"url": "https://www.atlassian.com/software/confluence",
+"and": [
+"com.atlassian.android.confluence.core"
+]
+},
+{
+"n": "오목이 저장소",
+"a": [
+"오목이깃허브",
+"오목이업데이트페이지",
+"오목이홈페이지"
+],
+"url": "https://github.com/adcseojun-oss/omoki",
+"and": []
+}
+],
+"folders": [
+{
+"n": "다운로드 폴더",
+"a": [
+"다운로드",
+"다운",
+"다운로드폴더",
+"다운받은거",
+"받은파일",
+"downloads"
+],
+"id": "downloads"
+},
+{
+"n": "바탕화면",
+"a": [
+"바탕화면",
+"데스크탑",
+"데스크톱",
+"바탕화면폴더",
+"desktop"
+],
+"id": "desktop"
+},
+{
+"n": "문서 폴더",
+"a": [
+"문서",
+"내문서",
+"문서폴더",
+"documents"
+],
+"id": "documents"
+},
+{
+"n": "사진 폴더",
+"a": [
+"사진폴더",
+"그림폴더",
+"그림",
+"pictures"
+],
+"id": "pictures"
+},
+{
+"n": "동영상 폴더",
+"a": [
+"동영상",
+"비디오",
+"동영상폴더",
+"영상폴더",
+"videos"
+],
+"id": "videos"
+},
+{
+"n": "음악 폴더",
+"a": [
+"음악폴더",
+"노래폴더"
+],
+"id": "music"
+},
+{
+"n": "오목이 캡처 폴더",
+"a": [
+"캡처폴더",
+"캡쳐폴더",
+"스크린샷폴더",
+"오목이캡처"
+],
+"id": "shots"
+}
+],
+"settings": [
+{
+"n": "와이파이 설정",
+"a": [
+"와이파이",
+"wifi",
+"무선",
+"무선랜",
+"인터넷설정",
+"네트워크설정",
+"네트워크",
+"와파"
+],
+"win": "ms-settings:network-wifi",
+"mac": "x-apple.systempreferences:com.apple.wifi-settings-extension",
+"and": "android.settings.WIFI_SETTINGS"
+},
+{
+"n": "블루투스 설정",
+"a": [
+"블루투스",
+"bluetooth",
+"블투",
+"무선이어폰",
+"에어팟",
+"버즈"
+],
+"win": "ms-settings:bluetooth",
+"mac": "x-apple.systempreferences:com.apple.BluetoothSettings",
+"and": "android.settings.BLUETOOTH_SETTINGS"
+},
+{
+"n": "디스플레이 설정",
+"a": [
+"디스플레이",
+"화면설정",
+"해상도",
+"모니터설정",
+"밝기",
+"듀얼모니터",
+"모니터"
+],
+"win": "ms-settings:display",
+"mac": "x-apple.systempreferences:com.apple.Displays-Settings.extension",
+"and": "android.settings.DISPLAY_SETTINGS"
+},
+{
+"n": "소리 설정",
+"a": [
+"소리설정",
+"사운드",
+"스피커",
+"오디오",
+"마이크설정",
+"마이크",
+"사운드설정",
+"헤드셋"
+],
+"win": "ms-settings:sound",
+"mac": "x-apple.systempreferences:com.apple.Sound-Settings.extension",
+"and": "android.settings.SOUND_SETTINGS"
+},
+{
+"n": "프린터 설정",
+"a": [
+"프린터",
+"프린트",
+"인쇄",
+"복합기",
+"스캐너",
+"프린터설정"
+],
+"win": "ms-settings:printers",
+"mac": "x-apple.systempreferences:com.apple.Print-Scanner-Settings.extension",
+"and": "android.settings.ACTION_PRINT_SETTINGS"
+},
+{
+"n": "업데이트 설정",
+"a": [
+"윈도우업데이트",
+"소프트웨어업데이트",
+"맥업데이트",
+"os업데이트",
+"컴퓨터업데이트"
+],
+"win": "ms-settings:windowsupdate",
+"mac": "x-apple.systempreferences:com.apple.Software-Update-Settings.extension",
+"and": "android.settings.SETTINGS"
+},
+{
+"n": "배경화면 설정",
+"a": [
+"배경화면",
+"바탕화면배경",
+"월페이퍼",
+"배경"
+],
+"win": "ms-settings:personalization-background",
+"mac": "x-apple.systempreferences:com.apple.Wallpaper-Settings.extension",
+"and": "android.intent.action.SET_WALLPAPER"
+},
+{
+"n": "배터리 설정",
+"a": [
+"배터리설정",
+"절전",
+"전원설정",
+"전원"
+],
+"win": "ms-settings:batterysaver",
+"mac": "x-apple.systempreferences:com.apple.Battery-Settings.extension",
+"and": "android.settings.BATTERY_SAVER_SETTINGS"
+},
+{
+"n": "알림 설정",
+"a": [
+"알림설정",
+"윈도우알림",
+"맥알림"
+],
+"win": "ms-settings:notifications",
+"mac": "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+"and": "android.settings.SETTINGS"
+},
+{
+"n": "키보드 설정",
+"a": [
+"키보드",
+"키보드설정",
+"한영전환",
+"입력기"
+],
+"win": "ms-settings:typing",
+"mac": "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
+"and": "android.settings.INPUT_METHOD_SETTINGS"
+},
+{
+"n": "마우스 설정",
+"a": [
+"마우스",
+"마우스설정",
+"터치패드",
+"트랙패드",
+"커서"
+],
+"win": "ms-settings:mousetouchpad",
+"mac": "x-apple.systempreferences:com.apple.Mouse-Settings.extension",
+"and": ""
+},
+{
+"n": "날짜·시간 설정",
+"a": [
+"날짜설정",
+"시간설정",
+"시계설정",
+"날짜시간"
+],
+"win": "ms-settings:dateandtime",
+"mac": "x-apple.systempreferences:com.apple.Date-Time-Settings.extension",
+"and": "android.settings.DATE_SETTINGS"
+},
+{
+"n": "앱 설정 (삭제)",
+"a": [
+"앱삭제",
+"프로그램삭제",
+"프로그램제거",
+"앱설정",
+"프로그램추가제거",
+"설치된앱"
+],
+"win": "ms-settings:appsfeatures",
+"mac": "x-apple.systempreferences:com.apple.settings.Storage",
+"and": "android.settings.APPLICATION_SETTINGS"
+},
+{
+"n": "저장 공간 설정",
+"a": [
+"저장공간",
+"디스크정리",
+"용량",
+"하드용량",
+"저장용량",
+"디스크"
+],
+"win": "ms-settings:storagesense",
+"mac": "x-apple.systempreferences:com.apple.settings.Storage",
+"and": "android.settings.INTERNAL_STORAGE_SETTINGS"
+},
+{
+"n": "VPN 설정",
+"a": [
+"vpn",
+"브이피엔"
+],
+"win": "ms-settings:network-vpn",
+"mac": "x-apple.systempreferences:com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension",
+"and": "android.settings.VPN_SETTINGS"
+},
+{
+"n": "내 컴퓨터 정보",
+"a": [
+"pc정보",
+"시스템정보",
+"사양",
+"컴퓨터정보",
+"컴퓨터사양",
+"내컴퓨터정보",
+"맥정보"
+],
+"win": "ms-settings:about",
+"mac": "x-apple.systempreferences:com.apple.SystemProfiler.AboutExtension",
+"and": "android.settings.DEVICE_INFO_SETTINGS"
+},
+{
+"n": "기본 앱 설정",
+"a": [
+"기본앱",
+"기본프로그램",
+"기본브라우저"
+],
+"win": "ms-settings:defaultapps",
+"mac": "x-apple.systempreferences:com.apple.Desktop-Settings.extension",
+"and": "android.settings.MANAGE_DEFAULT_APPS_SETTINGS"
+},
+{
+"n": "컴퓨터 설정",
+"a": [
+"윈도우설정",
+"시스템설정",
+"컴퓨터설정",
+"맥설정",
+"환경설정",
+"시스템환경설정",
+"pc설정"
+],
+"win": "ms-settings:",
+"mac": "x-apple.systempreferences:",
+"and": "android.settings.SETTINGS"
+}
+],
+"intents": [
+{
+"id": "hello",
+"re": "^(안녕|안녕하세요|안녕안녕|하이|헬로|hi|hello|좋은\\s*아침|굿모닝|반가워|반가워요)$",
+"op": "chat",
+"label": "오목이에게 인사하기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "thanks",
+"re": "^(고마워|고마워요|고맙습니다|감사합니다|감사해|감사해요|땡큐|땡스|thank\\s*you|thanks|ㄱㅅ|수고했어|수고해)$",
+"op": "chat",
+"label": "오목이에게 고맙다고 하기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "praise",
+"re": "^(잘했어|잘했다|잘한다|최고|최고야|굿|굿굿|귀여워|귀엽다|귀요미|이뻐|예뻐|착해|똑똑하네|똑똑해|대단해|멋져)",
+"op": "chat",
+"label": "오목이 칭찬하기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "love",
+"re": "^(사랑해|좋아해|러브|하트)",
+"op": "chat",
+"label": "오목이에게 마음 전하기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "bored",
+"re": "^(심심해|심심하다|놀아\\s*줘|놀자)",
+"op": "chat",
+"label": "오목이랑 놀기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "tired",
+"re": "^(피곤해|힘들어|힘들다|졸려|지친다|지쳤어|퇴근하고\\s*싶어|집에\\s*가고\\s*싶어|쉬고\\s*싶어|일하기\\s*싫어)",
+"op": "chat",
+"label": "오목이에게 털어놓기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "who",
+"re": "^(너|넌|니)\\s*(누구|뭐야|이름|정체)|^이름이\\s*뭐",
+"op": "chat",
+"label": "오목이 소개 듣기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "bye",
+"re": "^(잘\\s*가|안녕히\\s*(계세요|있어)|바이바이|바이|bye|퇴근\\s*(할게|한다|했어|해요|합니다|함)|들어\\s*갈게|내일\\s*봐|이만\\s*(갈게|퇴근)|오늘\\s*끝)",
+"op": "wrapup",
+"label": "퇴근 인사 · 오늘 정리",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "arrive",
+"re": "^(출근\\s*(했어|함|했다|완료|했습니다)?|출근해요|회사\\s*왔어|도착했어|자리에\\s*앉았어|업무\\s*시작)$",
+"op": "brief",
+"label": "출근 인사 · 오늘 브리핑",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "brief",
+"re": "^(브리핑|오늘\\s*(브리핑|요약|정리|어때|어떻게\\s*돼|하루\\s*어때)|하루\\s*(요약|정리)|오늘\\s*뭐\\s*있는지\\s*(정리|알려)|요약\\s*해\\s*줘|상황\\s*정리)",
+"op": "brief",
+"label": "오늘 브리핑",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "cheer",
+"re": "(응원\\s*해|힘\\s*내라고|힘\\s*좀\\s*줘|힘\\s*줘|격려|화이팅\\s*해|파이팅\\s*해|기운\\s*(내게|나게)|힘내자|위로\\s*해)",
+"op": "chat",
+"label": "응원 듣기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "quote",
+"re": "(명언|좋은\\s*말|좋은\\s*글|한\\s*마디)\\s*(해|알려|들려|하나|좀)",
+"op": "chat",
+"label": "좋은 말 한마디",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "joke",
+"re": "(농담|아재\\s*개그|웃긴\\s*(얘기|이야기|거)|재밌는\\s*(얘기|이야기)|개그|웃겨\\s*줘|난센스|퀴즈\\s*내)",
+"op": "chat",
+"label": "아재개그 듣기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "fortune",
+"re": "(오늘의?\\s*운세|운세|오늘\\s*운|행운의?\\s*(숫자|색))",
+"op": "chat",
+"label": "오늘의 운세 (재미로)",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "angry",
+"re": "^(짜증\\s*나|짜증|화\\s*나|열\\s*받|빡\\s*쳐|스트레스|우울해|속상해|슬퍼|멘붕|망했어|최악)",
+"op": "chat",
+"label": "오목이에게 털어놓기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "drink",
+"re": "(커피|음료|카페)\\s*(뭐|추천|마실까|골라)|뭐\\s*마시지|뭐\\s*마실까|목\\s*말라",
+"op": "chat",
+"label": "음료 골라 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "snack",
+"re": "(간식|디저트)\\s*(뭐|추천|먹을까|골라)|입이\\s*심심",
+"op": "chat",
+"label": "간식 골라 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "rps",
+"re": "(가위\\s*바위\\s*보|가위바위보|묵찌빠)",
+"op": "chat",
+"label": "가위바위보",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "lotto",
+"re": "로또\\s*(번호)?\\s*(뽑아|추천|골라|만들어|생성|좀)?",
+"op": "lotto",
+"label": "로또 번호 뽑기 (재미로)",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "rand",
+"re": "^(\\d+)\\s*(부터|에서|~|-)\\s*(\\d+)\\s*(까지|사이)?\\s*(에서|중에|중에서|중)?\\s*(숫자|번호)?\\s*(하나\\s*)?(랜덤|아무거나|뽑아|골라|정해)",
+"op": "rand",
+"label": "{n}~{x} 숫자 뽑기",
+"a": 0,
+"n": 1,
+"x": 3,
+"u": 0
+},
+{
+"id": "password",
+"re": "(비밀\\s*번호|비번|패스워드|암호)\\s*(하나\\s*)?(만들어|생성|추천|뽑아)",
+"op": "genpw",
+"label": "안전한 비밀번호 만들기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "help",
+"re": "^(뭐|무엇|뭘)\\s*(할\\s*수\\s*있어|할\\s*줄\\s*알아|해\\s*줄\\s*수\\s*있어|할\\s*수\\s*있니|도와줄\\s*수)|^(도움말|사용법|사용\\s*방법|명령어|기능)\\s*(알려|보여|뭐)?|^help$|^\\?$",
+"op": "help",
+"label": "오목이가 할 수 있는 일 보기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "lunch",
+"re": "(점심|저녁|아침|밥|메뉴|야식)\\s*(뭐\\s*먹|추천|골라)|뭐\\s*먹지|뭐\\s*먹을까|배고파",
+"op": "chat",
+"label": "메뉴 골라 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "coin",
+"re": "동전\\s*(던져|던지기|던저)|^앞면\\s*뒷면",
+"op": "chat",
+"label": "동전 던지기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "dice",
+"re": "주사위\\s*(굴려|던져|굴리기)?",
+"op": "chat",
+"label": "주사위 굴리기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "pick",
+"re": "^(.+?)\\s*(중에|중에서)\\s*(골라|하나\\s*골라|뭐\\s*할까|정해)",
+"op": "chat",
+"label": "대신 골라 주기",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "time",
+"re": "^(지금\\s*)?몇\\s*시(야|예요|에요|지|냐|니|임)?$|^(지금\\s*)?시간\\s*(알려|뭐야|몇|좀)",
+"op": "info",
+"label": "지금 시각 알려 주기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "date",
+"re": "^(오늘\\s*)?(며칠|몇\\s*일|무슨\\s*요일|날짜)(이야|야|예요|에요|지|냐|니|임)?$|^오늘\\s*(며칠|날짜|무슨\\s*요일|몇\\s*일)",
+"op": "info",
+"label": "오늘 날짜 알려 주기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "weekno",
+"re": "(몇\\s*주\\s*차|몇\\s*번째\\s*주|이번\\s*주\\s*몇\\s*주)",
+"op": "info",
+"label": "올해 몇 주차인지",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "until_weekend",
+"re": "(주말|금요일|불금|토요일)\\s*(까지)?\\s*(며칠|얼마|언제|몇\\s*일|남았)",
+"op": "info",
+"label": "주말까지 남은 날",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "until_off",
+"re": "(퇴근|퇴근\\s*시간|집에\\s*갈\\s*시간)\\s*(까지)?\\s*(얼마|몇\\s*분|몇\\s*시간|언제|남았|몇\\s*시)",
+"op": "info",
+"label": "퇴근까지 남은 시간",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "until_lunch",
+"re": "(점심|점심\\s*시간|밥\\s*시간)\\s*(까지)?\\s*(얼마|몇\\s*분|언제|남았|몇\\s*시)",
+"op": "info",
+"label": "점심까지 남은 시간",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "until_holiday",
+"re": "(크리스마스|성탄절|새해|신정|설날|설|추석|연말|올해)\\s*(까지|끝까지)?\\s*(며칠|얼마|몇\\s*일|남았|언제)",
+"op": "info",
+"label": "{x}까지 남은 날",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "schedule",
+"re": "^(오늘|내일)?\\s*(일정|스케줄|약속|회의|미팅)\\s*(뭐|뭐야|뭐\\s*있|있어|있나|있니|알려|보여|확인|몇|어때)",
+"op": "info",
+"label": "{x} 일정 알려 주기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "schedule2",
+"re": "^(오늘|내일)\\s*뭐\\s*(있어|있지|있나|있니|해|하지)",
+"op": "info",
+"label": "{x} 일정 알려 주기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "next_event",
+"re": "^(다음|곧|이따)\\s*(일정|회의|미팅|약속|스케줄)\\s*(이|은)?\\s*(뭐|언제|몇\\s*시|있어|알려|어디)?",
+"op": "info",
+"label": "다음 일정 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "week_sched",
+"re": "^(이번\\s*주|다음\\s*주|담주)\\s*(일정|스케줄|약속|회의|미팅)\\s*(이|은)?\\s*(뭐|알려|보여|있어|어때|몇)?",
+"op": "info",
+"label": "{x} 일정 알려 주기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "free",
+"re": "(오늘|내일)?\\s*(빈\\s*시간|언제\\s*비어|시간\\s*(비는|되는)\\s*(때|시간)?|한가한\\s*시간|여유\\s*시간|회의\\s*없는\\s*시간)",
+"op": "info",
+"label": "{x} 빈 시간 찾기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "todos",
+"re": "^(오늘\\s*)?(할\\s*일|투두|해야\\s*할\\s*(일|거))\\s*(뭐|뭐야|뭐\\s*남|남은|남았|있어|알려|보여|확인|몇)",
+"op": "info",
+"label": "남은 할 일 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todos_tom",
+"re": "^내일\\s*(할\\s*일|해야\\s*할\\s*(일|거)|투두)",
+"op": "info",
+"label": "내일 할 일 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todos_week",
+"re": "^(이번\\s*주|다음\\s*주|담주)\\s*(할\\s*일|해야\\s*할\\s*(일|거)|투두)",
+"op": "info",
+"label": "{x} 할 일 알려 주기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "todos_late",
+"re": "(밀린|지난|놓친|못\\s*한|미룬)\\s*(일|할\\s*일|거)\\s*(뭐|있어|알려|보여|몇)?",
+"op": "info",
+"label": "밀린 일 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todos_pri",
+"re": "(중요한|급한|긴급한|제일\\s*급한)\\s*(일|할\\s*일|거)\\s*(뭐|알려|있어|보여)?",
+"op": "info",
+"label": "중요한 할 일 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "done_today",
+"re": "^(오늘\\s*)?(내가\\s*)?(한\\s*일|끝낸\\s*(일|거)|완료한\\s*(일|거)|뭐\\s*했(지|어|더라|나))",
+"op": "info",
+"label": "오늘 끝낸 일 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "stats",
+"re": "(오늘|이번\\s*주|이번\\s*달)\\s*(몇\\s*개|얼마나|몇\\s*건)\\s*(했|끝냈|처리|완료)",
+"op": "info",
+"label": "{x} 처리한 일 세기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "mail",
+"re": "^(새\\s*|안\\s*읽은\\s*)?(메일|이메일|편지)\\s*(왔어|왔나|왔니|있어|있나|몇|확인|알려|보여|체크|온\\s*거)",
+"op": "info",
+"label": "안 읽은 메일 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "weather",
+"re": "^(오늘\\s*|내일\\s*)?(날씨|미세먼지|기온)\\s*(어때|알려|보여|확인|좋아|어떄|어떻|몇\\s*도|어떤|좀)?.*$",
+"op": "info",
+"label": "날씨 알려 주기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "rain",
+"re": "^(오늘\\s*|내일\\s*)?(비\\s*와|비\\s*오나|비\\s*올까|눈\\s*와|우산\\s*(필요|챙겨야|가져가야))",
+"op": "info",
+"label": "비 소식 알려 주기",
+"a": 0,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "outfit",
+"re": "(뭐\\s*입|옷\\s*(뭐|어떻게)|추워\\??$|더워\\??$|추울까|더울까|패딩|겉옷|외투)\\s*(입어야|입을까|챙겨|돼|필요)?",
+"op": "info",
+"label": "날씨 보고 옷차림 추천",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "battery",
+"re": "배터리\\s*(얼마|몇|확인|알려|남|어때)",
+"op": "info",
+"label": "배터리 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "focusoff",
+"re": "^(집중|타이머|포모도로|뽀모도로)\\s*(모드)?\\s*(그만|끝|꺼|끄|멈춰|종료|중지|해제|취소)",
+"op": "focusoff",
+"label": "집중 타이머 끄기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "focus1",
+"re": "^(\\d+)\\s*분\\s*(동안\\s*)?(집중|포모도로|뽀모도로)",
+"op": "focus",
+"label": "집중 타이머 {n}분 시작",
+"a": 0,
+"n": 1,
+"x": 0,
+"u": 0
+},
+{
+"id": "focus2",
+"re": "^(집중|포모도로|뽀모도로)\\s*(모드)?\\s*(\\d+)?\\s*(분)?\\s*(동안)?\\s*(시작|켜|해|할래|하자|모드|타이머|할게)?(?:\\s*좀)?\\s*(?:해)?\\s*(?:줘요|주세요|줄래요|줄래|줘봐|봐줘|봐요|봐|주라|줘|요|자|라)?$",
+"op": "focus",
+"label": "집중 타이머 {n}분 시작",
+"a": 0,
+"n": 3,
+"x": 0,
+"u": 0
+},
+{
+"id": "timer",
+"re": "^(\\d+)\\s*(분|초)\\s*(짜리\\s*)?(타이머|뒤에?\\s*알려|후에?\\s*알려|있다가\\s*알려|재\\s*줘|재줘|재)",
+"op": "timer",
+"label": "{n}분 뒤에 알려 주기",
+"a": 0,
+"n": 1,
+"x": 0,
+"u": 2
+},
+{
+"id": "timer2",
+"re": "^타이머\\s*(\\d+)\\s*(분|초)",
+"op": "timer",
+"label": "{n}분 뒤에 알려 주기",
+"a": 0,
+"n": 1,
+"x": 0,
+"u": 2
+},
+{
+"id": "dndoff",
+"re": "(방해\\s*금지|조용히|무음)\\s*(모드)?\\s*(꺼|끄|해제|풀어|그만|끝)|^알림\\s*(다시\\s*)?(켜|살려)",
+"op": "dndoff",
+"label": "방해 금지 끄기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "dnd",
+"re": "^(\\d+)\\s*(분|시간)\\s*(동안\\s*)?(조용히|방해\\s*금지|알림\\s*(꺼|끄|끄기|멈춰)|말\\s*걸지\\s*마)",
+"op": "dnd",
+"label": "{n}분 동안 조용히",
+"a": 0,
+"n": 1,
+"x": 0,
+"u": 2
+},
+{
+"id": "dnd2",
+"re": "^(조용히|방해\\s*금지|알림\\s*(좀\\s*)?(꺼|끄)|말\\s*걸지\\s*마|쉿)",
+"op": "dnd",
+"label": "1시간 동안 조용히",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "capture",
+"re": "^(화면\\s*)?(캡처|캡쳐|스크린샷|스샷|화면\\s*찍|화면\\s*따)",
+"op": "capture",
+"label": "화면 캡처하기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "lock",
+"re": "(화면|컴퓨터|컴|피씨|pc|노트북|맥)\\s*(좀\\s*)?(잠가|잠궈|잠금|잠그|락)",
+"op": "lock",
+"label": "화면 잠그기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "volup",
+"re": "(소리|볼륨|음량)\\s*(좀\\s*)?(키워|크게|올려|높여|업|키우)",
+"op": "vol",
+"label": "소리 키우기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "voldown",
+"re": "(소리|볼륨|음량)\\s*(좀\\s*)?(줄여|작게|낮춰|내려|다운|줄이)",
+"op": "vol",
+"label": "소리 줄이기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "mute",
+"re": "^(음소거|뮤트|mute)|(소리|볼륨)\\s*(좀\\s*)?(꺼|끄|없애|죽여)",
+"op": "vol",
+"label": "음소거",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "flash_off",
+"re": "(손전등|플래시|후레쉬|플래쉬|랜턴|라이트)\\s*(좀\\s*)?(꺼|끄|off)",
+"op": "flash",
+"label": "손전등 끄기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "flash_on",
+"re": "(손전등|플래시|후레쉬|플래쉬|랜턴)\\s*(좀\\s*)?(켜|on|틀어)?",
+"op": "flash",
+"label": "손전등 켜기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "alarm",
+"re": "^((.*)(알람|모닝콜)\\s*(좀\\s*)?(맞춰|설정|해|켜|걸어|등록|맞춰\\s*놔)?\\s*(줘|주세요)?)$",
+"op": "alarm",
+"label": "알람 맞추기 · {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "home",
+"re": "^(들어가|쉬어|자러\\s*가|숨어|둥지로|잘\\s*자|잘자|코\\s*자|저리\\s*가|가서\\s*쉬)",
+"op": "home",
+"label": "오목이 둥지로 보내기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "wake",
+"re": "^(나와|일어나|이리\\s*와|깨어나|나와\\s*봐)",
+"op": "wake",
+"label": "오목이 부르기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "widget",
+"re": "^(바탕\\s*화면\\s*(메모|할\\s*일)|메모\\s*위젯|할\\s*일\\s*위젯|위젯|오목이\\s*메모장|바탕화면에\\s*(메모|할\\s*일))\\s*(창)?\\s*(좀\\s*)?(띄워|보여|켜|열어|꺼|숨겨|닫아|치워|붙여)?",
+"op": "widget",
+"label": "바탕화면 메모 띄우기",
+"a": 0,
+"n": 0,
+"x": 6,
+"u": 0
+},
+{
+"id": "tab_todo",
+"re": "^(할\\s*일|투두)\\s*(목록|리스트|창|탭)\\s*(열|보여)?",
+"op": "tab",
+"label": "할 일 목록 열기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "tab_memo",
+"re": "^(메모|메모\\s*목록|메모\\s*탭)\\s*(보여|열어|확인)",
+"op": "tab",
+"label": "메모 목록 열기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "tab_event",
+"re": "^(일정|캘린더)\\s*(탭|목록|창)\\s*(열|보여)?",
+"op": "tab",
+"label": "일정 탭 열기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "tab_log",
+"re": "^(업무\\s*일지|일지|통계|오늘\\s*한\\s*일)\\s*(보여|열어|확인|정리)?",
+"op": "tab",
+"label": "업무일지 열기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "tab_clip",
+"re": "^클립보드\\s*(기록)?\\s*(보여|열어|확인)?",
+"op": "tab",
+"label": "클립보드 기록 열기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "tab_set",
+"re": "^(오목이\\s*)?설정\\s*(열어|보여|창|탭)?(?:\\s*좀)?\\s*(?:해)?\\s*(?:줘요|주세요|줄래요|줄래|줘봐|봐줘|봐요|봐|주라|줘|요|자|라)?$",
+"op": "tab",
+"label": "오목이 설정 열기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "tab_nb",
+"re": "^(수첩|오목이\\s*수첩)\\s*(열어|보여|펴)?(?:\\s*좀)?\\s*(?:해)?\\s*(?:줘요|주세요|줄래요|줄래|줘봐|봐줘|봐요|봐|주라|줘|요|자|라)?$",
+"op": "tab",
+"label": "수첩 열기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "memo_last_del",
+"re": "^(마지막|방금|최근|아까)\\s*(메모|적은\\s*(거|메모))\\s*(지워|삭제|취소|없애)",
+"op": "memodel",
+"label": "마지막 메모 지우기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "memo_recent",
+"re": "^(최근|마지막|요즘|오늘)\\s*(메모|적은\\s*(거|메모))\\s*(뭐|뭐야|보여|알려|읽어|확인)?",
+"op": "info",
+"label": "최근 메모 알려 주기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "memo_find",
+"re": "^(.+?)\\s*(관련\\s*|에\\s*대한\\s*)?메모\\s*(찾아|검색|있어|있나|어디)",
+"op": "info",
+"label": "메모에서 찾기: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "note_add",
+"re": "^메모장(에|에다|에다가)\\s*(.+?)\\s*(적어|써|추가|넣어|붙여|기록)\\s*(해)?\\s*(줘|주세요|둬|놔)?$",
+"op": "noteadd",
+"label": "메모장에 적기: {a}",
+"a": 2,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "note_add2",
+"re": "^(.+?)\\s*(을|를)?\\s*메모장(에|에다|에다가)\\s*(적어|써|추가|넣어|붙여|기록)\\s*(해)?\\s*(줘|주세요|둬|놔)?$",
+"op": "noteadd",
+"label": "메모장에 적기: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "note_new",
+"re": "^(새\\s*)?메모장\\s*(하나\\s*)?(만들어|새로\\s*(만들어|열어)|추가)\\s*(줘|주세요)?\\s*[:：]?\\s*(.*)$",
+"op": "notenew",
+"label": "새 메모장 만들기",
+"a": 6,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "note_show",
+"re": "^(메모장|포스트잇)\\s*(목록\\s*)?(보여|열어|읽어|뭐\\s*있|확인|꺼내)",
+"op": "noteshow",
+"label": "메모장 보기",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todo_clean",
+"re": "(완료한|끝낸|다\\s*한|체크한)\\s*(것|거|일|할\\s*일)\\s*(들)?\\s*(정리|지워|치워|삭제|비워)",
+"op": "todoclean",
+"label": "완료한 할 일 정리",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todo_snooze",
+"re": "^(.+?)\\s*(을|를|은|는)?\\s*(내일|모레|다음\\s*주|담주|월요일|화요일|수요일|목요일|금요일|토요일|일요일|주말|이따가?|저녁|오후)\\s*(로|으로|에)\\s*(미뤄|연기|옮겨|바꿔|미루)\\s*(해)?\\s*(줘|주세요)?$",
+"op": "todosnooze",
+"label": "{a} → {x}로 미루기",
+"a": 1,
+"n": 0,
+"x": 3,
+"u": 0
+},
+{
+"id": "todo_pri",
+"re": "^(.+?)\\s*(을|를)?\\s*(중요\\s*(표시|체크|하게|로)|중요해|별표|급한\\s*걸로)\\s*(해)?\\s*(줘|주세요|둬)?$",
+"op": "todopri",
+"label": "{a} 중요 표시",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todo_del",
+"re": "^(.+?)\\s*(할\\s*일)?\\s*(을|를|은|는)?\\s*(지워|삭제|빼|없애|취소)\\s*(해)?\\s*(줘|주세요|줄래)?$",
+"op": "tododel",
+"label": "할 일 지우기: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "calc_ko",
+"re": "^((?=.*\\d).*(더하기|빼기|곱하기|나누기|플러스|마이너스|퍼센트|%|부가세|나누면|나눠|엔빵|n빵|명이서|제곱|루트).*)$",
+"op": "calc",
+"label": "계산하기",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "share",
+"re": "^(.+?)\\s*(을|를)?\\s*(카톡|카카오톡|문자|메시지|슬랙|메일)(으로|로)\\s*(보내|공유|전달)\\s*(해)?\\s*(줘|주세요)?$",
+"op": "share",
+"label": "{x}로 보내기: {a}",
+"a": 1,
+"n": 0,
+"x": 3,
+"u": 0
+},
+{
+"id": "copy",
+"re": "^(.+?)\\s*(을|를)?\\s*(복사|클립보드에\\s*(넣어|복사|담아))\\s*(해)?\\s*(줘|주세요)?$",
+"op": "copy",
+"label": "복사하기: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "chars",
+"re": "^(.+?)\\s*(글자\\s*수|몇\\s*글자|글자\\s*세|글자수)",
+"op": "chars",
+"label": "글자 수 세기",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "clipmemo",
+"re": "^(방금|지금|아까)\\s*복사한\\s*(거|것|내용|글)\\s*(메모|저장|적어|기록)",
+"op": "clipmemo",
+"label": "방금 복사한 글을 메모로",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "memo_add",
+"re": "^(.+?)\\s*(메모\\s*해|메모|적어|기록\\s*해|저장\\s*해)\\s*(줘|둬|놔|줄래|주세요|두기)$",
+"op": "memo",
+"label": "메모로 저장: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todo_add",
+"re": "^(.+?)\\s*할\\s*일(에|로|에다)?\\s*(추가|넣어|등록|적어)\\s*(해)?\\s*(줘|주세요|줄래)?$",
+"op": "todo",
+"label": "할 일로 추가: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "event_add",
+"re": "^(.+?)\\s*(일정(에|으로|을|로)?|캘린더에)\\s*(추가|넣어|잡아|등록|만들어)\\s*(해)?\\s*(줘|주세요|줄래)?$",
+"op": "event",
+"label": "캘린더 일정: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "remind",
+"re": "^(.*(\\d+\\s*(시|분|일)|정오|내일|모레|요일|뒤에|후에|있다가|아침|저녁|점심).*(알려\\s*줘요?|알려\\s*주세요|알려\\s*줄래|알림\\s*(줘|해\\s*줘)|리마인드\\s*(해\\s*줘)?|깨워\\s*줘))$",
+"op": "todo",
+"label": "알림: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todo_add2",
+"re": "^(.+?)\\s*(해야\\s*(돼|해|함|된다|되는데|겠다)|해야지|잊지\\s*말아야지|잊지\\s*않게\\s*(적어|메모)\\s*(줘)?|챙겨야\\s*(돼|해|지)|까먹지\\s*않게\\s*(해\\s*줘|적어\\s*줘))$",
+"op": "todo",
+"label": "할 일로 추가: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "todo_done",
+"re": "^(.+?)\\s*(다\\s*했어|다\\s*했다|끝냈어|끝났어|끝났다|완료했어|완료|처리했어|처리\\s*완료|마쳤어|해치웠어|끝)\\s*(요)?$",
+"op": "tododone",
+"label": "할 일 완료: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "compose",
+"re": "^(새\\s*)?(메일|이메일)\\s*(써|쓰기|보내|작성|쓸래|쓸게)|^(\\S+)\\s*(에게|한테)\\s*(메일|이메일)\\s*(보내|써)",
+"op": "compose",
+"label": "새 메일 쓰기 (지메일)",
+"a": 0,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "translate",
+"re": "^(.+?)\\s*(을|를)?\\s*(영어|일본어|중국어|한국어|한글|일어|중국말)\\s*(로)?\\s*(번역|뭐야|뭐라고|어떻게|바꿔|해)(.*)$",
+"op": "translate",
+"label": "파파고 번역: {a}",
+"a": 1,
+"n": 0,
+"x": 3,
+"u": 0
+},
+{
+"id": "translate2",
+"re": "^번역(해|기)?\\s*(줘)?\\s*[:：]?\\s+(.+)$",
+"op": "translate",
+"label": "파파고 번역: {a}",
+"a": 3,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "map",
+"re": "^(.+?)\\s*(가는\\s*길|길\\s*찾아|길\\s*알려|지도\\s*(에서|로)?\\s*(찾|보여|검색|열))",
+"op": "map",
+"label": "지도에서 찾기: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "map2",
+"re": "^지도(에서)?\\s+(.+?)\\s*(찾아|검색|보여)?(?:\\s*좀)?\\s*(?:해)?\\s*(?:줘요|주세요|줄래요|줄래|줘봐|봐줘|봐요|봐|주라|줘|요|자|라)?$",
+"op": "map",
+"label": "지도에서 찾기: {a}",
+"a": 2,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "open1",
+"re": "^(열기|실행|켜기)\\s+(.+)$",
+"op": "open",
+"label": "열기 · {a}",
+"a": 2,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "open2",
+"re": "^(.+?)\\s*(좀\\s*)?(켜|열어|열|실행해|실행|띄워|틀어|들어가|접속해|접속|가|켜봐|열어봐|들어가봐)\\s*(줘요|주세요|줄래요|줄래|줘|봐|요)?$",
+"op": "open",
+"label": "열기 · {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "youtube",
+"re": "^(유튜브|유튭|유투브)(에서|로)?\\s+(.+?)\\s*(검색|찾아|틀어|보여|재생|켜)?\\s*(해)?(?:\\s*좀)?\\s*(?:해)?\\s*(?:줘요|주세요|줄래요|줄래|줘봐|봐줘|봐요|봐|주라|줘|요|자|라)?$",
+"op": "search",
+"label": "유튜브에서 찾기: {a}",
+"a": 3,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "engine",
+"re": "^(네이버|구글|다음)(에서|로)?\\s+(.+?)\\s*(검색|찾아)?\\s*(해)?(?:\\s*좀)?\\s*(?:해)?\\s*(?:줘요|주세요|줄래요|줄래|줘봐|봐줘|봐요|봐|주라|줘|요|자|라)?$",
+"op": "search",
+"label": "{x}에서 찾기: {a}",
+"a": 3,
+"n": 0,
+"x": 1,
+"u": 0
+},
+{
+"id": "dict",
+"re": "^(.+?)\\s*(뜻|의미)\\s*(이|가)?\\s*(뭐|알려|찾아|검색)",
+"op": "search",
+"label": "사전에서 찾기: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "search",
+"re": "^(.+?)\\s*(검색|찾아\\s*봐|찾아|서치|알아\\s*봐)\\s*(해)?(?:\\s*좀)?\\s*(?:해)?\\s*(?:줘요|주세요|줄래요|줄래|줘봐|봐줘|봐요|봐|주라|줘|요|자|라)?$",
+"op": "search",
+"label": "네이버에서 찾기: {a}",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+},
+{
+"id": "close",
+"re": "^(.+?)\\s*(꺼|끄|닫아|종료)\\s*(해)?\\s*(줘|주세요|줄래)$",
+"op": "close",
+"label": "{a} 끄기",
+"a": 1,
+"n": 0,
+"x": 0,
+"u": 0
+}
+],
+"chat": {
+"hello": [
+"안녕하세요! 오늘도 같이 힘내요 삐요!",
+"반가워요! 뭐 도와 드릴까요?",
+"안녕하세요~ 오목이 여기 있어요!"
+],
+"morning": [
+"좋은 아침이에요! 오늘 일정부터 볼까요?"
+],
+"thanks": [
+"천만에요! 삐요♥",
+"도움이 됐다니 기뻐요!",
+"언제든 불러 주세요!"
+],
+"praise": [
+"헤헤 고마워요! 더 열심히 할게요♥",
+"칭찬 들으니 날개가 파닥파닥!",
+"삐요! 기분 최고예요♥"
+],
+"love": [
+"저도 좋아해요! 삐요♥♥",
+"♥ 오늘도 같이 있어서 좋아요!"
+],
+"bored": [
+"저를 좌우로 쓰다듬어 주세요! 아니면 25분만 같이 집중해 볼까요?",
+"심심하면 저랑 동전 던지기 해요! \"동전 던져줘\"",
+"스트레칭 한 번 하고 와요! 기다릴게요."
+],
+"tired": [
+"고생 많았어요. 잠깐 물 한 잔 마시고 기지개 켜요!",
+"조금만 쉬었다 해요. 5분 쉬는 것도 일이에요!",
+"오늘도 수고 많았어요. 남은 건 제가 챙길게요!"
+],
+"who": [
+"저는 흰머리오목눈이 오목이예요! 할 일·일정·메모를 챙기는 데스크탑 비서예요. 삐요!"
+],
+"cheer": [
+"할 수 있어요! 오목이가 옆에서 응원할게요 삐요!",
+"지금까지 잘해 왔잖아요. 오늘도 충분히 잘하고 있어요!",
+"한 걸음씩이면 돼요. 같이 가요! 💪",
+"힘들면 잠깐 쉬어도 괜찮아요. 그래도 최고예요!"
+],
+"quote": [
+"\"천 리 길도 한 걸음부터.\" — 오늘 할 일 하나만 먼저 끝내 봐요!",
+"\"완벽보다 완료가 낫다.\" — 일단 끝내고 다듬어요.",
+"\"쉬는 것도 일의 일부다.\" — 5분 쉬어도 괜찮아요.",
+"\"오늘 걷지 않으면 내일은 뛰어야 한다.\"",
+"\"작은 진전도 진전이다.\"",
+"\"시작이 반이다.\" — 이제 반 남았어요!"
+],
+"joke": [
+"세상에서 가장 가난한 왕은? 최저임금! 삐요…",
+"오목이가 제일 좋아하는 커피는? 짹스프레소! ☕",
+"바나나가 웃으면? 바나나킥!",
+"왕이 넘어지면? 킹콩!",
+"소금이 죽으면? 염장!",
+"세상에서 가장 뜨거운 과일은? 천도복숭아!",
+"오리가 얼면? 언덕!",
+"자동차를 톡 치면? 카톡!"
+],
+"fortune": [
+"오늘은 미뤘던 일 하나를 끝내면 운이 확 트여요! 행운의 색: 하늘색",
+"동료에게 먼저 인사하면 좋은 소식이 와요. 행운의 숫자: 7",
+"오후에 집중력이 최고예요. 중요한 일은 오후로! 행운의 색: 초록",
+"작은 실수도 금방 수습되는 날! 행운의 숫자: 3",
+"맛있는 점심이 기다리는 날이에요. 행운의 메뉴: 국밥",
+"메일함을 정리하면 좋은 일이 생겨요. 행운의 색: 노랑"
+],
+"angry": [
+"많이 힘드셨구나… 잠깐 심호흡 세 번 같이 해요. 후~",
+"그럴 땐 물 한 잔 마시고 5분만 바람 쐬고 와요. 제가 기다릴게요.",
+"토닥토닥. 오늘 일은 오늘로 끝! 남은 건 제가 챙길게요.",
+"속상한 일 있었군요. 오목이가 옆에 있어요 삐요."
+],
+"drink": [
+"아이스 아메리카노",
+"따뜻한 라떼",
+"바닐라라떼",
+"캐모마일 티",
+"자몽에이드",
+"녹차라떼",
+"콜드브루",
+"레몬에이드",
+"물 한 잔 (제일 좋아요!)"
+],
+"snack": [
+"초코칩 쿠키",
+"견과류 한 줌",
+"바나나",
+"요거트",
+"마카롱",
+"감자칩 조금만",
+"떡",
+"젤리",
+"귤"
+],
+"bye": [
+"오늘도 수고 많았어요! 조심히 들어가세요 삐요~",
+"고생했어요! 내일 또 만나요 👋",
+"푹 쉬고 내일 봐요! 오목이는 둥지에서 기다릴게요."
+],
+"arrive": [
+"좋은 아침이에요! 오늘도 같이 힘내요 삐요!",
+"출근 완료! 오늘 할 일부터 볼까요?",
+"반가워요! 커피 한 잔 하고 시작해요 ☕"
+],
+"lunch": [
+"김치찌개",
+"제육볶음",
+"돈가스",
+"국밥",
+"쌀국수",
+"비빔밥",
+"초밥",
+"파스타",
+"햄버거",
+"마라탕",
+"칼국수",
+"샐러드",
+"짜장면",
+"떡볶이",
+"부대찌개",
+"순두부찌개",
+"냉면",
+"카레"
+]
+},
+"help": [
+[
+"출근했어 · 브리핑해줘 · 퇴근할게",
+"하루 시작·정리"
+],
+[
+"다음 회의 언제야 · 이번 주 일정 · 오늘 빈 시간",
+"일정 더 자세히"
+],
+[
+"보고서 끝났어 · 보고서 내일로 미뤄줘",
+"할 일 완료·미루기·중요 표시"
+],
+[
+"메모장에 프린터 견적 적어줘",
+"메모장(포스트잇)에 바로 적기"
+],
+[
+"3시에 회의 준비 알려줘 · 7시 알람",
+"알림·알람"
+],
+[
+"48000원 3명이서 나누면 · 12만원의 15%",
+"말로 계산"
+],
+[
+"퇴근까지 얼마나 남았어 · 크리스마스까지 며칠",
+"남은 시간·날짜"
+],
+[
+"응원해줘 · 아재개그 · 로또 번호",
+"기분 전환"
+],
+[
+"카톡 켜줘 · 엑셀 열어줘",
+"프로그램·사이트·폴더 열기 (줄임말도 알아들어요)"
+],
+[
+"오늘 일정 뭐야 · 할 일 뭐 남았어",
+"일정·할 일·메일·날씨 알려 주기"
+],
+[
+"25분 집중 · 10분 타이머",
+"집중 타이머 · 알림"
+],
+[
+"1시간 조용히 · 화면 잠가줘",
+"방해 금지 · 화면 잠금"
+],
+[
+"소리 키워줘 · 음소거",
+"볼륨 조절"
+],
+[
+"유튜브 오목눈이 · 맛집 검색해줘",
+"검색 · 번역 · 지도"
+],
+[
+"보고서 금요일까지 할 일에 추가해줘",
+"할 일·일정·메모 추가"
+],
+[
+"점심 뭐 먹지 · 주사위 굴려줘",
+"심심할 때"
+]
+]
+}
