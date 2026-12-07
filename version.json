@@ -1,11 +1,11 @@
 {
- "version": "3.3.1",
- "notes": "로그인 창이 비어 보이던 문제를 고쳤어요.",
+ "version": "3.4.0",
+ "notes": "오목이에게 짹짹 효과음이 생겼어요. (수첩 > 설정 > 오목이 > 효과음에서 끌 수 있어요)",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "7822f72df03e608d4068d2d398694f9081419025a68ff4f1da618b793a56b8d5"
+    "sha256": "7f4a49f463a8e0ab4708a5080c1a78f6ebfb2502f4ba8748e4c2d3b59f93618a"
    },
    {
     "path": "README.txt",
@@ -30,6 +30,30 @@
    {
     "path": "omoki.ico",
     "sha256": "a53a1ac251b50556f579c086869f298a063dd4c59764767379ee95f4c5db1fe6"
+   },
+   {
+    "path": "sounds/chirp_alert.wav",
+    "sha256": "4b5e6a2ff4883370bec56ca773753447645b520be508bbe25a2a29de7dfd635c"
+   },
+   {
+    "path": "sounds/chirp_done.wav",
+    "sha256": "9590bb6286d279b4340270aceb3475e4f9702479f7bf7844f41ccfed53a0ee78"
+   },
+   {
+    "path": "sounds/chirp_happy.wav",
+    "sha256": "88dfb82f85e7cff3c0e597f7b84f3073da41043d07d35034f0ce587ad79855bc"
+   },
+   {
+    "path": "sounds/chirp_hello.wav",
+    "sha256": "7bc35ec12212d0607ccca4ba2bd395d3b5fa0a9fea917c772477e0116a1f9e4c"
+   },
+   {
+    "path": "sounds/chirp_mail.wav",
+    "sha256": "52702f697255353e730dc6c0b76400955cb5290bdb3c487b204070277a70870e"
+   },
+   {
+    "path": "sounds/chirp_oops.wav",
+    "sha256": "2dc3177545b190cc83ae83526d53ddafe8b2576a80082ce26a13bf8e7f6a069f"
    },
    {
     "path": "sprites/blink1.png",
@@ -153,17 +177,41 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "e87c2cfc15db31dad21941a3dd686fa9688589cdfd5fe68276ff4d78280d40a1"
+    "sha256": "79720c4b5210caf395fc195eb85c55dda02a20d622f324fbbb0fc8dcf589292a"
    }
   ]
  },
  "mac": {
-  "version": "3.3.1",
-  "shell": 3,
+  "version": "3.4.0",
+  "shell": 4,
   "res": [
    {
     "path": "core.js",
-    "sha256": "b62cda5a276c1a95140bc7c2ce0c8f33d4366e6b45abbe8df88e94762917de50"
+    "sha256": "459def989b590cce7017b2f4f326252024ebaada1e2a274c90ef99336a719b08"
+   },
+   {
+    "path": "sounds/chirp_alert.wav",
+    "sha256": "4b5e6a2ff4883370bec56ca773753447645b520be508bbe25a2a29de7dfd635c"
+   },
+   {
+    "path": "sounds/chirp_done.wav",
+    "sha256": "9590bb6286d279b4340270aceb3475e4f9702479f7bf7844f41ccfed53a0ee78"
+   },
+   {
+    "path": "sounds/chirp_happy.wav",
+    "sha256": "88dfb82f85e7cff3c0e597f7b84f3073da41043d07d35034f0ce587ad79855bc"
+   },
+   {
+    "path": "sounds/chirp_hello.wav",
+    "sha256": "7bc35ec12212d0607ccca4ba2bd395d3b5fa0a9fea917c772477e0116a1f9e4c"
+   },
+   {
+    "path": "sounds/chirp_mail.wav",
+    "sha256": "52702f697255353e730dc6c0b76400955cb5290bdb3c487b204070277a70870e"
+   },
+   {
+    "path": "sounds/chirp_oops.wav",
+    "sha256": "2dc3177545b190cc83ae83526d53ddafe8b2576a80082ce26a13bf8e7f6a069f"
    },
    {
     "path": "sprites/blink1.png",
@@ -279,7 +327,7 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "e87c2cfc15db31dad21941a3dd686fa9688589cdfd5fe68276ff4d78280d40a1"
+    "sha256": "79720c4b5210caf395fc195eb85c55dda02a20d622f324fbbb0fc8dcf589292a"
    },
    {
     "path": "webapp_url.txt",
@@ -293,7 +341,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "ef2a79c2f7dc37800a73fd9930b307824ce20af920cbc7159323456418e77e6b"
+    "sha256": "f5e3e93e58ffc2a20a3ca53e8025bc50d7c1dccbef4b34e2388aa9bbf8678466"
    },
    {
     "path": "google/Code.gs",
@@ -301,7 +349,7 @@
    },
    {
     "path": "install.command",
-    "sha256": "80b20b2d118c7160d44bacfc7764d76e7795462fb0f9850247fe3bd7313ff5e7"
+    "sha256": "c5355c456ec3c66f858d7035016b516388d39d08a24d80c6d755381284434b8f"
    },
    {
     "path": "res/Omoki.iconset/icon_128x128.png",
@@ -345,7 +393,31 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "b62cda5a276c1a95140bc7c2ce0c8f33d4366e6b45abbe8df88e94762917de50"
+    "sha256": "459def989b590cce7017b2f4f326252024ebaada1e2a274c90ef99336a719b08"
+   },
+   {
+    "path": "res/sounds/chirp_alert.wav",
+    "sha256": "4b5e6a2ff4883370bec56ca773753447645b520be508bbe25a2a29de7dfd635c"
+   },
+   {
+    "path": "res/sounds/chirp_done.wav",
+    "sha256": "9590bb6286d279b4340270aceb3475e4f9702479f7bf7844f41ccfed53a0ee78"
+   },
+   {
+    "path": "res/sounds/chirp_happy.wav",
+    "sha256": "88dfb82f85e7cff3c0e597f7b84f3073da41043d07d35034f0ce587ad79855bc"
+   },
+   {
+    "path": "res/sounds/chirp_hello.wav",
+    "sha256": "7bc35ec12212d0607ccca4ba2bd395d3b5fa0a9fea917c772477e0116a1f9e4c"
+   },
+   {
+    "path": "res/sounds/chirp_mail.wav",
+    "sha256": "52702f697255353e730dc6c0b76400955cb5290bdb3c487b204070277a70870e"
+   },
+   {
+    "path": "res/sounds/chirp_oops.wav",
+    "sha256": "2dc3177545b190cc83ae83526d53ddafe8b2576a80082ce26a13bf8e7f6a069f"
    },
    {
     "path": "res/sprites/blink1.png",
@@ -461,7 +533,7 @@
    },
    {
     "path": "res/ui/index.html",
-    "sha256": "e87c2cfc15db31dad21941a3dd686fa9688589cdfd5fe68276ff4d78280d40a1"
+    "sha256": "79720c4b5210caf395fc195eb85c55dda02a20d622f324fbbb0fc8dcf589292a"
    },
    {
     "path": "res/webapp_url.txt",
@@ -469,11 +541,11 @@
    },
    {
     "path": "scripts/build_app.sh",
-    "sha256": "1efde230e3e5e92a3c9f952c446f36fe5e8c97d450e5155b0a0d5f9401042be7"
+    "sha256": "832b0c439b19e23858808cc3f0ba659bf831a8461089dbe41e87431f9cc9a493"
    },
    {
     "path": "src/App.swift",
-    "sha256": "be5665197684675bc7b2f3f3624e84f79a4db137520f00177670a8d03096b1e9"
+    "sha256": "a0ec6c0dc3f8a4a9f15052d79b4a3d37ba9a5d1c558eb6deb3f20e33550779bc"
    },
    {
     "path": "src/Bird.swift",
@@ -485,7 +557,7 @@
    },
    {
     "path": "src/Core.swift",
-    "sha256": "bb944a738b8fa39fe5e6d6f4e98e125c658e8558e0bb6b62247f34ad9d355b8b"
+    "sha256": "a3f060b6e306000b90a024f3977557862093036444255d3c8cc900871aba612b"
    },
    {
     "path": "src/Hotkey.swift",
@@ -513,7 +585,7 @@
    },
    {
     "path": "src/Updater.swift",
-    "sha256": "19fccae1f79c8d7da21f077048cb3009e92f190ca31a5ebd192d72e511f4e77a"
+    "sha256": "4f6d470b9493050e7ff8c3fbaf4c8c3f523ec34330c0d981b86ead218a9ffb5c"
    },
    {
     "path": "src/Util.swift",

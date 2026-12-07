@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.3.1'
+$AppVersion = '3.4.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -74,7 +74,7 @@ $OldRemFile   = Join-Path $DataDir 'reminders.json'
 $StartupLink  = Join-Path ([Environment]::GetFolderPath('Startup')) 'Omoki.lnk'
 
 $Cfg = @{
-    wander = $true; chatter = $true; scale = 1.0
+    wander = $true; chatter = $true; scale = 1.0; sound = $true
     gasUrl = ''; account = ''; accountName = ''; accountEmail = ''; linkMode = ''; leadMin = 10; mailAlert = $true; syncMin = 3
     briefDate = ''; nudgeDate = ''; hotkey = 'win'
     opacity = 1.0; seasonal = $true; affection = 0; petDate = ''
@@ -824,6 +824,27 @@ function Poll-Fetch([string]$keyx) {
 
 # ---- 방해 금지 ----
 function Test-Quiet { return [bool](Get-QuietReason) }
+
+# --- 효과음 (짹짹). sounds\chirp_<이름>.wav, 방해 금지·회의 중엔 쉼 ---
+$SoundDir = Join-Path $PSScriptRoot 'sounds'
+$Snd = @{ players = @{}; at = @{} }
+function Play-Chirp([string]$name) {
+    if (-not $Cfg.sound) { return }
+    if (Test-Quiet) { return }
+    $now = Get-Date
+    if ($Snd.at.ContainsKey($name) -and ($now - $Snd.at[$name]).TotalSeconds -lt 2) { return }
+    $Snd.at[$name] = $now
+    try {
+        $pl = $Snd.players[$name]
+        if (-not $pl) {
+            $wav = Join-Path $SoundDir ('chirp_' + $name + '.wav')
+            if (-not (Test-Path $wav)) { [System.Media.SystemSounds]::Asterisk.Play(); return }
+            $pl = New-Object System.Media.SoundPlayer $wav
+            $pl.Load(); $Snd.players[$name] = $pl
+        }
+        $pl.Play()
+    } catch { }
+}
 function Get-QuietReason {
     $now = Get-Date
     if ($F.on -and $F.mode -eq 'focus') { return '집중 중' }
@@ -1304,6 +1325,7 @@ function Check-Login {
         $S.events = @(); $S.mails = @(); $S.unread = 0; $S.mailPrimed = $false
         Write-Log ("로그인 완료: {0} ({1})" -f $Cfg.account, $Cfg.accountEmail)
         Notify ("로그인했어요! {0}`n캘린더·메일을 가져올게요." -f $(if ($Cfg.accountName) { $Cfg.accountName + '님' } else { $Cfg.account })) 6
+        Play-Chirp 'hello'
     } elseif ($t.StartsWith('OMOKI_ERR|') -and $Login.err -ne $t) {
         $Login.err = $t
         Send-Toast ($t.Substring(10))
@@ -1394,7 +1416,7 @@ function Handle-GasResult([string]$kind, $ctx, $r) {
             if (-not $Bridge.loginWarned) {
                 $Bridge.loginWarned = $true
                 Show-Bubble ("구글 연결이 끊겼어요.`n" + $err + "`n(눌러서 설정 열기)") 0 'omoki:tab:set'
-                Start-Alert 40
+                Start-Alert 40; Play-Chirp 'oops'
             }
         }
     }
@@ -1417,9 +1439,9 @@ function Handle-GasResult([string]$kind, $ctx, $r) {
         'add' {
             $UI.adding = $false
             if (-not $err) {
-                Notify ("캘린더에 넣었어요!`n· {0} ({1})" -f $ctx.title, $ctx.label) 6
+                Notify ("캘린더에 넣었어요!`n· {0} ({1})" -f $ctx.title, $ctx.label) 6; Play-Chirp 'done'
                 $S.nextSync = Get-Date
-            } else { Notify ("일정을 못 넣었어요.`n" + $err) 8 }
+            } else { Notify ("일정을 못 넣었어요.`n" + $err) 8; Play-Chirp 'oops' }
         }
     }
 }
@@ -1463,7 +1485,7 @@ function Apply-Sync($d) {
         Wake-Up
         Show-Bubble ("새 메일 {0}통이 왔어요!`n{1}{2}`n(눌러서 지메일 열기)" -f $new.Count, ($lines -join "`n"), $more) 15 $url
         Start-Alert 50
-        [System.Media.SystemSounds]::Asterisk.Play()
+        Play-Chirp 'mail'
     }
     $S.mailPrimed = $true
 }
@@ -1766,7 +1788,7 @@ function Get-UiState([string]$mode) {
 
 function Get-SettingsState {
     return @{ leadMin = [int]$Cfg.leadMin; syncMin = [int]$Cfg.syncMin; mailAlert = [bool]$Cfg.mailAlert
-              wander = [bool]$Cfg.wander; chatter = [bool]$Cfg.chatter; startup = [bool](Test-Path $StartupLink); hotkey = [string]$Cfg.hotkey
+              wander = [bool]$Cfg.wander; chatter = [bool]$Cfg.chatter; sound = [bool]$Cfg.sound; startup = [bool](Test-Path $StartupLink); hotkey = [string]$Cfg.hotkey
               dndMeeting = [bool]$Cfg.dndMeeting; dndFrom = [string]$Cfg.dndFrom; dndTo = [string]$Cfg.dndTo
               briefTime = [string]$Cfg.briefTime; wrapTime = [string]$Cfg.wrapTime; wrapOn = [bool]$Cfg.wrapOn; lunchTime = [string]$Cfg.lunchTime; lunchOn = [bool]$Cfg.lunchOn
               stretchMin = [int]$Cfg.stretchMin; waterMin = [int]$Cfg.waterMin; eyeMin = [int]$Cfg.eyeMin; focusMin = [int]$Cfg.focusMin; breakMin = [int]$Cfg.breakMin
@@ -1845,7 +1867,7 @@ function Invoke-Api([string]$path, $j) {
                 $kind = Guess-Kind $text (Parse-When $text)
             }
             switch ($kind) {
-                'memo' { return @{ ok = $true; message = (Add-Memo $text) } }
+                'memo' { Play-Chirp 'done'; return @{ ok = $true; message = (Add-Memo $text) } }
                 'event' {
                     $p = Parse-When $text
                     if ($p.due -and $p.hasTime) { return @{ ok = $true; message = (Add-CalendarEvent $p.title $p.due 60 $false '') } }
@@ -1853,7 +1875,7 @@ function Invoke-Api([string]$path, $j) {
                     if ($p.due) { $form.date = $p.due.ToString('yyyy-MM-dd', $Inv) }
                     return @{ ok = $true; message = '시작 시각을 골라 주세요'; form = $form }
                 }
-                default { return @{ ok = $true; message = (Add-Todo $text) } }
+                default { Play-Chirp 'done'; return @{ ok = $true; message = (Add-Todo $text) } }
             }
         }
         '/api/todo' {
@@ -1863,7 +1885,7 @@ function Invoke-Api([string]$path, $j) {
                     $t = $Todos | Where-Object { $_.id -eq $id } | Select-Object -First 1
                     if (-not $t) { return @{ ok = $false } }
                     $nextWhen = $null
-                    if (-not $t.done) { $nextWhen = Complete-Todo $t }
+                    if (-not $t.done) { $nextWhen = Complete-Todo $t; Play-Chirp 'done' }
                     else { $t.done = $false; $t.doneAt = $null; Remove-Journal 'done' $t.id }
                     Save-Todos
                     if ($t.done) {
@@ -1949,7 +1971,7 @@ function Invoke-Api([string]$path, $j) {
                 Set-HotkeyMode
                 $msg = $(if ($Cfg.hotkey -eq 'win') { '단축키를 Win + Space 로 바꿨어요' } else { '단축키를 Ctrl + Alt + Space 로 바꿨어요' })
             }
-            foreach ($k in @('mailAlert','wander','chatter')) {
+            foreach ($k in @('mailAlert','wander','chatter','sound')) {
                 if ($null -ne $j.$k) { $Cfg[$k] = [bool]$j.$k; $msg = '저장했어요' }
             }
             if (-not $Cfg.wander -and $S.state -in @('walk','fly')) { $S.state = 'idle'; $S.wait = 200 }
@@ -2262,12 +2284,12 @@ function Check-Alerts {
             [void]$S.alerted.Add($base + '|lead')
             Wake-Up
             Show-Bubble ("{0}분 뒤 일정이에요!`n· {1} ({2}{3})" -f [int][Math]::Ceiling($mins), $e.title, $e.start.ToString('HH:mm'), $where) 0 'https://calendar.google.com/'
-            Start-Alert 75; if (-not (Test-Quiet)) { [System.Media.SystemSounds]::Asterisk.Play() }
+            Start-Alert 75; Play-Chirp 'alert'
         } elseif ($mins -le 1 -and $mins -gt -3 -and -not $S.alerted.Contains($base + '|start')) {
             [void]$S.alerted.Add($base + '|start'); [void]$S.alerted.Add($base + '|lead')
             Wake-Up
             Show-Bubble ("지금 시작이에요!`n· {0}{1}" -f $e.title, $where) 0 'https://calendar.google.com/'
-            Start-Alert 75; [System.Media.SystemSounds]::Asterisk.Play()
+            Start-Alert 75; Play-Chirp 'alert'
         }
     }
 
@@ -2282,7 +2304,7 @@ function Check-Alerts {
         if ($S.hidden) { Set-Hidden $false }
         Wake-Up
         Show-Bubble ($parts -join "`n") 0 'omoki:tab:todo'
-        Start-Alert 75; [System.Media.SystemSounds]::Asterisk.Play()
+        Start-Alert 75; Play-Chirp 'alert'
         $S.needRefresh = $true
     }
     # 중요한 할 일: 30분 전에 한 번 더
@@ -2292,7 +2314,7 @@ function Check-Alerts {
         if ($mm -le 30 -and $mm -gt 1 -and -not $S.alerted.Contains($k)) {
             [void]$S.alerted.Add($k)
             Wake-Up; Show-Bubble ("중요한 일이 {0}분 남았어요!`n· {1}" -f [int][Math]::Ceiling($mm), $t.title) 15 'omoki:tab:todo'
-            Start-Alert 50; if (-not (Test-Quiet)) { [System.Media.SystemSounds]::Asterisk.Play() }
+            Start-Alert 50; Play-Chirp 'alert'
         }
     }
     # 반복 할 일: 지난 회차는 다음 회차로
@@ -3376,12 +3398,12 @@ function Tick-Focus {
         $cnt = @($Journal | Where-Object { $_.type -eq 'focus' -and $_.at.Date -eq (Get-Date).Date }).Count
         Wake-Up
         Show-Bubble ("집중 {0}분 끝! 수고했어요. (오늘 {1}번째)`n{2}분 쉬었다가 해요." -f $F.min, $cnt, [int]$Cfg.breakMin) 12
-        Start-Alert 60; [System.Media.SystemSounds]::Asterisk.Play()
+        Start-Alert 60; Play-Chirp 'happy'
     } else {
         $F.on = $false; $fp.Hide()
         Wake-Up
         Show-Bubble "쉬는 시간 끝!`n다시 집중하려면 저를 눌러요. (말풍선 누르기)" 0 'omoki:focus'
-        Start-Alert 40; [System.Media.SystemSounds]::Asterisk.Play()
+        Start-Alert 40; Play-Chirp 'alert'
     }
 }
 
@@ -3449,6 +3471,7 @@ function Pet-Omoki {
     $msg = if ($after -ne $before) { "우리 이제 '$after' 사이예요! 삐요♥" } elseif ($first) { '오늘 처음 쓰다듬어 줬어요! 고마워요♥' } else { $PetLines | Get-Random }
     Show-Bubble $msg 3
     Start-Alert 20
+    Play-Chirp 'happy'
 }
 function On-PetMove {
     if ($S.down -or $S.home -or $S.state -in @('drag', 'fall', 'gohome')) { return }
@@ -3610,7 +3633,7 @@ function Check-PC {
                     if ($pct -le $lv -and $PC.batWarn -gt $lv) {
                         $PC.batWarn = $lv
                         Wake-Up; Show-Bubble ("배터리가 {0}% 남았어요. 충전기를 꽂아 주세요!" -f $pct) 10; Start-Alert 40
-                        [System.Media.SystemSounds]::Exclamation.Play()
+                        Play-Chirp 'oops'
                         break
                     }
                 }
@@ -4066,6 +4089,7 @@ $form.add_Shown({
     $msg = if (Test-GasReady) { '삐요! 오목이 출근했어요.' } else { "삐요! 오목이 출근했어요.`n저를 누르면 수첩이 열려요." }
     Show-Bubble $msg 5
     Start-Alert 40
+    try { Play-Chirp 'hello' } catch { }
     try { Show-UpdatedNote } catch { }
 })
 

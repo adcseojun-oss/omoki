@@ -46,7 +46,7 @@ function fmtNum(d, maxDec) {
 
 // ---------------- 설정 ----------------
 var Cfg = {
-  wander: true, chatter: true, scale: 1.0, gasUrl: '', account: '', accountName: '', accountEmail: '', linkMode: '', leadMin: 10, mailAlert: true, syncMin: 3,
+  wander: true, chatter: true, scale: 1.0, sound: true, gasUrl: '', account: '', accountName: '', accountEmail: '', linkMode: '', leadMin: 10, mailAlert: true, syncMin: 3,
   briefDate: '', nudgeDate: '', hotkey: { code: 49, mods: 2048, label: '⌥ Space' },
   opacity: 1.0, seasonal: true, affection: 0, petDate: '',
   dndMeeting: true, dndFrom: '', dndTo: '', dndUntil: '',
@@ -606,6 +606,13 @@ function removeFrom(list, x) { var i = list.indexOf(x); if (i >= 0) list.splice(
 
 // ---------------- 방해 금지 ----------------
 var F = { on: false, mode: 'focus', endAt: 0, startAt: 0, min: 25 };
+// 효과음 (짹짹): res/sounds/chirp_<이름>.wav, 방해 금지·회의 중엔 쉼
+var SndAt = {};
+function chirp(n) {
+  if (!Cfg.sound || quietReason()) return;
+  var t = Date.now(); if (SndAt[n] && t - SndAt[n] < 2000) return; SndAt[n] = t;
+  N.sound(n);
+}
 function quietReason() {
   var nw = now();
   if (F.on && F.mode === 'focus') return '집중 중';
@@ -651,11 +658,11 @@ function tickFocus() {
     addJournal('focus', '집중 ' + F.min + '분', '', F.min);
     F.mode = 'break'; F.startAt = Date.now(); F.endAt = Date.now() + Cfg.breakMin * 60000;
     N.wake(); bubble('집중 ' + F.min + '분 끝! 수고했어요. (오늘 ' + focusToday() + '번째)\n' + Cfg.breakMin + '분 쉬었다가 해요.', 12);
-    N.alert(60); N.sound('alert');
+    N.alert(60); chirp('happy');
   } else {
     F.on = false; N.pill('', '');
     N.wake(); bubble('쉬는 시간 끝!\n다시 집중하려면 이 말풍선을 눌러요.', 0, 'omoki:focus');
-    N.alert(40); N.sound('alert');
+    N.alert(40); chirp('alert');
   }
 }
 
@@ -686,7 +693,7 @@ function pet() {
   N.hearts();
   var after = bond(Cfg.affection);
   bubble(after !== before ? "우리 이제 '" + after + "' 사이예요! 삐요♥" : first ? '오늘 처음 쓰다듬어 줬어요! 고마워요♥' : rnd(PetLines), 3);
-  N.alert(20);
+  N.alert(20); chirp('happy');
 }
 
 // ---------------- 받아오기 (날씨·환율) ----------------
@@ -769,7 +776,7 @@ function checkPC() {
     else if (Cfg.pcAlert) {
       var lvls = [20, 10];
       for (var i = 0; i < lvls.length; i++) {
-        if (s.bat <= lvls[i] && PC.batWarn > lvls[i]) { PC.batWarn = lvls[i]; N.wake(); bubble('배터리가 ' + s.bat + '% 남았어요. 충전기를 꽂아 주세요!', 10); N.alert(40); N.sound('warn'); break; }
+        if (s.bat <= lvls[i] && PC.batWarn > lvls[i]) { PC.batWarn = lvls[i]; N.wake(); bubble('배터리가 ' + s.bat + '% 남았어요. 충전기를 꽂아 주세요!', 10); N.alert(40); chirp('oops'); break; }
       }
     }
   }
@@ -935,7 +942,7 @@ function onLoginTitle(t) {
     S.syncing = false; S.syncError = null; S.nextSync = Date.now(); Bridge.loginWarned = false;
     S.events = []; S.mails = []; S.unread = 0; S.mailPrimed = false;
     log('로그인 완료: ' + Cfg.account + ' (' + Cfg.accountEmail + ')');
-    notify('로그인했어요! ' + (Cfg.accountName ? Cfg.accountName + '님' : Cfg.account) + '\n캘린더·메일을 가져올게요.', 6);
+    notify('로그인했어요! ' + (Cfg.accountName ? Cfg.accountName + '님' : Cfg.account) + '\n캘린더·메일을 가져올게요.', 6); chirp('hello');
     return true;
   }
   if (t.indexOf('OMOKI_ERR|') === 0 && Login.err !== t) { Login.err = t; sendToast(t.substring(10)); }
@@ -960,7 +967,7 @@ function handleGas(kind, ctx, r) {
     err = String(r.error || '연결 오류');
     if (r.code === 'login' || r.code === 'relogin' || r.code === 'stopped') {
       if (Login.chrome && r.code === 'login' && !hasLink()) err = '브라우저에서 회사 구글 계정 로그인을 마쳐 주세요.';
-      if (!Bridge.loginWarned) { Bridge.loginWarned = true; bubble('구글 연결이 끊겼어요.\n' + err + '\n(눌러서 설정 열기)', 0, 'omoki:tab:set'); N.alert(40); }
+      if (!Bridge.loginWarned) { Bridge.loginWarned = true; bubble('구글 연결이 끊겼어요.\n' + err + '\n(눌러서 설정 열기)', 0, 'omoki:tab:set'); N.alert(40); chirp('oops'); }
     }
   }
   if (kind === 'sync') {
@@ -978,8 +985,8 @@ function handleGas(kind, ctx, r) {
     }
   } else if (kind === 'add') {
     UI.adding = false;
-    if (!err) { notify('캘린더에 넣었어요!\n· ' + ctx.title + ' (' + ctx.label + ')', 6); addJournal('event', '일정 추가: ' + ctx.title); S.nextSync = Date.now(); }
-    else notify('일정을 못 넣었어요.\n' + err, 8);
+    if (!err) { notify('캘린더에 넣었어요!\n· ' + ctx.title + ' (' + ctx.label + ')', 6); chirp('done'); addJournal('event', '일정 추가: ' + ctx.title); S.nextSync = Date.now(); }
+    else { notify('일정을 못 넣었어요.\n' + err, 8); chirp('oops'); }
   }
 }
 function mailName(from) { var m = /^\s*"?([^"<]+?)"?\s*</.exec(from || ''); return m ? m[1].trim() : String(from || '').trim(); }
@@ -999,7 +1006,7 @@ function applySync(d) {
     var lines = fresh.slice(0, 3).map(function (m) { return '· ' + m.subject + ' (' + m.from + ')'; }).join('\n');
     var more = fresh.length > 3 ? '\n외 ' + (fresh.length - 3) + '통' : '';
     var url = fresh.length === 1 ? 'https://mail.google.com/mail/#inbox/' + fresh[0].id : 'https://mail.google.com/mail/#inbox';
-    N.wake(); bubble('새 메일 ' + fresh.length + '통이 왔어요!\n' + lines + more + '\n(눌러서 지메일 열기)', 15, url); N.alert(50); N.sound('alert');
+    N.wake(); bubble('새 메일 ' + fresh.length + '통이 왔어요!\n' + lines + more + '\n(눌러서 지메일 열기)', 15, url); N.alert(50); chirp('mail');
   }
   S.mailPrimed = true;
 }
@@ -1023,10 +1030,10 @@ function checkAlerts() {
     if (mins <= lead && mins > 1 && !S.alerted[base + '|lead']) {
       S.alerted[base + '|lead'] = 1; N.wake();
       bubble(Math.ceil(mins) + '분 뒤 일정이에요!\n· ' + e.title + ' (' + hm(e.start) + where + ')', 0, 'https://calendar.google.com/');
-      N.alert(75); if (!quiet) N.sound('alert');
+      N.alert(75); chirp('alert');
     } else if (mins <= 1 && mins > -3 && !S.alerted[base + '|start']) {
       S.alerted[base + '|start'] = 1; S.alerted[base + '|lead'] = 1; N.wake();
-      bubble('지금 시작이에요!\n· ' + e.title + where, 0, 'https://calendar.google.com/'); N.alert(75); N.sound('alert');
+      bubble('지금 시작이에요!\n· ' + e.title + where, 0, 'https://calendar.google.com/'); N.alert(75); chirp('alert');
     }
   });
   var dueNow = Todos.filter(function (t) { return !t.done && !t.notified && t.hasTime && t.due && t.due <= nw; });
@@ -1037,12 +1044,12 @@ function checkAlerts() {
     if (rem.length) parts.push('알림이에요!\n' + rem.map(function (t) { return '· ' + t.title; }).join('\n'));
     if (nor.length) parts.push('할 일 시간이에요!\n' + nor.map(function (t) { return '· ' + t.title; }).join('\n'));
     if (N.isHidden()) N.setHidden(false);
-    N.wake(); bubble(parts.join('\n'), 0, 'omoki:tab:todo'); N.alert(75); N.sound('alert');
+    N.wake(); bubble(parts.join('\n'), 0, 'omoki:tab:todo'); N.alert(75); chirp('alert');
   }
   Todos.forEach(function (t) {
     if (t.done || !t.pri || !t.hasTime || !t.due || t.remind) return;
     var mm = (t.due - nw) / 60000, k = 'soon|' + t.id + '|' + t.due.toISOString();
-    if (mm <= 30 && mm > 1 && !S.alerted[k]) { S.alerted[k] = 1; N.wake(); bubble('중요한 일이 ' + Math.ceil(mm) + '분 남았어요!\n· ' + t.title, 15, 'omoki:tab:todo'); N.alert(50); if (!quiet) N.sound('alert'); }
+    if (mm <= 30 && mm > 1 && !S.alerted[k]) { S.alerted[k] = 1; N.wake(); bubble('중요한 일이 ' + Math.ceil(mm) + '분 남았어요!\n· ' + t.title, 15, 'omoki:tab:todo'); N.alert(50); chirp('alert'); }
   });
   var rolled = false, today = dOnly(nw);
   Todos.forEach(function (t) {
@@ -1110,7 +1117,7 @@ function showUpdatedNote() {
 
 // ---------------- 수첩 화면 상태 ----------------
 function settingsState() {
-  return { leadMin: Cfg.leadMin, syncMin: Cfg.syncMin, mailAlert: !!Cfg.mailAlert, wander: !!Cfg.wander, chatter: !!Cfg.chatter, startup: !!N.isStartup(),
+  return { leadMin: Cfg.leadMin, syncMin: Cfg.syncMin, mailAlert: !!Cfg.mailAlert, wander: !!Cfg.wander, chatter: !!Cfg.chatter, sound: !!Cfg.sound, startup: !!N.isStartup(),
     hotkey: Cfg.hotkey.label, dndMeeting: !!Cfg.dndMeeting, dndFrom: Cfg.dndFrom, dndTo: Cfg.dndTo, briefTime: Cfg.briefTime, wrapTime: Cfg.wrapTime, wrapOn: !!Cfg.wrapOn,
     lunchTime: Cfg.lunchTime, lunchOn: !!Cfg.lunchOn, stretchMin: Cfg.stretchMin, waterMin: Cfg.waterMin, eyeMin: Cfg.eyeMin, focusMin: Cfg.focusMin, breakMin: Cfg.breakMin,
     city: Cfg.city, weatherOn: !!Cfg.weatherOn, pcAlert: !!Cfg.pcAlert, clipHistory: !!Cfg.clipHistory, snipPaste: !!Cfg.snipPaste, seasonal: !!Cfg.seasonal,
@@ -1201,7 +1208,7 @@ function apiCall(path, j) {
         case 'toggle': {
           if (!t) return { ok: false };
           var nextWhen = null;
-          if (!t.done) nextWhen = completeTodo(t); else { t.done = false; t.doneAt = null; removeJournal('done', t.id); }
+          if (!t.done) { nextWhen = completeTodo(t); chirp('done'); } else { t.done = false; t.doneAt = null; removeJournal('done', t.id); }
           saveTodos();
           if (t.done) {
             var left = Todos.filter(function (x) { return !x.done && x.due && dOnly(x.due) <= dOnly(now()); }).length;
@@ -1321,7 +1328,7 @@ function apiSettings(j) {
     if (!N.setHotkey(hk.code, hk.mods)) { N.setHotkey(Cfg.hotkey.code, Cfg.hotkey.mods); return { ok: false, message: '그 단축키는 다른 앱이 쓰고 있어요. 다른 조합을 골라 주세요.' }; }
     Cfg.hotkey = hk; msg = '단축키를 ' + hk.label + ' 로 바꿨어요';
   }
-  var bools = ['mailAlert', 'wander', 'chatter', 'dndMeeting', 'wrapOn', 'lunchOn', 'weatherOn', 'pcAlert', 'clipHistory', 'snipPaste', 'seasonal', 'autoUpdate', 'onboarded'];
+  var bools = ['mailAlert', 'wander', 'chatter', 'sound', 'dndMeeting', 'wrapOn', 'lunchOn', 'weatherOn', 'pcAlert', 'clipHistory', 'snipPaste', 'seasonal', 'autoUpdate', 'onboarded'];
   for (i = 0; i < bools.length; i++) { k = bools[i]; if (j[k] !== undefined && j[k] !== null) { Cfg[k] = !!j[k]; msg = '저장했어요'; } }
   if (j.clipHistory === false) Clip = [];
   var lims = { stretchMin: [0, 240], waterMin: [0, 240], eyeMin: [0, 120], focusMin: [5, 120], breakMin: [1, 60] };
@@ -1370,14 +1377,14 @@ function quickSubmitObj(text, kind, fromNotebook) {
     if (a) { var r = runAction(a, fromNotebook); return { ok: !r.fail, message: r.message, hide: !!r.hide, fail: !!r.fail, paste: !!r.paste }; }
     kind = guessKind(text, parseWhen(text));
   }
-  if (kind === 'memo') return { ok: true, message: addMemo(text) };
+  if (kind === 'memo') { chirp('done'); return { ok: true, message: addMemo(text) }; }
   if (kind === 'event') {
     var p = parseWhen(text);
     if (p.due && p.hasTime) return { ok: true, message: addCalendarEvent(p.title, p.due, 60, false, '') };
     var form = { title: p.title }; if (p.due) form.date = ymd(p.due);
     return { ok: true, message: '시작 시각을 골라 주세요', form: form };
   }
-  return { ok: true, message: addTodo(text) };
+  chirp('done'); return { ok: true, message: addTodo(text) };
 }
 
 // ---------------- Swift 가 부르는 입구 ----------------
@@ -1406,6 +1413,7 @@ var core = {
   quickPreview: function (text, kind) { try { return JSON.stringify(quickPreviewObj(text, kind)); } catch (e) { log('미리보기 오류: ' + e); return '{}'; } },
   quickSubmit: function (text, kind) { try { return JSON.stringify(quickSubmitObj(String(text || '').trim(), kind, false)); } catch (e) { log('입력 오류: ' + e); return JSON.stringify({ fail: true, message: '처리하지 못했어요' }); } },
   bridgePop: bridgePop,
+  chirp: chirp,
   onLinkResult: onLinkResult,
   onLoginTitle: onLoginTitle,
   onLoginClosed: function () { Login.open = false; },

@@ -39,7 +39,7 @@ NEW="$APP.new"
 rm -rf "$NEW"
 mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources"
 cp build/Omoki "$NEW/Contents/MacOS/Omoki"
-cp -R res/ui res/sprites res/core.js "$NEW/Contents/Resources/"
+cp -R res/ui res/sprites res/sounds res/core.js "$NEW/Contents/Resources/"
 [ -f res/webapp_url.txt ] && cp res/webapp_url.txt "$NEW/Contents/Resources/"
 iconutil -c icns res/Omoki.iconset -o "$NEW/Contents/Resources/Omoki.icns" 2>/dev/null
 

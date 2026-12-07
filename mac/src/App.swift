@@ -54,6 +54,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let gas = (cfg["gas"] as? Bool) ?? false
         bubble.show(gas ? "삐요! 오목이 출근했어요." : "삐요! 오목이 출근했어요.\n저를 누르면 수첩이 열려요. 빠른 입력은 \(hotkeyLabel)", seconds: 6, url: "")
         bird.startAlert(40)
+        Core.shared.call("chirp", ["hello"])
         writeLog("오목이 시작 (맥)")
     }
 

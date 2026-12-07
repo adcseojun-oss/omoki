@@ -19,7 +19,7 @@ APP="$OUT/Omoki.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp build/Omoki "$APP/Contents/MacOS/Omoki"
-cp -R res/ui res/sprites res/core.js "$APP/Contents/Resources/"
+cp -R res/ui res/sprites res/sounds res/core.js "$APP/Contents/Resources/"
 [ -f res/webapp_url.txt ] && cp res/webapp_url.txt "$APP/Contents/Resources/"
 iconutil -c icns res/Omoki.iconset -o "$APP/Contents/Resources/Omoki.icns" || true
 cat > "$APP/Contents/Info.plist" <<PLIST

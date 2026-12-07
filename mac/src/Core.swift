@@ -36,7 +36,7 @@ final class Core {
         let showNotebook: @convention(block) () -> Void = { app.bird.wake(); app.notebook.open() }
         let hideNotebook: @convention(block) () -> Void = { app.notebook.hide() }
         let hideQuick: @convention(block) () -> Void = { app.quick.hide() }
-        let sound: @convention(block) (String) -> Void = { n in NSSound(named: n == "warn" ? "Basso" : "Glass")?.play() }
+        let sound: @convention(block) (String) -> Void = { n in Core.shared.playChirp(n) }
         let clipSet: @convention(block) (String) -> Bool = { Sys.shared.clipSet($0) }
         let open: @convention(block) (String) -> Bool = { Sys.shared.open($0) }
         let openBrowser: @convention(block) (String) -> Void = { Sys.shared.openBrowser($0) }
@@ -116,6 +116,19 @@ final class Core {
         return s.isEmpty ? "{\"ok\":false}" : s
     }
     func bridgePop() -> String { return str("bridgePop") }
+
+    // 효과음 (짹짹): res/sounds/chirp_<이름>.wav
+    private var sounds: [String: NSSound] = [:]
+    func playChirp(_ n: String) {
+        let url = Paths.res.appendingPathComponent("sounds/chirp_\(n).wav")
+        if let s = sounds[n] ?? NSSound(contentsOf: url, byReference: false) {
+            sounds[n] = s
+            if s.isPlaying { s.stop() }
+            s.play()
+        } else {
+            NSSound(named: n == "oops" ? "Basso" : "Glass")?.play()
+        }
+    }
     func quickPreview(_ text: String, _ kind: String) -> String { return str("quickPreview", [text, kind]) }
     func quickSubmit(_ text: String, _ kind: String) -> String { return str("quickSubmit", [text, kind]) }
     func bubbleClick(_ url: String) { call("bubbleClick", [url]) }
