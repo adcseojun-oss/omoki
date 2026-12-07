@@ -3,7 +3,7 @@ name: code-check
 on:
   push:
     branches: [android]
-    paths: ['windows/**', 'mac/res/**', '.github/workflows/check.yml']
+    paths: ['windows/**', 'mac/res/**', 'tools/**', '.github/workflows/check.yml']
   workflow_dispatch:
 
 jobs:
@@ -21,6 +21,9 @@ jobs:
           $a = Get-Content windows/ui/assistant.json -Raw | ConvertFrom-Json
           $bad = 0; foreach ($it in $a.intents) { try { [void][regex]::new($it.re, 'IgnoreCase') } catch { "BAD $($it.id): $_"; $bad++ } }
           "intents: $($a.intents.Count), bad: $bad"; if ($bad) { exit 1 }
+      - name: 윈도우 엔진 시험 (말로 시키기·동기화)
+        shell: pwsh
+        run: ./tools/test_ps.ps1
       - name: 자바스크립트 문법 검사
         run: |
           node -e "new Function(require('fs').readFileSync('mac/res/core.js','utf8')); console.log('core.js OK')"
