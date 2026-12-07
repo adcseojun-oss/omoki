@@ -42,7 +42,7 @@ object Store {
     fun prefInt(k: String, def: Int): Int = prefs.optInt(k, def)
     fun prefBool(k: String, def: Boolean): Boolean = prefs.optBoolean(k, def)
     fun setPref(k: String, v: Any?) { prefs.put(k, v ?: JSONObject.NULL); savePrefs() }
-    fun setRates(r: Map<String, Double>) { rates = r; ratesAt = System.currentTimeMillis(); prefs.put("rates", JSONObject(r)); prefs.put("ratesAt", ratesAt); savePrefs() }
+    fun saveRates(r: Map<String, Double>) { rates = r; ratesAt = System.currentTimeMillis(); prefs.put("rates", JSONObject(r)); prefs.put("ratesAt", ratesAt); savePrefs() }
     private fun savePrefs() { try { prefsFile.writeText(prefs.toString()) } catch (_: Exception) { } }
 
     private fun load(o: JSONObject): AppState {

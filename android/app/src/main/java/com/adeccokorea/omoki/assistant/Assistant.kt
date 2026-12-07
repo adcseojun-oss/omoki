@@ -235,7 +235,7 @@ class Assistant(private val ctx: Context) {
         if (Regex("\\d").containsMatchIn(t)) {
             var rates = Store.rates
             if (Regex("(달러|달라|불|usd|\\$|엔|jpy|유로|eur|€|위안|cny|파운드화|gbp|원화)", RegexOption.IGNORE_CASE).containsMatchIn(t) && (rates == null || System.currentTimeMillis() - Store.ratesAt > 12 * 3600_000)) {
-                com.adeccokorea.omoki.data.Api.fetchRates()?.let { Store.setRates(it); rates = it }
+                com.adeccokorea.omoki.data.Api.fetchRates()?.let { Store.saveRates(it); rates = it }
             }
             Kt.tryConvert(t, rates)?.let { return Reply(it.first) }
         }
