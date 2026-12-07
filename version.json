@@ -13,7 +13,7 @@
    },
    {
     "path": "google/Code.gs",
-    "sha256": "42a1f29127e7e8d4d6bb8c6ed003ff2a766a81b52872d29f8868ef443a9b6d5d"
+    "sha256": "d680be51d9898b05051ee7da66b723f7300c3041dbd41a832acf80a4f6ce431f"
    },
    {
     "path": "google/SETUP_GOOGLE.txt",
@@ -289,7 +289,7 @@
    },
    {
     "path": "google/Code.gs",
-    "sha256": "42a1f29127e7e8d4d6bb8c6ed003ff2a766a81b52872d29f8868ef443a9b6d5d"
+    "sha256": "d680be51d9898b05051ee7da66b723f7300c3041dbd41a832acf80a4f6ce431f"
    },
    {
     "path": "install.command",
