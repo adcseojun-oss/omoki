@@ -688,7 +688,7 @@ function renderSet(){
       <div class="section"><div class="sec-head"><h2>업데이트</h2></div><div class="form">
       <div id="updStatus" class="status-line"></div>
       <div class="actions" style="margin:0"><button class="btn" data-act="updCheck">지금 확인</button>${S.update && S.update.url ? `<button class="btn primary" data-act="updOpen">새 버전 받기</button>` : ''}</div>
-      <div class="note">${IS_MAC() ? '새 버전이 나오면 알려줘요. 받은 뒤 install.command 를 다시 실행하면 돼요.' : '새 버전이 나오면 오목이가 알아서 받아서 다시 켜져요. 할 일·메모·설정은 그대로예요.'}</div></div></div>`;
+      <div class="note">새 버전이 나오면 오목이가 알아서 받아서 다시 켜져요. 할 일·메모·설정은 그대로예요.${IS_MAC() ? ' (앱 뼈대가 바뀐 버전은 맥에서 1~2분 동안 조용히 다시 만들어요)' : ''}</div></div></div>`;
     formBuilt = 'set';
   }
   if ($('hkNow')) $('hkNow').textContent = '지금 단축키: ' + hkLabel();
@@ -698,7 +698,7 @@ function renderSet(){
   if ($('rgScaleV')){ $('rgScaleV').textContent = $('rgScale').value + '%'; $('rgOpV').textContent = $('rgOp').value + '%'; }
   const us = $('updStatus');
   if (us){ const u = S.update || {}; us.className = 'status-line' + (u.url ? ' ok' : ''); us.textContent = `지금 버전 v${S.version || '?'}` + (u.status ? ' · ' + u.status : '') + (u.lastCheck ? ` (확인 ${u.lastCheck})` : ''); }
-  $('swCard').innerHTML = sw('autoUpdate', '자동 업데이트', IS_MAC() ? '새 버전이 나오면 알려줘요' : '새 버전이 나오면 알아서 받아서 바꿔요') + sw('mailAlert', '새 메일 알림', '새 메일이 오면 제목을 말풍선으로 알려줘요')
+  $('swCard').innerHTML = sw('autoUpdate', '자동 업데이트', '새 버전이 나오면 알아서 받아서 바꿔요') + sw('mailAlert', '새 메일 알림', '새 메일이 오면 제목을 말풍선으로 알려줘요')
     + sw('dndMeeting', '회의 중엔 조용히', '캘린더 일정이 진행 중이면 방해 금지로 바뀌어요')
     + sw('wrapOn', '하루 마무리 요약', '정한 시간에 오늘 한 일과 내일 일정을 알려줘요')
     + sw('lunchOn', '점심 알림', '평일 점심시간에 알려줘요')

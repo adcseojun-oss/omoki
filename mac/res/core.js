@@ -53,7 +53,7 @@ var Cfg = {
   briefTime: '08:30', wrapTime: '17:30', wrapOn: true, lunchTime: '11:50', lunchOn: true, lunchDate: '', nightDate: '',
   stretchMin: 60, waterMin: 90, eyeMin: 0, focusMin: 25, breakMin: 5,
   city: '서울', geoCity: '', lat: null, lon: null, weatherOn: true,
-  pcAlert: true, diskWarnDate: '', clipHistory: true, snipPaste: true, backupAt: '', autoUpdate: true, onboarded: false
+  pcAlert: true, diskWarnDate: '', clipHistory: true, snipPaste: true, backupAt: '', autoUpdate: true, onboarded: false, lastVersion: '', updateNotes: ''
 };
 (function () { var j = loadJson('settings.json', null); if (j) for (var k in j) Cfg[k] = j[k]; })();
 if (!String(Cfg.gasUrl || '').trim()) { try { var wu = String(N.resText('webapp_url.txt') || '').trim(); if (/^https:\/\/script\.google\.com\/.+\/exec$/.test(wu)) Cfg.gasUrl = wu; } catch (e) { } }
@@ -1040,24 +1040,14 @@ function checkAlerts() {
   }
 }
 
-// ---------------- 업데이트 확인 (맥은 알려주기만) ----------------
-var Upd = { status: '', latest: '', url: '', lastCheck: null, nextCheck: Date.now() + 90000, manual: false };
-function verNum(v) { return String(v || '0').split('.').map(function (x) { return +x || 0; }).reduce(function (a, b) { return a * 1000 + b; }, 0); }
-function checkUpdate(manual) { Upd.manual = manual; Upd.status = '확인하는 중...'; startFetch('ver', 'https://raw.githubusercontent.com/adcseojun-oss/omoki/main/version.json?t=' + Date.now()); }
-function tickUpdate() {
-  if (Cfg.autoUpdate && Date.now() >= Upd.nextCheck) { Upd.nextCheck = Date.now() + 6 * 3600000; checkUpdate(false); }
-  var r = pollFetch('ver'); if (!r) return;
-  Upd.lastCheck = now();
-  if (!r.ok) { Upd.status = '업데이트 서버에 연결하지 못했어요'; if (Upd.manual) notify('업데이트를 확인하지 못했어요. (인터넷 확인)', 4); return; }
-  try {
-    var v = JSON.parse(r.text), mv = (v.mac && v.mac.version) || v.version;
-    Upd.latest = mv;
-    if (verNum(mv) > verNum(N.appVersion())) {
-      Upd.url = (v.mac && v.mac.download) || 'https://github.com/adcseojun-oss/omoki';
-      Upd.status = '새 버전 v' + mv + ' 이 나왔어요';
-      if (Cfg.lastNotified !== mv || Upd.manual) { Cfg.lastNotified = mv; saveSettings(); N.wake(); bubble('오목이 새 버전 v' + mv + ' 이 나왔어요!\n' + (v.notes || '') + '\n(눌러서 받기 → install.command 다시 실행)', 15, Upd.url); N.alert(40); }
-    } else { Upd.url = ''; Upd.status = '최신 버전이에요'; if (Upd.manual) notify('최신 버전이에요! (v' + N.appVersion() + ')', 4); }
-  } catch (e) { Upd.status = '업데이트 정보를 읽지 못했어요'; }
+// ---------------- 업데이트 (실제 작업은 Swift Updater) ----------------
+function noteUpdate(notes) { Cfg.updateNotes = String(notes || ''); saveSettings(); }
+function showUpdatedNote() {
+  var v = N.appVersion();
+  if (Cfg.lastVersion === v) return;
+  var first = !Cfg.lastVersion; Cfg.lastVersion = v; saveSettings();
+  if (first) return;
+  bubble('오목이가 v' + v + ' 으로 업데이트됐어요!' + (Cfg.updateNotes ? '\n' + Cfg.updateNotes : ''), 12, 'omoki:tab:set'); N.alert(40);
 }
 
 // ---------------- 수첩 화면 상태 ----------------
@@ -1107,7 +1097,7 @@ function uiState() {
     links: Links, snips: Snips,
     clips: Clip.map(function (c) { return { id: c.id, text: c.text.length > 400 ? c.text.slice(0, 400) + '…' : c.text, at: hm(c.at) }; }),
     bond: bond(Cfg.affection), affection: Cfg.affection,
-    version: N.appVersion(), update: { status: Upd.status, latest: Upd.latest, lastCheck: Upd.lastCheck ? hm(Upd.lastCheck) : '', url: Upd.url }
+    version: N.appVersion(), update: (function () { try { return JSON.parse(N.updateState()); } catch (e) { return {}; } })()
   };
   UI.nav = null; UI.prefill = null;
   return st;
@@ -1253,7 +1243,7 @@ function apiCall(path, j) {
         case 'folder': N.openDataDir(); return { ok: true };
       }
       return logData();
-    case '/api/update': if (j.op === 'open') { if (Upd.url) N.open(Upd.url); return { ok: true }; } checkUpdate(true); return { ok: true, message: '새 버전이 있는지 확인할게요' };
+    case '/api/update': N.updateCheck(true); return { ok: true, message: '새 버전이 있는지 확인할게요' };
     case '/api/weather': Wx.nextTry = 0; Wx.err = null; return { ok: true, message: '날씨를 새로 받아올게요' };
   }
   return { ok: false, message: '알 수 없는 요청' };
@@ -1345,7 +1335,7 @@ var core = {
       function () { if (S.tick % 5 === 0) checkLife(); },
       function () { if (S.tick % 30 === 3) checkPC(); },
       function () { if (S.tick === 6) { requestRates(); getApps(); } },
-      function () { tickUpdate(); }
+      function () { if (S.tick === 4) showUpdatedNote(); }
     ];
     for (var i = 0; i < steps.length; i++) { try { steps[i](); } catch (e) { if (S.tick < 3600 || S.tick % 600 === 0) log('tick 오류(' + i + '): ' + e + ' ' + (e.stack || '')); } }
   },
@@ -1353,6 +1343,7 @@ var core = {
   quickSubmit: function (text, kind) { try { return JSON.stringify(quickSubmitObj(String(text || '').trim(), kind, false)); } catch (e) { log('입력 오류: ' + e); return JSON.stringify({ fail: true, message: '처리하지 못했어요' }); } },
   bridgePop: bridgePop,
   bubbleClick: function (url) { var m = /^omoki:tab:(\w+)$/.exec(url); if (m) openNotebook(m[1]); else if (url === 'omoki:focus') startFocus(0); else if (url && url.indexOf('omoki:') !== 0) N.open(url); },
+  noteUpdate: noteUpdate,
   onClip: onClip, onCapture: onCapture, onFetch: onFetch, pet: pet,
   focusOn: function () { return F.on && F.mode === 'focus'; },
   focusRunning: function () { return F.on; },
@@ -1362,6 +1353,6 @@ var core = {
   capture: startCapture,
   sync: function () { if (gasReady()) { S.syncing = false; startSync(); bubble('일정이랑 메일 확인해 볼게요!', 3); } else openNotebook('set'); },
   openNotebook: openNotebook,
-  config: function () { return JSON.stringify({ wander: !!Cfg.wander, chatter: !!Cfg.chatter, scale: Cfg.scale, opacity: Cfg.opacity, seasonal: !!Cfg.seasonal, hotkey: Cfg.hotkey, focusMin: Cfg.focusMin, gas: gasReady() }); },
+  config: function () { return JSON.stringify({ autoUpdate: !!Cfg.autoUpdate, wander: !!Cfg.wander, chatter: !!Cfg.chatter, scale: Cfg.scale, opacity: Cfg.opacity, seasonal: !!Cfg.seasonal, hotkey: Cfg.hotkey, focusMin: Cfg.focusMin, gas: gasReady() }); },
   setBool: function (k, v) { Cfg[k] = !!v; saveSettings(); }
 };

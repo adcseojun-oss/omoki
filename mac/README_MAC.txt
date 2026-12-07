@@ -7,10 +7,9 @@
 - 처음 한 번: 개발자 도구(Command Line Tools) 설치
 
 설치 (처음 한 번)
-1. https://github.com/adcseojun-oss/omoki/archive/refs/heads/main.zip 을 받아서 압축을 푸세요.
-   (다운로드 폴더에 omoki-main 폴더가 생겨요)
+1. 이 폴더(OmokiMac)를 다운로드 폴더 등에 압축 풀어 두세요.
 2. '터미널' 앱을 열고 아래를 붙여 넣은 뒤 Enter 를 누르세요.
-     cd ~/Downloads/omoki-main/mac && bash install.command
+     cd ~/Downloads/OmokiMac && bash install.command
    (폴더 위치가 다르면 cd 뒤의 경로만 바꿔 주세요)
 3. "개발자 도구가 필요해요"라고 나오면 뜨는 창에서 [설치]를 누르고,
    설치가 끝나면 2번을 한 번 더 하세요.
@@ -18,7 +17,7 @@
    앱은 ~/Applications/Omoki.app 에 설치돼요. (관리자 비밀번호는 필요 없어요)
 
 업데이트
-- 새 버전이 나오면 오목이가 알려줘요. 위 1~2번을 다시 하면 돼요.
+- 새 OmokiMac 폴더를 받아서 install.command 를 다시 실행하면 돼요.
   할 일·메모·설정은 그대로 남아요. (~/Library/Application Support/Omoki)
 
 처음에 뜰 수 있는 허용 창
@@ -34,11 +33,14 @@
 - 수첩 > 설정 > [단축키 바꾸기] 를 누르고 원하는 조합을 누르면 바로 바뀌어요.
 - 두 번 연달아 누르면 수첩이 열려요.
 
-구글 캘린더 · 지메일 연결
-- 팀에서 공유한 웹앱 주소를 수첩 > 설정 > 웹앱 주소에 붙여 넣고 [연결하기]
-- 같은 계정으로 윈도우 오목이도 쓰고 있다면: Apps Script 편집기에서 allowNewDevice 를 실행하고
-  10분 안에 맥에서 [연결하기] 를 누르세요.
-- 자세한 내용은 google/Code.gs 위쪽 설명과 윈도우 폴더의 google/SETUP_GOOGLE.txt 참고
+구글 캘린더 · 지메일 연결 (윈도우 오목이와 같이 쓰기)
+윈도우 오목이가 이미 연결돼 있어서, 맥을 추가로 연결하려면 한 번만 아래를 해 주세요.
+1. 구글 Apps Script 편집기에서 Code.gs 내용을 이 폴더의 google/Code.gs 로 바꿔 붙여 넣고 저장
+2. [배포] → [배포 관리] → 연필(수정) → 버전: '새 버전' → [배포]
+   (웹앱 주소는 그대로예요. 윈도우 오목이도 계속 돼요)
+3. 편집기 위쪽 함수 목록에서 allowNewDevice 를 고르고 [실행]
+4. 10분 안에 맥 오목이 수첩 > 설정 > [연결하기] 를 누르세요.
+   (웹앱 주소는 미리 채워져 있어요)
 
 윈도우판과 다른 점
 - 단축키: Win+Space 대신 직접 정하는 단축키 (기본 ⌥ Space)

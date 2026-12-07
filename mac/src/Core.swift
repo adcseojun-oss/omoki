@@ -72,7 +72,9 @@ final class Core {
         let dictate: @convention(block) () -> Void = { app.notebook.dictate() }
         let axTrusted: @convention(block) () -> Bool = { Sys.shared.axTrusted() }
         let askAx: @convention(block) () -> Void = { Sys.shared.askAx() }
-        let appVersion: @convention(block) () -> String = { (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0" }
+        let appVersion: @convention(block) () -> String = { Updater.shared.currentVersion }
+        let updateState: @convention(block) () -> String = { Updater.shared.stateJSON() }
+        let updateCheck: @convention(block) (Bool) -> Void = { m in Updater.shared.check(manual: m) }
         let resText: @convention(block) (String) -> String = { n in (try? String(contentsOf: Paths.res.appendingPathComponent(n), encoding: .utf8)) ?? "" }
 
         put("log", log); put("readFile", readFile); put("writeFile", writeFile); put("bubble", bubble); put("alert", alert)
@@ -84,7 +86,7 @@ final class Core {
         put("makeZip", makeZip); put("pill", pill); put("hearts", hearts); put("seasonCheck", seasonCheck); put("configChanged", configChanged)
         put("setHotkey", setHotkey); put("setStartup", setStartup); put("isStartup", isStartup); put("appList", appList)
         put("secretGet", secretGet); put("secretSet", secretSet); put("port", port); put("key", key); put("ensureBridge", ensureBridge)
-        put("uiVer", uiVer); put("dictate", dictate); put("axTrusted", axTrusted); put("askAx", askAx); put("resText", resText); put("appVersion", appVersion)
+        put("uiVer", uiVer); put("dictate", dictate); put("axTrusted", axTrusted); put("askAx", askAx); put("resText", resText); put("appVersion", appVersion); put("updateState", updateState); put("updateCheck", updateCheck)
         ctx.setObject(native, forKeyedSubscript: "native" as NSString)
 
         guard let src = try? String(contentsOf: Paths.res.appendingPathComponent("core.js"), encoding: .utf8) else {

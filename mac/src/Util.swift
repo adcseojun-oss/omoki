@@ -8,7 +8,8 @@ enum Paths {
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }()
-    static var res: URL { return Bundle.main.resourceURL ?? URL(fileURLWithPath: ".") }
+    // 자동 업데이트로 받은 파일이 있으면 그쪽을 먼저 써요
+    static var res: URL { return Updater.shared.appReady ? Updater.shared.appDir : (Bundle.main.resourceURL ?? URL(fileURLWithPath: ".")) }
     static var sprites: URL { return res.appendingPathComponent("sprites", isDirectory: true) }
     static var ui: URL { return res.appendingPathComponent("ui", isDirectory: true) }
     static var shots: URL {

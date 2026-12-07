@@ -42,6 +42,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if self.notebook.win == nil { self.notebook.prepare(port: self.server.port, key: self.server.key) }
         }
         server.start()
+        Updater.shared.start()
 
         animTimer = Timer(timeInterval: 0.04, repeats: true) { [weak self] _ in self?.onAnim() }
         coreTimer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in self?.onSecond() }
@@ -132,6 +133,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item(focusRunning ? "집중 타이머 끄기" : "집중 타이머 시작 (\((cfg["focusMin"] as? NSNumber)?.intValue ?? 25)분)", #selector(mFocus)))
         menu.addItem(item(Core.shared.bool("dndActive") ? "방해 금지 끄기" : "1시간 동안 조용히", #selector(mDnd)))
         menu.addItem(item("화면 캡처해서 메모", #selector(mCapture)))
+        menu.addItem(item("업데이트 확인", #selector(mUpdate)))
         menu.addItem(.separator())
         menu.addItem(item("돌아다니기", #selector(mWander), (cfg["wander"] as? Bool) ?? true))
         menu.addItem(item("가끔 말 걸기", #selector(mChatter), (cfg["chatter"] as? Bool) ?? true))
@@ -151,6 +153,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func mFocus() { Core.shared.call("toggleFocus") }
     @objc func mDnd() { Core.shared.call("dndMenu") }
     @objc func mCapture() { Core.shared.call("capture") }
+    @objc func mUpdate() { Updater.shared.check(manual: true); bubble.show("새 버전이 있는지 확인할게요!", seconds: 3, url: "") }
     @objc func mWander() { let v = !((Core.shared.config()["wander"] as? Bool) ?? true); Core.shared.call("setBool", ["wander", v]); applyConfig() }
     @objc func mChatter() { let v = !((Core.shared.config()["chatter"] as? Bool) ?? true); Core.shared.call("setBool", ["chatter", v]) }
     @objc func mStartup() {

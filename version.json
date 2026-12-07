@@ -1,11 +1,11 @@
 {
- "version": "3.2.0",
- "notes": "자동 업데이트, 화면 캡처 개선, 첫 실행 안내가 생겼어요.",
+ "version": "3.2.1",
+ "notes": "맥 자동 업데이트가 생겼어요.",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "8b17ab92f92a9c8298c69faa8b84bbefc558b8d86df3e2f3f86a4a8a829c3449"
+    "sha256": "a8d89202a86679c9b797fb9db70aab262602137691f490f39bf0d94e195babaf"
    },
    {
     "path": "README.txt",
@@ -149,12 +149,360 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "d2753e94d762197100699ecc6a3e04e66534a65fc8baed3102b2bea05f8bed50"
+    "sha256": "2f807ba5d44512a4ee62e0074d5fd2eb279b53594efb546b26e99a915f4c8d58"
    }
   ]
  },
  "mac": {
-  "version": "3.2.0",
-  "download": "https://github.com/adcseojun-oss/omoki/archive/refs/heads/main.zip"
+  "version": "3.2.1",
+  "shell": 1,
+  "res": [
+   {
+    "path": "core.js",
+    "sha256": "c6acff55fc29e55adde6bdd40d357a2f5ffb4831d89935e099a9a5d412a6dc2c"
+   },
+   {
+    "path": "sprites/blink1.png",
+    "sha256": "218a791248aa97e48344330ef4aff2220570f0f1c1bd3cbf0647d35ae2da4b06"
+   },
+   {
+    "path": "sprites/blink2.png",
+    "sha256": "8bcfb090d9eff07fa8a2a749934ec50c02954de84d647cda098f20908f95862f"
+   },
+   {
+    "path": "sprites/blink3.png",
+    "sha256": "f67bc57683265eb05136ef9d54507c42acfd973259c38f188bdcc2f42a5df053"
+   },
+   {
+    "path": "sprites/blink4.png",
+    "sha256": "92a53f1985dc53a29b6dfdfd987ce75285b224f30c9f7765975af8c014bc721b"
+   },
+   {
+    "path": "sprites/flap1.png",
+    "sha256": "f61757792f89b7f7464fbdb97d465d5261343dc3ed5b23353361cc3fbe07478e"
+   },
+   {
+    "path": "sprites/flap2.png",
+    "sha256": "72742f5c4e9e3f9ac8d5447023ed8df16840d8379b8e2a48000f58661560f3f8"
+   },
+   {
+    "path": "sprites/flap3.png",
+    "sha256": "ec842e0f2e37182f1147422a30789ff62e2c876fb97d27f5542459bf68a172f4"
+   },
+   {
+    "path": "sprites/flap4.png",
+    "sha256": "6f159e89df60d248ea8c74a8e2d22ab20bfd093cf2e032633c6a465ab9ff70d5"
+   },
+   {
+    "path": "sprites/flap5.png",
+    "sha256": "49dbff39c28d9d18a22738a0bdac8c56f68825fd59f8d69a3f713d241efe37ad"
+   },
+   {
+    "path": "sprites/flap6.png",
+    "sha256": "93b6346b7a40c41c011e8ac7aa3ea4574d3e1c7a7a235a336689e538a767c352"
+   },
+   {
+    "path": "sprites/flap7.png",
+    "sha256": "dd9d2398a678ed44c7eadb1fc0feba259036aa14575ee063eb77ca76ed877146"
+   },
+   {
+    "path": "sprites/flap8.png",
+    "sha256": "fd63b01c089e0bc0e3982847c5db284a4f4e45e2b74428c4fa51ebfccf2dc701"
+   },
+   {
+    "path": "sprites/icon.png",
+    "sha256": "509dec499c3f12c1c5d0a26d25273064726697bdc486196845633602909d8f28"
+   },
+   {
+    "path": "sprites/nest_empty.png",
+    "sha256": "85620f589cccfddf48e30634a8e5200baa6dcd26b08f36e0fb658eb6883e5447"
+   },
+   {
+    "path": "sprites/nest_sleep1.png",
+    "sha256": "f34eb05f5bc896c4cf95ba11e7e0a33b160a62abf4580294fc4aabb1b69b7987"
+   },
+   {
+    "path": "sprites/nest_sleep2.png",
+    "sha256": "e1cb40775d9dff7d4708ef2accd0357ca62a295483e54e812d98ae0716da36ba"
+   },
+   {
+    "path": "sprites/xmas/blink1.png",
+    "sha256": "3e2cc8cd040f9a2391c81f87ae60da569830ba5e4c7e96d62eb10ce93a6ae375"
+   },
+   {
+    "path": "sprites/xmas/blink2.png",
+    "sha256": "f59a7fdcbd97903681a2114cf3bc702bc982f44a23e66e0bff1ee220eab761e7"
+   },
+   {
+    "path": "sprites/xmas/blink3.png",
+    "sha256": "27aa5ad0fe6b4fd37522d197e2b02efd2dfa5e53441cf82d985a9974a5314eec"
+   },
+   {
+    "path": "sprites/xmas/blink4.png",
+    "sha256": "3bbda546dd42410ad9e789bd87c1518108661e7541afd1ecdc038b0dd4021059"
+   },
+   {
+    "path": "sprites/xmas/flap1.png",
+    "sha256": "4dbfa30f780ec188020093291911b0e049938ab774d25dc904c22da4ba33fbad"
+   },
+   {
+    "path": "sprites/xmas/flap2.png",
+    "sha256": "3599148ba6698a7bd9e584b2b7ea0c091ea9916639b123dd90e6a1bc91499066"
+   },
+   {
+    "path": "sprites/xmas/flap3.png",
+    "sha256": "c20ff1850840e08b5d7751f6d76fc6e19a7f076434d1ded92fbd8ada6c32c716"
+   },
+   {
+    "path": "sprites/xmas/flap4.png",
+    "sha256": "b2d299690dff629f1a260b5709a2c110b78e908f316f6ae33a85652e8288eea7"
+   },
+   {
+    "path": "sprites/xmas/flap5.png",
+    "sha256": "d981e592fbc07c720142e1caba692fc5cac04c27d99255323eab851f66728473"
+   },
+   {
+    "path": "sprites/xmas/flap6.png",
+    "sha256": "42a65754e6b822107ac7dac88315252b08907c75d395e753f66931ae659208d5"
+   },
+   {
+    "path": "sprites/xmas/flap7.png",
+    "sha256": "4eefae974d18b2885a527e2bf14331e8812757523daba59d886aa3b684ce04c6"
+   },
+   {
+    "path": "sprites/xmas/flap8.png",
+    "sha256": "0dba92ea93f52ebe8af6c5ef5de900e7934d785148b50231d214f12b0e3c104c"
+   },
+   {
+    "path": "ui/index.html",
+    "sha256": "2f807ba5d44512a4ee62e0074d5fd2eb279b53594efb546b26e99a915f4c8d58"
+   }
+  ],
+  "src": [
+   {
+    "path": "README_MAC.txt",
+    "sha256": "6034a6c71d017fafd043fee56a9c53d1f975e9310a1b11d78e78b7191af1fc2d"
+   },
+   {
+    "path": "VERSION",
+    "sha256": "3822728783049fc2f22a56d1ee74d62352c49fbf81c6b54b50830d6f61c3af22"
+   },
+   {
+    "path": "google/Code.gs",
+    "sha256": "42a1f29127e7e8d4d6bb8c6ed003ff2a766a81b52872d29f8868ef443a9b6d5d"
+   },
+   {
+    "path": "install.command",
+    "sha256": "80b20b2d118c7160d44bacfc7764d76e7795462fb0f9850247fe3bd7313ff5e7"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_128x128.png",
+    "sha256": "53f3e661fbd1366c82806c1b21f5ebdd580a2a72b3b5c6106c742a0cbb73da63"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_128x128@2x.png",
+    "sha256": "14e0f6fef5f8d7b70c0b217d54d5cafdd2936151174b426cbfd1eceb10aa4800"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_16x16.png",
+    "sha256": "4c193c6af409a3f28bd9b6d93c20b938d59efdec681d0468d9346b9673ff8e77"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_16x16@2x.png",
+    "sha256": "df2244fb369b93a9e7bb37f9d8f0cb8e93f704e2c936abccbbdbc440cb6aa405"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_256x256.png",
+    "sha256": "14e0f6fef5f8d7b70c0b217d54d5cafdd2936151174b426cbfd1eceb10aa4800"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_256x256@2x.png",
+    "sha256": "270a14b42f5fe28ac36583734e6642bc288c089e7f7af72820db7dabe7cac099"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_32x32.png",
+    "sha256": "df2244fb369b93a9e7bb37f9d8f0cb8e93f704e2c936abccbbdbc440cb6aa405"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_32x32@2x.png",
+    "sha256": "9775f6d7b7a8067c5959b58d690635a8793cd79b030b6dd37df7f8d477b292f9"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_512x512.png",
+    "sha256": "270a14b42f5fe28ac36583734e6642bc288c089e7f7af72820db7dabe7cac099"
+   },
+   {
+    "path": "res/Omoki.iconset/icon_512x512@2x.png",
+    "sha256": "6b1752781edbb1ace81a24f15133d11d1ba0099cf64806b702b3587c03767c57"
+   },
+   {
+    "path": "res/core.js",
+    "sha256": "c6acff55fc29e55adde6bdd40d357a2f5ffb4831d89935e099a9a5d412a6dc2c"
+   },
+   {
+    "path": "res/sprites/blink1.png",
+    "sha256": "218a791248aa97e48344330ef4aff2220570f0f1c1bd3cbf0647d35ae2da4b06"
+   },
+   {
+    "path": "res/sprites/blink2.png",
+    "sha256": "8bcfb090d9eff07fa8a2a749934ec50c02954de84d647cda098f20908f95862f"
+   },
+   {
+    "path": "res/sprites/blink3.png",
+    "sha256": "f67bc57683265eb05136ef9d54507c42acfd973259c38f188bdcc2f42a5df053"
+   },
+   {
+    "path": "res/sprites/blink4.png",
+    "sha256": "92a53f1985dc53a29b6dfdfd987ce75285b224f30c9f7765975af8c014bc721b"
+   },
+   {
+    "path": "res/sprites/flap1.png",
+    "sha256": "f61757792f89b7f7464fbdb97d465d5261343dc3ed5b23353361cc3fbe07478e"
+   },
+   {
+    "path": "res/sprites/flap2.png",
+    "sha256": "72742f5c4e9e3f9ac8d5447023ed8df16840d8379b8e2a48000f58661560f3f8"
+   },
+   {
+    "path": "res/sprites/flap3.png",
+    "sha256": "ec842e0f2e37182f1147422a30789ff62e2c876fb97d27f5542459bf68a172f4"
+   },
+   {
+    "path": "res/sprites/flap4.png",
+    "sha256": "6f159e89df60d248ea8c74a8e2d22ab20bfd093cf2e032633c6a465ab9ff70d5"
+   },
+   {
+    "path": "res/sprites/flap5.png",
+    "sha256": "49dbff39c28d9d18a22738a0bdac8c56f68825fd59f8d69a3f713d241efe37ad"
+   },
+   {
+    "path": "res/sprites/flap6.png",
+    "sha256": "93b6346b7a40c41c011e8ac7aa3ea4574d3e1c7a7a235a336689e538a767c352"
+   },
+   {
+    "path": "res/sprites/flap7.png",
+    "sha256": "dd9d2398a678ed44c7eadb1fc0feba259036aa14575ee063eb77ca76ed877146"
+   },
+   {
+    "path": "res/sprites/flap8.png",
+    "sha256": "fd63b01c089e0bc0e3982847c5db284a4f4e45e2b74428c4fa51ebfccf2dc701"
+   },
+   {
+    "path": "res/sprites/icon.png",
+    "sha256": "509dec499c3f12c1c5d0a26d25273064726697bdc486196845633602909d8f28"
+   },
+   {
+    "path": "res/sprites/nest_empty.png",
+    "sha256": "85620f589cccfddf48e30634a8e5200baa6dcd26b08f36e0fb658eb6883e5447"
+   },
+   {
+    "path": "res/sprites/nest_sleep1.png",
+    "sha256": "f34eb05f5bc896c4cf95ba11e7e0a33b160a62abf4580294fc4aabb1b69b7987"
+   },
+   {
+    "path": "res/sprites/nest_sleep2.png",
+    "sha256": "e1cb40775d9dff7d4708ef2accd0357ca62a295483e54e812d98ae0716da36ba"
+   },
+   {
+    "path": "res/sprites/xmas/blink1.png",
+    "sha256": "3e2cc8cd040f9a2391c81f87ae60da569830ba5e4c7e96d62eb10ce93a6ae375"
+   },
+   {
+    "path": "res/sprites/xmas/blink2.png",
+    "sha256": "f59a7fdcbd97903681a2114cf3bc702bc982f44a23e66e0bff1ee220eab761e7"
+   },
+   {
+    "path": "res/sprites/xmas/blink3.png",
+    "sha256": "27aa5ad0fe6b4fd37522d197e2b02efd2dfa5e53441cf82d985a9974a5314eec"
+   },
+   {
+    "path": "res/sprites/xmas/blink4.png",
+    "sha256": "3bbda546dd42410ad9e789bd87c1518108661e7541afd1ecdc038b0dd4021059"
+   },
+   {
+    "path": "res/sprites/xmas/flap1.png",
+    "sha256": "4dbfa30f780ec188020093291911b0e049938ab774d25dc904c22da4ba33fbad"
+   },
+   {
+    "path": "res/sprites/xmas/flap2.png",
+    "sha256": "3599148ba6698a7bd9e584b2b7ea0c091ea9916639b123dd90e6a1bc91499066"
+   },
+   {
+    "path": "res/sprites/xmas/flap3.png",
+    "sha256": "c20ff1850840e08b5d7751f6d76fc6e19a7f076434d1ded92fbd8ada6c32c716"
+   },
+   {
+    "path": "res/sprites/xmas/flap4.png",
+    "sha256": "b2d299690dff629f1a260b5709a2c110b78e908f316f6ae33a85652e8288eea7"
+   },
+   {
+    "path": "res/sprites/xmas/flap5.png",
+    "sha256": "d981e592fbc07c720142e1caba692fc5cac04c27d99255323eab851f66728473"
+   },
+   {
+    "path": "res/sprites/xmas/flap6.png",
+    "sha256": "42a65754e6b822107ac7dac88315252b08907c75d395e753f66931ae659208d5"
+   },
+   {
+    "path": "res/sprites/xmas/flap7.png",
+    "sha256": "4eefae974d18b2885a527e2bf14331e8812757523daba59d886aa3b684ce04c6"
+   },
+   {
+    "path": "res/sprites/xmas/flap8.png",
+    "sha256": "0dba92ea93f52ebe8af6c5ef5de900e7934d785148b50231d214f12b0e3c104c"
+   },
+   {
+    "path": "res/ui/index.html",
+    "sha256": "2f807ba5d44512a4ee62e0074d5fd2eb279b53594efb546b26e99a915f4c8d58"
+   },
+   {
+    "path": "src/App.swift",
+    "sha256": "be5665197684675bc7b2f3f3624e84f79a4db137520f00177670a8d03096b1e9"
+   },
+   {
+    "path": "src/Bird.swift",
+    "sha256": "50a88c4dcebf06cef70a0cd3aadccfd75722f8539dc9dff38c2be14bcc3c70a3"
+   },
+   {
+    "path": "src/Bubble.swift",
+    "sha256": "363604be11dd9cd5ef3ea55a1b3dcc009b508cdc9236ce2f7ed7fab32ebb3eee"
+   },
+   {
+    "path": "src/Core.swift",
+    "sha256": "4ec1bc6710fcf206e48f00a6ba79083276723043c7b776e1b6252f0854f28e81"
+   },
+   {
+    "path": "src/Hotkey.swift",
+    "sha256": "6039d29f3e778b2bfb58ab6e04c2f36c63ac6f58a465ba495f68f88bb3b40c63"
+   },
+   {
+    "path": "src/Notebook.swift",
+    "sha256": "a246a6674197640e60bb55691d4c16ead69d5e154d29cc4b4f37853aa8a8a5f7"
+   },
+   {
+    "path": "src/Quick.swift",
+    "sha256": "428c1c894b44cfe7d51b90506d035fbc966e70bcd6994164830f2c2d3e702c49"
+   },
+   {
+    "path": "src/Server.swift",
+    "sha256": "c48be844f3d08d765c4c2e26aef2a89842db6cacad7b4f8181cb40c47e668493"
+   },
+   {
+    "path": "src/Sys.swift",
+    "sha256": "4855dc96a150a87bc11f74df9b96f1980be56a2a516bf00cd9a54f57a769e537"
+   },
+   {
+    "path": "src/Updater.swift",
+    "sha256": "5da8f60d90897dfcfb6e1b271635cc7fe315826f1e124cbb087b457ac978ab97"
+   },
+   {
+    "path": "src/Util.swift",
+    "sha256": "2b5f648ab1659ad9701b507ba64a34e28812b1fdd783916f9da72cf70624c954"
+   },
+   {
+    "path": "src/main.swift",
+    "sha256": "c135202023893bc393e300f173fddf8229082bc1645f0be474fa61c5404baf91"
+   }
+  ]
  }
 }
