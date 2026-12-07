@@ -2,7 +2,7 @@
 # 실행: start.vbs 더블클릭 (문제가 있으면 start_debug.bat 로 오류 확인)
 
 $ErrorActionPreference = 'Stop'
-$AppVersion = '3.9.0'
+$AppVersion = '3.10.0'
 $WarningPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -75,7 +75,7 @@ $StartupLink  = Join-Path ([Environment]::GetFolderPath('Startup')) 'Omoki.lnk'
 
 $Cfg = @{
     wander = $true; chatter = $true; scale = 1.0; sound = $true
-    gasUrl = ''; account = ''; accountName = ''; accountEmail = ''; linkMode = ''; widgetOn = $false; widgetPin = $false; widgetMode = 'desk'; widgetX = $null; widgetY = $null; widgetW = 0; widgetH = 0; leadMin = 10; mailAlert = $true; syncMin = 3
+    gasUrl = ''; account = ''; accountName = ''; accountEmail = ''; linkMode = ''; widgetOn = $false; widgetPin = $false; widgetMode = 'desk'; widgetFold = $false; widgetX = $null; widgetY = $null; widgetW = 0; widgetH = 0; leadMin = 10; mailAlert = $true; syncMin = 3
     briefDate = ''; nudgeDate = ''; hotkey = 'win'
     opacity = 1.0; seasonal = $true; affection = 0; petDate = ''
     dndMeeting = $true; dndFrom = ''; dndTo = ''; dndUntil = ''
@@ -2370,6 +2370,7 @@ function Invoke-Api([string]$path, $j) {
                 'toggle' { $nf = $script:NoteForms[$nid]; if ($nf -and $nf.Visible) { Close-Note $nid } else { [void](Show-Note $nid) } }
                 'delete' { Remove-Note $nid }
                 'save' { Save-NoteText $nid ([string]$j.text) }
+                'fold' { $nf = $script:NoteForms[$nid]; if ($nf) { $nf.ToggleFold() } }
                 'mode' { Set-NoteMode $nid ([string]$j.mode); $nn = Find-Note $nid; return @{ ok = $true; mode = $(if ($nn) { [string]$nn.mode } else { 'desk' }) } }
             }
             return @{ ok = $true }
@@ -2378,6 +2379,7 @@ function Invoke-Api([string]$path, $j) {
             switch ([string]$j.op) {
                 'show' { Show-Widget } 'hide' { Hide-Widget } 'toggle' { Toggle-Widget }
                 'mode' { Set-WidgetMode ([string]$j.mode) }
+                'fold' { if ($script:WgForm) { $script:WgForm.ToggleFold() } }
             }
             return @{ ok = $true; mode = [string]$Cfg.widgetMode; on = [bool]$Cfg.widgetOn }
         }
@@ -2609,6 +2611,26 @@ public class OmokiWidgetForm : Form {
     }
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
     public bool DeskMode = false;
+    // 접기: 제목줄만 남기기 (제목줄 두 번 클릭 또는 ▴ 버튼)
+    public bool Folded = false; public int SavedH = 0; Size savedMin;
+    System.Collections.Generic.Dictionary<Control, Rectangle> savedB = new System.Collections.Generic.Dictionary<Control, Rectangle>();
+    System.Collections.Generic.Dictionary<Control, AnchorStyles> savedA = new System.Collections.Generic.Dictionary<Control, AnchorStyles>();
+    public event EventHandler FoldChanged;
+    public void ToggleFold() {
+        if (!Folded) {
+            SavedH = Height; savedMin = MinimumSize; savedB.Clear(); savedA.Clear();
+            foreach (Control c in Controls) { if (c is Label) continue; savedB[c] = c.Bounds; savedA[c] = c.Anchor; c.Anchor = AnchorStyles.Top | AnchorStyles.Left; c.Visible = false; }
+            MinimumSize = new Size(MinimumSize.Width, Cap + 2); Height = Cap + 2; Folded = true;
+        } else {
+            Folded = false; MinimumSize = savedMin; Height = SavedH > 0 ? SavedH : 320;
+            foreach (Control c in Controls) {
+                if (savedB.ContainsKey(c)) { Rectangle r = savedB[c]; c.Bounds = new Rectangle(r.X, r.Y, ClientSize.Width - r.X * 2, ClientSize.Height - r.Y - r.X); c.Anchor = savedA[c]; }
+                c.Visible = true;
+            }
+        }
+        Invalidate();
+        if (FoldChanged != null) FoldChanged(this, EventArgs.Empty);
+    }
     // 바탕화면에 붙이기: 다른 창들 뒤로
     public void SendBack() { SetWindowPos(Handle, (IntPtr)1, 0, 0, 0, 0, 0x0013); }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (DeskMode) SendBack(); }
@@ -2626,11 +2648,13 @@ public class OmokiWidgetForm : Form {
         using (var b = new SolidBrush(Color.FromArgb(163, 169, 182))) e.Graphics.DrawString(Text, Font, b, 12, (Cap - Font.Height) / 2 + 1);
     }
     protected override void WndProc(ref Message m) {
+        if (m.Msg == 0xA3 && m.WParam.ToInt64() == 2) { ToggleFold(); return; }   // 제목줄 두 번 클릭 = 접기/펴기 (최대화 대신)
         base.WndProc(ref m);
         if (m.Msg != 0x84) return;   // WM_NCHITTEST: 가장자리는 크기 조절, 위쪽 띠는 끌어서 옮기기
         long lp = m.LParam.ToInt64();
         Point p = PointToClient(new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF)));
         bool l = p.X < Edge, r = p.X >= ClientSize.Width - Edge, t = p.Y < Edge, b = p.Y >= ClientSize.Height - Edge;
+        if (Folded) { t = false; b = false; }
         if (t && l) m.Result = (IntPtr)13; else if (t && r) m.Result = (IntPtr)14; else if (b && l) m.Result = (IntPtr)16; else if (b && r) m.Result = (IntPtr)17;
         else if (l) m.Result = (IntPtr)10; else if (r) m.Result = (IntPtr)11; else if (t) m.Result = (IntPtr)12; else if (b) m.Result = (IntPtr)15;
         else if (p.Y < Cap) m.Result = (IntPtr)2;
@@ -2643,7 +2667,7 @@ function Save-WidgetBounds {
     $fx = $script:WgForm
     if (-not $fx -or $fx.WindowState -ne 'Normal') { return }
     $old = [OmokiWin]::EnterPerMonitor()   # 위치는 늘 화면 실제 픽셀 기준으로 저장
-    try { $Cfg.widgetX = $fx.Left; $Cfg.widgetY = $fx.Top; $Cfg.widgetW = $fx.Width; $Cfg.widgetH = $fx.Height } finally { [OmokiWin]::LeaveDpi($old) }
+    try { $Cfg.widgetX = $fx.Left; $Cfg.widgetY = $fx.Top; $Cfg.widgetW = $fx.Width; $Cfg.widgetH = $(if ($fx.Folded) { $fx.SavedH } else { $fx.Height }) } finally { [OmokiWin]::LeaveDpi($old) }
     Save-Settings
 }
 # 위젯·메모장 창 공통: 제목줄(끌기)·닫기·가장자리 크기 조절이 있는 WebView2 창. Tag 가 비면 위젯, 있으면 메모장 id
@@ -2673,6 +2697,22 @@ function New-PanelForm([string]$tag, [string]$title, [string]$query, $bx, $by, [
         $cl.add_MouseEnter({ param($sx, $e) $sx.ForeColor = [System.Drawing.Color]::FromArgb(255, 107, 110) })
         $cl.add_MouseLeave({ param($sx, $e) $sx.ForeColor = [System.Drawing.Color]::FromArgb(163, 169, 182) })
         $fx.Controls.Add($cl)
+        $fl = New-Object System.Windows.Forms.Label
+        $fl.Name = 'fold'; $fl.Text = '▴'; $fl.AutoSize = $false; $fl.Size = New-Object System.Drawing.Size([int](26 * $sc), [int](28 * $sc)); $fl.TextAlign = 'MiddleCenter'
+        $fl.ForeColor = [System.Drawing.Color]::FromArgb(163, 169, 182); $fl.Cursor = [System.Windows.Forms.Cursors]::Hand
+        $fl.Location = New-Object System.Drawing.Point([int]($w - 60 * $sc), 1); $fl.Anchor = 'Top, Right'
+        $tt = New-Object System.Windows.Forms.ToolTip; $tt.SetToolTip($fl, '접기 / 펴기 (제목줄 두 번 클릭)')
+        $fl.add_Click({ param($sx, $e) $sx.FindForm().ToggleFold() })
+        $fl.add_MouseEnter({ param($sx, $e) $sx.ForeColor = [System.Drawing.Color]::FromArgb(123, 147, 255) })
+        $fl.add_MouseLeave({ param($sx, $e) $sx.ForeColor = [System.Drawing.Color]::FromArgb(163, 169, 182) })
+        $fx.Controls.Add($fl)
+        $fx.add_FoldChanged({
+            param($sx, $e)
+            $lb = $sx.Controls['fold']; if ($lb) { $lb.Text = $(if ($sx.Folded) { '▾' } else { '▴' }) }
+            if ($sx.Tag) { $nn = Find-Note ([string]$sx.Tag); if ($nn) { $nn.fold = [bool]$sx.Folded; Save-Notes } }
+            else { $Cfg.widgetFold = [bool]$sx.Folded; Save-Settings }
+            if ($sx.DeskMode) { try { $sx.SendBack() } catch { } }
+        })
         $wv = New-OmokiWebView
         $wv.DefaultBackgroundColor = [System.Drawing.Color]::FromArgb(24, 26, 32)
         $wv.Dock = 'None'
@@ -2705,7 +2745,7 @@ function Init-Widget {
 }
 function Show-Widget {
     if (-not (Init-Widget)) { Show-Bubble '메모 위젯을 띄우지 못했어요. (WebView2 필요)' 5; return }
-    if (-not $script:WgForm.Visible) { $script:WgForm.Show() }
+    if (-not $script:WgForm.Visible) { $script:WgForm.Show(); if ([bool]$Cfg.widgetFold -ne $script:WgForm.Folded) { $script:WgForm.ToggleFold() } }
     Apply-WidgetMode
     if ($Cfg.widgetMode -ne 'desk') { $script:WgForm.Activate() }
     if (-not $Cfg.widgetOn) { $Cfg.widgetOn = $true; Save-Settings }
@@ -2728,7 +2768,7 @@ $Notes = New-Object System.Collections.ArrayList
 try {
     if (Test-Path $NoteFile) {
         foreach ($n in @([System.IO.File]::ReadAllText($NoteFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json)) {
-            if ($n -and $n.id) { [void]$Notes.Add([pscustomobject]@{ id = [string]$n.id; text = [string]$n.text; open = [bool]$n.open; mode = $(if ($n.mode) { [string]$n.mode } else { 'desk' }); x = $n.x; y = $n.y; w = [int]$n.w; h = [int]$n.h; updated = [string]$n.updated }) }
+            if ($n -and $n.id) { [void]$Notes.Add([pscustomobject]@{ id = [string]$n.id; text = [string]$n.text; open = [bool]$n.open; mode = $(if ($n.mode) { [string]$n.mode } else { 'desk' }); fold = [bool]$n.fold; x = $n.x; y = $n.y; w = [int]$n.w; h = [int]$n.h; updated = [string]$n.updated }) }
         }
     }
 } catch { Write-Log "메모장 목록 읽기 실패: $_" }
@@ -2744,7 +2784,7 @@ function Get-NoteTitle($n) {
 function Save-NoteBounds($fx) {
     $n = Find-Note ([string]$fx.Tag); if (-not $n -or $fx.WindowState -ne 'Normal') { return }
     $old = [OmokiWin]::EnterPerMonitor()
-    try { $n.x = $fx.Left; $n.y = $fx.Top; $n.w = $fx.Width; $n.h = $fx.Height } finally { [OmokiWin]::LeaveDpi($old) }
+    try { $n.x = $fx.Left; $n.y = $fx.Top; $n.w = $fx.Width; $n.h = $(if ($fx.Folded) { $fx.SavedH } else { $fx.Height }) } finally { [OmokiWin]::LeaveDpi($old) }
     Save-Notes
 }
 function Show-Note([string]$id) {
@@ -2756,7 +2796,9 @@ function Show-Note([string]$id) {
         if (-not $fx) { return $false }
         $script:NoteForms[$id] = $fx
     }
+    $fresh = -not $fx.Visible
     if (-not $fx.Visible) { $fx.Show() }
+    if ($fresh -and [bool]$n.fold -ne $fx.Folded) { $fx.ToggleFold() }
     Apply-PanelMode $fx ([string]$n.mode)
     if ($n.mode -ne 'desk') { $fx.Activate() }
     if (-not $n.open) { $n.open = $true; Save-Notes }
@@ -2768,7 +2810,7 @@ function Close-Note([string]$id) {
     $n = Find-Note $id; if ($n -and $n.open) { $n.open = $false; Save-Notes }
 }
 function New-Note {
-    $n = [pscustomobject]@{ id = [guid]::NewGuid().ToString('N').Substring(0, 12); text = ''; open = $true; mode = 'desk'; x = $null; y = $null; w = 0; h = 0; updated = (Get-Date).ToString('o') }
+    $n = [pscustomobject]@{ id = [guid]::NewGuid().ToString('N').Substring(0, 12); text = ''; open = $true; mode = 'desk'; fold = $false; x = $null; y = $null; w = 0; h = 0; updated = (Get-Date).ToString('o') }
     [void]$Notes.Add($n); Save-Notes
     [void](Show-Note $n.id)
     return $n.id

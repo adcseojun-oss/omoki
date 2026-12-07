@@ -7,6 +7,10 @@ final class PanelWin: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDele
     let web: WKWebView
     var mode = "desk"
     var onClose: () -> Void = {}
+    var onFold: (Bool) -> Void = { _ in }
+    var folded = false
+    private var savedH: CGFloat = 0
+    private let foldBtn = NSButton(title: "▴", target: nil, action: nil)
     var visible: Bool { return win.isVisible }
 
     init(title: String, query: String, autosave: String, size: NSSize, cascade: Int) {
@@ -42,7 +46,43 @@ final class PanelWin: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDele
         }
         win.setFrameAutosaveName(autosave)
         if let u = URL(string: "http://127.0.0.1:\(app.server.port)/?k=\(app.server.key)&host=wv&" + query) { web.load(URLRequest(url: u)) }
+        // 제목줄 오른쪽 접기 버튼
+        foldBtn.isBordered = false
+        foldBtn.font = NSFont.systemFont(ofSize: 13)
+        foldBtn.contentTintColor = NSColor(calibratedWhite: 0.7, alpha: 1)
+        foldBtn.toolTip = "접기 / 펴기"
+        foldBtn.target = self
+        foldBtn.action = #selector(foldClicked)
+        foldBtn.frame = NSRect(x: 0, y: 0, width: 26, height: 22)
+        let acc = NSTitlebarAccessoryViewController()
+        acc.view = foldBtn
+        acc.layoutAttribute = .right
+        win.addTitlebarAccessoryViewController(acc)
     }
+    @objc func foldClicked() { toggleFold() }
+    // 접기: 제목줄만 남기기 (위쪽 가장자리는 그대로)
+    func toggleFold() {
+        var f = win.frame
+        if !folded {
+            savedH = f.height
+            let barH = max(24, f.height - win.contentLayoutRect.height)
+            win.minSize = NSSize(width: 220, height: barH)
+            f.origin.y += f.height - barH; f.size.height = barH
+            web.isHidden = true; folded = true
+            win.setFrame(f, display: true, animate: true)
+        } else {
+            let h = savedH > 0 ? savedH : 320
+            f.origin.y -= h - f.height; f.size.height = h
+            folded = false
+            win.setFrame(f, display: true, animate: true)
+            win.minSize = NSSize(width: 220, height: 200)
+            web.isHidden = false
+        }
+        foldBtn.title = folded ? "▾" : "▴"
+        onFold(folded)
+    }
+    // 제목줄 두 번 클릭 = 접기/펴기
+    func windowShouldZoom(_ window: NSWindow, toFrame newFrame: NSRect) -> Bool { toggleFold(); return false }
 
     func show(mode md: String) {
         setMode(md)
@@ -94,9 +134,13 @@ final class Widget {
         if main == nil {
             main = PanelWin(title: "오목이 메모", query: "mode=widget", autosave: "OmokiWidget", size: NSSize(width: 340, height: 520), cascade: 0)
             main?.onClose = { Core.shared.call("onWidgetClosed") }
+            main?.onFold = { f in Core.shared.call("onWidgetFold", [f]) }
         }
         main?.show(mode: mode)
     }
+    func fold(_ on: Bool) { if let m = main, m.folded != on { m.toggleFold() } }
+    func noteFold(_ id: String, _ on: Bool) { if let p = notes[id], p.folded != on { p.toggleFold() } }
+    func toggleFold(_ id: String) { if id.isEmpty { main?.toggleFold() } else { notes[id]?.toggleFold() } }
     func hide() { main?.hide() }
     func setMode(_ md: String) { main?.setMode(md) }
 
@@ -104,6 +148,7 @@ final class Widget {
         if notes[id] == nil {
             let p = PanelWin(title: "메모장 · " + title, query: "mode=note&id=" + id, autosave: "OmokiNote-" + id, size: NSSize(width: 300, height: 320), cascade: notes.count + 1)
             p.onClose = { Core.shared.call("onNoteClosed", [id]) }
+            p.onFold = { f in Core.shared.call("onNoteFold", [id, f]) }
             notes[id] = p
         }
         notes[id]?.show(mode: mode)

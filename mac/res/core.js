@@ -46,7 +46,7 @@ function fmtNum(d, maxDec) {
 
 // ---------------- 설정 ----------------
 var Cfg = {
-  wander: true, chatter: true, scale: 1.0, sound: true, widgetOn: false, widgetPin: false, widgetMode: 'desk', gasUrl: '', account: '', accountName: '', accountEmail: '', linkMode: '', leadMin: 10, mailAlert: true, syncMin: 3,
+  wander: true, chatter: true, scale: 1.0, sound: true, widgetOn: false, widgetPin: false, widgetMode: 'desk', widgetFold: false, gasUrl: '', account: '', accountName: '', accountEmail: '', linkMode: '', leadMin: 10, mailAlert: true, syncMin: 3,
   briefDate: '', nudgeDate: '', hotkey: { code: 49, mods: 2048, label: '⌥ Space' },
   opacity: 1.0, seasonal: true, affection: 0, petDate: '',
   dndMeeting: true, dndFrom: '', dndTo: '', dndUntil: '',
@@ -1347,7 +1347,8 @@ function noteCmd(op, id, arg) {
   var n = findNote(id);
   if (op === 'new') { n = { id: uid().slice(0, 12), text: '', open: true, mode: 'desk', updated: now().toISOString() }; Notes.push(n); saveNotes(); if (hasNoteWin()) N.noteShow(n.id, noteTitle(n), n.mode); return { ok: true, id: n.id }; }
   if (!n) return { ok: false };
-  if (op === 'open' || (op === 'toggle' && !(hasNoteWin() && N.noteVisible(id)))) { n.open = true; saveNotes(); if (hasNoteWin()) N.noteShow(id, noteTitle(n), n.mode || 'desk'); }
+  if (op === 'fold') { if (typeof N.panelToggleFold === 'function') N.panelToggleFold(id); return { ok: true }; }
+  if (op === 'open' || (op === 'toggle' && !(hasNoteWin() && N.noteVisible(id)))) { n.open = true; saveNotes(); if (hasNoteWin()) { N.noteShow(id, noteTitle(n), n.mode || 'desk'); if (typeof N.panelFold === 'function') N.panelFold(id, !!n.fold); } }
   else if (op === 'close' || op === 'toggle') { n.open = false; saveNotes(); if (hasNoteWin()) N.noteHide(id); }
   else if (op === 'delete') { Notes = Notes.filter(function (x) { return x.id !== id; }); saveNotes(); if (hasNoteWin()) N.noteDrop(id); }
   else if (op === 'save') { var t = String(arg || ''); if (t.length > 50000) t = t.slice(0, 50000); n.text = t; n.updated = now().toISOString(); saveNotes(); if (hasNoteWin()) N.noteTitle(id, noteTitle(n)); }
@@ -1375,7 +1376,8 @@ function widgetState() {
 }
 function widgetCmd(op, on) {
   if (typeof N.widgetShow !== 'function') return false;
-  if (op === 'show' || (op === 'toggle' && !Cfg.widgetOn)) { Cfg.widgetOn = true; saveSettings(); N.widgetShow(Cfg.widgetMode || 'desk'); }
+  if (op === 'show' || (op === 'toggle' && !Cfg.widgetOn)) { Cfg.widgetOn = true; saveSettings(); N.widgetShow(Cfg.widgetMode || 'desk'); if (typeof N.panelFold === 'function') N.panelFold('', !!Cfg.widgetFold); }
+  else if (op === 'fold') { if (typeof N.panelToggleFold === 'function') N.panelToggleFold(''); }
   else if (op === 'hide' || op === 'toggle') { Cfg.widgetOn = false; saveSettings(); N.widgetHide(); }
   else if (op === 'mode') { var md = ['desk', 'normal', 'top'].indexOf(on) >= 0 ? on : 'desk'; Cfg.widgetMode = md; Cfg.widgetPin = md === 'top'; saveSettings(); N.widgetMode(md); }
   return true;
@@ -1679,7 +1681,9 @@ var core = {
   onLoginClosed: function () { Login.open = false; },
   onWidgetClosed: function () { Cfg.widgetOn = false; saveSettings(); },
   onNoteClosed: function (id) { var n = findNote(id); if (n) { n.open = false; saveNotes(); } },
-  reopenNotes: function () { if (!hasNoteWin()) return; Notes.forEach(function (n) { if (n.open) N.noteShow(n.id, noteTitle(n), n.mode || 'desk'); }); },
+  reopenNotes: function () { if (!hasNoteWin()) return; Notes.forEach(function (n) { if (n.open) { N.noteShow(n.id, noteTitle(n), n.mode || 'desk'); if (typeof N.panelFold === 'function') N.panelFold(n.id, !!n.fold); } }); if (Cfg.widgetOn && typeof N.panelFold === 'function') N.panelFold('', !!Cfg.widgetFold); },
+  onNoteFold: function (id, f) { var n = findNote(id); if (n) { n.fold = !!f; saveNotes(); } },
+  onWidgetFold: function (f) { Cfg.widgetFold = !!f; saveSettings(); },
   toggleWidget: function () { widgetCmd('toggle'); },
   widgetVisible: function () { return !!Cfg.widgetOn; },
   bubbleClick: function (url) { var m = /^omoki:tab:(\w+)$/.exec(url); if (m) openNotebook(m[1]); else if (url === 'omoki:focus') startFocus(0); else if (url && url.indexOf('omoki:') !== 0) N.open(url); },

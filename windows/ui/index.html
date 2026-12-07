@@ -266,8 +266,8 @@ body.widgetmode #widget{display:flex;flex-direction:column;height:100vh}
 .wi .mm img{max-width:100%;border-radius:6px;display:block;margin-top:4px}
 .wpad{flex:1;min-height:0;width:auto;align-self:stretch;margin:0 8px 6px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:13.5px;line-height:1.6;resize:none;outline:none}
 .wpad:focus{border-color:var(--accent)}
-.wfoot{display:flex;align-items:center;gap:6px;padding:6px 10px 8px;font-size:11px;color:var(--faint)}
-.wfoot button{border:0;background:none;color:var(--muted);font:inherit;font-size:11px;cursor:pointer;padding:3px 6px;border-radius:6px}
+.wfoot{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;padding:6px 8px 8px;font-size:11px;color:var(--faint)}
+.wfoot button{border:0;background:none;color:var(--muted);font:inherit;font-size:11px;cursor:pointer;padding:3px 5px;white-space:nowrap;border-radius:6px}
 .wfoot button:hover{background:var(--track)}
 .wfoot button.on{color:var(--accent)}
 .wempty{color:var(--faint);font-size:12.5px;text-align:center;padding:28px 10px}
@@ -348,7 +348,7 @@ body.widgetmode #widget{display:flex;flex-direction:column;height:100vh}
 <main id="main"></main>
 <div id="note">
   <textarea class="wpad" id="nPad" placeholder="메모장이에요. 적는 대로 저장돼요.&#10;첫 줄이 창 제목이 돼요."></textarea>
-  <div class="wfoot"><span id="nSaved"></span><span style="flex:1"></span><button id="nMode"></button><button id="nNew" title="메모장 창 하나 더">＋ 새 창</button><button id="nDel" class="del" title="이 메모장 지우기">지우기</button></div>
+  <div class="wfoot"><span id="nSaved"></span><span style="flex:1"></span><button id="nMode"></button><button id="nFold" title="제목만 남기고 접기 (제목줄 두 번 클릭으로도 돼요)">▴ 접기</button><button id="nNew" title="메모장 창 하나 더">＋ 새 창</button><button id="nDel" class="del" title="이 메모장 지우기">지우기</button></div>
 </div>
 <div id="widget">
   <div class="wseg" id="wSeg"><button data-w="todo" class="on">할 일<em id="wTc"></em></button><button data-w="memo">메모<em id="wMc"></em></button><button data-w="pad">메모장</button></div>
@@ -356,7 +356,7 @@ body.widgetmode #widget{display:flex;flex-direction:column;height:100vh}
   <div class="wlist" id="wList"></div>
   <textarea class="wpad" id="wPad" placeholder="자유롭게 적어 두는 메모장이에요. 적는 대로 저장돼요." style="display:none"></textarea>
   <div class="wnotes" id="wNotes" style="display:none"></div>
-  <div class="wfoot"><span id="wDate"></span><span style="flex:1"></span><span id="wSaved"></span><button id="wPin" title="눌러서 바꾸기: 바탕화면에 붙이기 → 일반 창 → 항상 위"></button><button id="wNb" title="오목이 수첩 열기">수첩</button></div>
+  <div class="wfoot"><span id="wDate"></span><span style="flex:1"></span><span id="wSaved"></span><button id="wPin" title="눌러서 바꾸기: 바탕화면에 붙이기 → 일반 창 → 항상 위"></button><button id="wFold" title="제목만 남기고 접기 (제목줄 두 번 클릭으로도 돼요)">▴ 접기</button><button id="wNb" title="오목이 수첩 열기">수첩</button></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="guide" id="guide" role="dialog" aria-label="오목이 사용 방법"><div class="gtop"><b style="font-size:13px">오목이 사용 방법</b><button class="gskip" data-act="gDone">건너뛰기</button></div>
@@ -1241,6 +1241,7 @@ function initWidget(){
   $('wPad').addEventListener('input', wPadSave);
   $('wPin').addEventListener('click', async () => { await wMode(WG.d && WG.d.mode, m => api('/api/widget', {op: 'mode', mode: m})); wRefresh(); });
   $('wNb').addEventListener('click', () => api('/api/show', {}));
+  $('wFold').addEventListener('click', () => api('/api/widget', {op: 'fold'}));
   $('wList').addEventListener('click', async e => {
     const el = e.target.closest('[data-wact]'); if (!el) return;
     const id = el.dataset.id, a = el.dataset.wact;
@@ -1283,6 +1284,7 @@ function initNote(){
   $('nPad').addEventListener('input', nSave);
   $('nMode').addEventListener('click', async () => { await wMode(NT.d && NT.d.note.mode, m => api('/api/note', {op: 'mode', id: NT.id, mode: m})); nRefresh(); });
   $('nNew').addEventListener('click', () => api('/api/note', {op: 'new'}));
+  $('nFold').addEventListener('click', () => api('/api/note', {op: 'fold', id: NT.id}));
   $('nDel').addEventListener('click', async e => {
     const b = e.currentTarget;
     if (!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent = '정말 지울까요?'; setTimeout(() => { b.classList.remove('arm'); b.textContent = '지우기'; }, 3000); return; }

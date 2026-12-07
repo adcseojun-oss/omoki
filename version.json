@@ -1,11 +1,11 @@
 {
- "version": "3.9.0",
- "notes": "메모장 창을 여러 개 띄울 수 있어요! (바탕화면 메모 > 메모장 > ＋ 새 메모장 창) 지우기 확인 창이 잘려 보이던 문제도 고쳤어요.",
+ "version": "3.10.0",
+ "notes": "메모장 창과 바탕화면 메모를 제목만 남기고 접을 수 있어요. (제목줄 두 번 클릭 또는 ▴)",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "aa4e356c712d1fe273b9d39f50a6947e7f5f2eb9a8dbdd6edf4b4b58ab637fdb"
+    "sha256": "f8160af48ee4004be933696133d41701c8bcb02f53216e3a291b5c6f7551d6d3"
    },
    {
     "path": "README.txt",
@@ -181,17 +181,17 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "eb9670a0846aeebafaa2d5ef3269271beb27bf141ebecc15f50a99cf0206dde5"
+    "sha256": "5790c45ed7715e81331d3de9dd12c7cd3a34f2d82e61fe2dfeb5f7682d4741b9"
    }
   ]
  },
  "mac": {
-  "version": "3.9.0",
-  "shell": 8,
+  "version": "3.10.0",
+  "shell": 9,
   "res": [
    {
     "path": "core.js",
-    "sha256": "5529d9194b8b93b2e35fa6fcd97d2675d30e7bb1d030e4ab231f883a0d613652"
+    "sha256": "adf2552423d38562c0afbf0032462d8a0122ebab9d63a08ace72f99ffcc58c76"
    },
    {
     "path": "sounds/chirp_alert.wav",
@@ -335,7 +335,7 @@
    },
    {
     "path": "ui/index.html",
-    "sha256": "eb9670a0846aeebafaa2d5ef3269271beb27bf141ebecc15f50a99cf0206dde5"
+    "sha256": "5790c45ed7715e81331d3de9dd12c7cd3a34f2d82e61fe2dfeb5f7682d4741b9"
    },
    {
     "path": "webapp_url.txt",
@@ -349,7 +349,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "5c0f9e710d6f59bb59980444f3dc58886fc564a0a2d8a1d534d3296be2c67da8"
+    "sha256": "ac67a8a961ce1353733aeef7762757f3f3b28d1f4ef1bf97369f3b5a329b3b4b"
    },
    {
     "path": "dmg/background.png",
@@ -409,7 +409,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "5529d9194b8b93b2e35fa6fcd97d2675d30e7bb1d030e4ab231f883a0d613652"
+    "sha256": "adf2552423d38562c0afbf0032462d8a0122ebab9d63a08ace72f99ffcc58c76"
    },
    {
     "path": "res/sounds/chirp_alert.wav",
@@ -553,7 +553,7 @@
    },
    {
     "path": "res/ui/index.html",
-    "sha256": "eb9670a0846aeebafaa2d5ef3269271beb27bf141ebecc15f50a99cf0206dde5"
+    "sha256": "5790c45ed7715e81331d3de9dd12c7cd3a34f2d82e61fe2dfeb5f7682d4741b9"
    },
    {
     "path": "res/webapp_url.txt",
@@ -577,7 +577,7 @@
    },
    {
     "path": "src/Core.swift",
-    "sha256": "2bacce26b52e30e011ef57ee0037af105ba4ab9e7e3bd147035b1bdcf8487630"
+    "sha256": "afc2af7293ac69b2cfed41d30180021c0b199999bc17d914e30f49693a9ca668"
    },
    {
     "path": "src/Hotkey.swift",
@@ -605,7 +605,7 @@
    },
    {
     "path": "src/Updater.swift",
-    "sha256": "ac01a5b05da41f6fc94cd1602fc1ae91ea18ea2ecdbc69a232b43f490eaee808"
+    "sha256": "f6cacec7c02b696900eae6826bb915c3774b515d18d72fff78b85324ffdb9df2"
    },
    {
     "path": "src/Util.swift",
@@ -613,7 +613,7 @@
    },
    {
     "path": "src/Widget.swift",
-    "sha256": "3cfd948d71297221a065199e3b8db4d975c77c6dca7ea369b67af5adc22c34d6"
+    "sha256": "31c728fea323a140778eadc0758016990532653c8e38ca25625aff7ac4e19e4c"
    },
    {
     "path": "src/main.swift",
