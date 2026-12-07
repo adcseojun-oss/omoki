@@ -38,7 +38,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-Item out\OmokiSetup.exe | Format-List Name, Length
 
-      - name: 'setup' 릴리스에 올리기 (고정 주소)
+      - name: setup 릴리스에 올리기 (고정 주소)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
