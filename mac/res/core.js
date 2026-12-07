@@ -222,7 +222,7 @@ function parseExtra(text) {
   if (m) { r.pri = true; t = cut(t, m.index + 1, m[0].length - 1); }
   else if (/!+\s*$/.test(t)) { r.pri = true; t = t.replace(/!+\s*$/, ' '); }
   m = /\s*(이?라고|하라고|하고|좀)?\s*(알려\s*줘요?|알려\s*주세요|알려\s*줄래|알림\s*줘|리마인드(\s*해?\s*줘)?|깨워\s*줘)[\s\.!~]*$/.exec(t);
-  if (m) { r.remind = true; t = t.slice(0, m.index) + ' '; }
+  if (m) { r.remind = true; t = t.slice(0, m.index) + (m[1] === '라고' ? '기' : '') + ' '; }
   m = /(매\s*평일|평일\s*마다|평일\s*매일|주중\s*매일)/.exec(t);
   if (m) { r.rep = 'weekdays'; t = cut(t, m.index, m[0].length); }
   if (!r.rep) { m = /(매\s*일|날마다)/.exec(t); if (m) { r.rep = 'daily'; t = cut(t, m.index, m[0].length); } }

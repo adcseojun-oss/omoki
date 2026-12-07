@@ -172,7 +172,7 @@ object Kt {
         if (mp != null) { pri = true; t = cut(t, mp.range.first + 1, mp.value.length - 1) }
         else if (Regex("!+\\s*$").containsMatchIn(t)) { pri = true; t = t.replace(Regex("!+\\s*$"), " ") }
         Regex("\\s*(이?라고|하라고|하고|좀)?\\s*(알려\\s*줘요?|알려\\s*주세요|알려\\s*줄래|알림\\s*줘|리마인드(\\s*해?\\s*줘)?|깨워\\s*줘)[\\s.!~]*$").find(t)?.let { m ->
-            remind = true; t = t.substring(0, m.range.first) + " "
+            remind = true; t = t.substring(0, m.range.first) + (if (m.groupValues[1] == "라고") "기" else "") + " "
         }
         Regex("(매\\s*평일|평일\\s*마다|평일\\s*매일|주중\\s*매일)").find(t)?.let { m -> rep = "weekdays"; t = cut(t, m.range.first, m.value.length) }
         if (rep.isEmpty()) Regex("(매\\s*일|날마다)").find(t)?.let { m -> rep = "daily"; t = cut(t, m.range.first, m.value.length) }

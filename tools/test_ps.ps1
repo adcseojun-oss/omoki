@@ -2,12 +2,12 @@
 $ErrorActionPreference = 'Stop'
 $src = Join-Path $PSScriptRoot '../windows/Omoki.ps1'
 $tokens = $null; $errs = $null
-$ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $src), [ref]$tokens, [ref]$errs)
+$psAst = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $src), [ref]$tokens, [ref]$errs)
 # 맨 위 함수 정의만 불러오기
-foreach ($f in $ast.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] }) { . ([scriptblock]::Create($f.Extent.Text)) }
+foreach ($f in $psAst.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] }) { . ([scriptblock]::Create($f.Extent.Text)) }
 # 필요한 맨 위 변수
 $want = @('Inv', 'WeekKo', 'WeekIdx', 'AstSuffix', 'GroupOrder', 'Lunar', 'DsPart', 'EventWords')
-foreach ($st in $ast.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.AssignmentStatementAst] }) {
+foreach ($st in $psAst.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.AssignmentStatementAst] }) {
     $nm = $st.Left.Extent.Text -replace '^\$(script:)?', ''
     if ($nm -in $want) { . ([scriptblock]::Create($st.Extent.Text)) }
 }
@@ -47,8 +47,6 @@ Check '3만원 20% 할인' ((Ko-Calc '3만원 20% 할인').label -eq '= 24,000�
 Check '4만 8천원 2명' ((Ko-Calc '4만 8천원 2명이서 나누면').label -eq '= 1인당 24,000원') (Ko-Calc '4만 8천원 2명이서 나누면').label
 
 "[말로 시키기]"
-$ax = Get-Ast; "    intents: $(@($ax.intents).Count), rx: $(@($ax.intents | Where-Object { $_.rx }).Count)"
-$tx0 = Ast-Clean "브리핑해줘"; "    clean: [$tx0] match: $($ax.intents[0].rx.Match($tx0).Success) $(@($ax.intents | Where-Object { $_.id -eq "brief" })[0].re)"
 [void](Add-Todo '보고서 제출 금요일'); [void](Add-Todo '주차 내역 정리 오늘')
 $cases = [ordered]@{ '브리핑해줘' = 'brief'; '퇴근할게' = 'bye'; '보고서 끝났어' = 'todo_done'; '주차 내역 내일로 미뤄줘' = 'todo_snooze'; '보고서 중요 표시해줘' = 'todo_pri'
     '48000원 3명이서 나누면' = 'calc_ko'; '메모장에 프린터 견적 적어줘' = 'note_add'; '로또 번호 뽑아줘' = 'lotto'; '크리스마스까지 며칠' = 'until_holiday'; '몇 주차야' = 'weekno'
@@ -59,7 +57,17 @@ foreach ($k in @('보고서 끝났어', '주차 내역 내일로 미뤄줘', '�
     "        → " + ("$($r.message)".Replace("`n", ' / '))
 }
 
+
+"[여러 말 실행]"
+$S.events = @([pscustomobject]@{ id = 'e1'; title = '주간 회의'; start = (Get-Date).AddMinutes(40); end = (Get-Date).AddMinutes(100); allDay = $false; location = '3층' })
+foreach ($k in @('안녕', '출근했어', '브리핑해줘', '퇴근할게', '응원해줘', '아재개그 해줘', '오늘의 운세', '짜증나', '커피 뭐 마시지', '가위바위보', '로또 번호 뽑아줘', '1부터 100 중에 하나 뽑아줘', '비밀번호 만들어줘', '주말까지 며칠', '점심까지 몇 분', '다음 회의 언제야', '이번 주 일정 알려줘', '오늘 빈 시간', '내일 할 일', '이번 주 할 일', '밀린 일 뭐 있어', '중요한 일 뭐야', '이번 주 몇 개 했어', '뭐 입지', '손전등 켜줘', '마지막 메모 지워줘', '최근 메모 보여줘', '프린터 메모 찾아줘', '프린터 견적 메모장에 적어줘', '완료한 거 정리해줘', '12만원의 15%', '안녕하세요 복사해줘', '안녕하세요 반갑습니다 글자 수', '보고서 제출해야 돼', '10분 뒤에 물 마시라고 알려줘', '오늘 일정 뭐야', '할 일 뭐 남았어')) {
+    try { $ia = Get-Intent $k; if (-not $ia) { Check $k $false '(없음)'; continue }; $r = Run-Intent $ia; Check ("$k [" + $ia.id + "]") ($r -and -not $r.fail) ("$($r.message)".Replace("`n", ' / ')); "        → " + ("$($r.message)".Replace("`n", ' / ')) }
+    catch { Check $k $false "오류: $_" }
+}
+
 "[휴대폰 동기화]"
+$Todos.Clear(); $Memos.Clear(); $Notes.Clear(); $script:PadText = ''; $DS.seen = $null; $DS.dirty = @{}
+[void](Add-Todo '보고서 제출 금요일'); [void](Add-Todo '주차 내역 정리 오늘')
 $script:DsReady = $true
 [void](Add-Memo '프린터 견적 3곳')
 Stamp-DS
