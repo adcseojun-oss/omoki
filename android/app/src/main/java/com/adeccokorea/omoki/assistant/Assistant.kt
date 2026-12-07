@@ -386,7 +386,9 @@ class Assistant(private val ctx: Context) {
             }
             "flash" -> return Reply(if (a.id == "flash_off") "손전등을 껐어요." else "손전등을 켰어요! 🔦", effect = Effect.Flash(a.id != "flash_off"))
             "alarm" -> {
-                val p = Kt.parseWhen(a.a)
+                val src = if (Regex("(오전|오후|아침|저녁|밤|낮|새벽)").containsMatchIn(a.a)) a.a
+                    else Regex("(\\d{1,2})\\s*시").replace(a.a) { m -> val h = m.groupValues[1].toInt(); (if (h in 4..9) "오전 " else "") + m.value }
+                val p = Kt.parseWhen(src)
                 if (!p.hasTime || p.due == null) return Reply("몇 시에 맞출까요? 예) 내일 7시 알람")
                 val tm = Kt.ldt(p.due)
                 val days = Kt.dayDiff(p.due, System.currentTimeMillis()).toInt()

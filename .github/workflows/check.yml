@@ -18,6 +18,9 @@ jobs:
           [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/windows/Omoki.ps1", [ref]$tokens, [ref]$errs)
           if ($errs.Count) { $errs | ForEach-Object { "{0}:{1} {2}" -f $_.Extent.StartLineNumber, $_.Extent.StartColumnNumber, $_.Message }; exit 1 }
           "Omoki.ps1 OK"
+          $a = Get-Content windows/ui/assistant.json -Raw | ConvertFrom-Json
+          $bad = 0; foreach ($it in $a.intents) { try { [void][regex]::new($it.re, 'IgnoreCase') } catch { "BAD $($it.id): $_"; $bad++ } }
+          "intents: $($a.intents.Count), bad: $bad"; if ($bad) { exit 1 }
       - name: 자바스크립트 문법 검사
         run: |
           node -e "new Function(require('fs').readFileSync('mac/res/core.js','utf8')); console.log('core.js OK')"

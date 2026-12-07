@@ -554,7 +554,9 @@ function matchIntent(text) {
       act.label = rc.item.n + ' 끄기'; act.res = { name: rc.item.n };
     } else if (it.op === 'search' && it.id === 'search') {
       var r2 = astResolve(a); if (r2 && !r2.missing) { act.op = 'open'; act.res = r2; act.label = '열기 · ' + r2.name; }
-    } else if (['memo', 'todo', 'event', 'search', 'map', 'translate'].indexOf(it.op) >= 0 && !a) continue;
+    } else if (['memo', 'todo', 'event', 'search', 'map', 'translate', 'noteadd', 'copy', 'share', 'chars'].indexOf(it.op) >= 0 && !a) continue;
+    else if (['tododone', 'tododel', 'todosnooze', 'todopri'].indexOf(it.op) >= 0 && !astFindTodo(a)) continue;
+    else if (it.op === 'calc' && !koCalc(a)) continue;
     if (it.op === 'widget' && /꺼|숨겨|닫아|치워/.test(x)) act.label = '바탕화면 메모 숨기기';
     if (it.op === 'focus' && !n) act.n = n = Cfg.focusMin || 25;
     if (it.op === 'timer') { if (u === '초') act.n = n = Math.max(1, Math.ceil(n / 60)); if (!n) act.n = n = 5; }
@@ -604,7 +606,153 @@ function astInfo(a) {
     }
     case 'battery': return PC.bat === null || PC.bat === undefined ? '배터리 정보를 아직 몰라요.' : '배터리 ' + PC.bat + '% 남았어요' + (PC.plugged ? ' (충전 중)' : '') + '.';
   }
-  return '';
+  return astMore(a) || a.label;
+}
+// ---- 말로 시키기 (늘어난 명령) 도우미 ----
+function astFindTodo(q) {
+  var nq = norm(q).replace(/(을|를|은|는|이|가|도|좀|그거|거|것|일|할일|하기|했어|다)$/, ''); if (!nq) return null;
+  var best = null, bs = 0;
+  Todos.forEach(function (t) {
+    var k = norm(t.title), sc = 0;
+    if (k === nq) sc = 5000; else if (k.indexOf(nq) === 0) sc = 3000 - k.length; else if (k.indexOf(nq) >= 0) sc = 2000 - k.length; else if (k.length >= 2 && nq.indexOf(k) >= 0) sc = 1500 - (nq.length - k.length);
+    if (sc > 0 && !t.done) sc += 500;
+    if (sc > bs) { bs = sc; best = t; }
+  });
+  return best;
+}
+function koNumbers(s0) {
+  return s0.replace(/((\d[\d,]*(\.\d+)?)?\s*(억|만|천|백)|(\d[\d,]*(\.\d+)?))(\s*((\d[\d,]*(\.\d+)?)?\s*(억|만|천|백)|(\d[\d,]*(\.\d+)?)))*/g, function (seg) {
+    if (!/[억만천백]/.test(seg)) return seg;
+    var total = 0, small = 0, rx = /(\d[\d,]*(?:\.\d+)?)?\s*(억|만|천|백)|(\d[\d,]*(?:\.\d+)?)/g, t;
+    while ((t = rx.exec(seg))) {
+      var raw = t[1] || t[3], num = raw ? parseFloat(raw.replace(/,/g, '')) : null;
+      if (t[2] === '억') { total += (small + (num === null ? (small ? 0 : 1) : num)) * 1e8; small = 0; }
+      else if (t[2] === '만') { total += (small + (num === null ? (small ? 0 : 1) : num)) * 1e4; small = 0; }
+      else if (t[2] === '천') small += (num === null ? 1 : num) * 1000;
+      else if (t[2] === '백') small += (num === null ? 1 : num) * 100;
+      else small += num || 0;
+    }
+    return String(total + small);
+  });
+}
+function koCalc(text) {
+  var s = ' ' + koNumbers(String(text || '')) + ' ', per = false, unit = /원/.test(text) ? '원' : '';
+  s = s.replace(/(\d+(?:\.\d+)?)\s*(명이서|명이|명으로|명|사람)\s*(이\s*)?(나누면|나눠|나누기|엔빵|n빵|빵|씩)?/g, function (m0, n) { per = true; return ' / ' + n + ' '; });
+  s = s.replace(/(엔빵|n빵|1\s*\/\s*n)/g, ' ');
+  s = s.replace(/(\d+(?:\.\d+)?)\s*(%|퍼센트|프로)\s*(할인|빼면|깎으면|싸게)/g, ' *(1-$1/100) ');
+  s = s.replace(/(\d+(?:\.\d+)?)\s*(%|퍼센트|프로)\s*(인상|올리면|더하면|오르면|추가)/g, ' *(1+$1/100) ');
+  s = s.replace(/의\s*(\d+(?:\.\d+)?)\s*(%|퍼센트|프로)/g, ' *$1/100 ');
+  s = s.replace(/부가세\s*(포함|붙이면|더하면|별도|까지)/g, ' *1.1 ').replace(/부가세\s*(는|가|만)?\s*(얼마|몇)/g, ' *0.1 ');
+  s = s.replace(/(\d+(?:\.\d+)?)\s*제곱/g, ' ($1*$1) ').replace(/루트\s*(\d+(?:\.\d+)?)/g, function (m0, n) { return ' ' + Math.sqrt(+n) + ' '; });
+  s = s.replace(/(더하기|플러스|더해서|더하면)/g, ' + ').replace(/(빼기|마이너스|빼면|에서\s*빼)/g, ' - ').replace(/(곱하기|곱해서|곱하면|x|×)/g, ' * ').replace(/(나누기|나누면|나눠|나눈|÷)/g, ' / ');
+  s = s.replace(/[^\d.+\-*\/()%]/g, '').replace(/^[+*\/]+|[+\-*\/]+$/g, '');
+  if (!s || !/[+\-*\/%]/.test(s)) return null;
+  var r = tryCalc('=' + s); if (!r) return null;
+  return { label: '= ' + (per ? '1인당 ' : '') + r.label.replace(/^=\s*/, '') + unit, value: r.value };
+}
+function astPick(key) { return pickOne(ast().chat[key]) || '삐요!'; }
+function astBrief(greet) {
+  var nw = now(), today = dOnly(nw), tomorrow = addDays(today, 1), lines = [];
+  if (greet) lines.push(astPick('arrive'));
+  lines.push('📅 ' + (nw.getMonth() + 1) + '월 ' + nw.getDate() + '일 ' + WK[nw.getDay()] + '요일');
+  var wl = weatherLine(false); if (wl) lines.push('· ' + wl);
+  if (gasReady()) {
+    var evs = S.events.filter(function (e) { return e.start < tomorrow && e.end > nw; }), first = evs.filter(function (e) { return !e.allDay && e.start > nw; })[0];
+    lines.push('· 남은 일정 ' + evs.length + '개' + (first ? ' (다음: ' + hm(first.start) + ' ' + first.title + ')' : ''));
+    if (S.unread > 0) lines.push('· 안 읽은 메일 ' + S.unread + '통');
+  }
+  var tds = Todos.filter(function (t) { var g = todoGroup(t); return !t.done && (g === '오늘' || g === '밀린 일'); });
+  var late = Todos.filter(function (t) { return !t.done && todoGroup(t) === '밀린 일'; }).length;
+  lines.push('· 오늘 할 일 ' + tds.length + '개' + (late ? ' (밀린 일 ' + late + '개)' : ''));
+  var p1 = tds.filter(function (t) { return t.pri; })[0]; if (p1) lines.push('· 먼저: ' + p1.title);
+  return lines.join('\n');
+}
+function astWrap() {
+  var nw = now(), today = dOnly(nw), lines = [astPick('bye')];
+  var doneT = Todos.filter(function (t) { return t.done && t.doneAt && sameDay(t.doneAt, nw); }).length;
+  var left = Todos.filter(function (t) { return !t.done && t.due && dOnly(t.due) <= today; }).length;
+  lines.push('· 오늘 끝낸 일 ' + doneT + '개' + (doneT ? ' 👏' : ''));
+  if (left) lines.push('· 남은 할 일 ' + left + '개는 내일 다시 알려 드릴게요');
+  var tm = addDays(today, 1), f1 = S.events.filter(function (e) { return !e.allDay && e.start >= tm && e.start < addDays(tm, 1); })[0];
+  if (f1) lines.push('· 내일 첫 일정 ' + hm(f1.start) + ' ' + f1.title);
+  return lines.join('\n');
+}
+function astSnoozeTo(t, to) {
+  var today = dOnly(now()), d = null, WD = { '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6, '일': 0 };
+  if (/^내일/.test(to)) d = addDays(today, 1); else if (/^모레/.test(to)) d = addDays(today, 2);
+  else if (/다음|담주/.test(to)) d = addDays(today, 7 - ((today.getDay() + 6) % 7));
+  else if (/^주말/.test(to)) d = addDays(today, (6 - today.getDay() + 7) % 7 || 7);
+  else if (/^이따/.test(to)) { t.due = addMin(now(), 120); t.hasTime = true; }
+  else if (/^저녁/.test(to)) { t.due = atTime(today, 18, 0); t.hasTime = true; }
+  else if (/^오후/.test(to)) { t.due = atTime(today, 14, 0); t.hasTime = true; }
+  else if (WD[to.charAt(0)] !== undefined) d = addDays(today, ((WD[to.charAt(0)] - today.getDay() + 7) % 7) || 7);
+  else d = addDays(today, 1);
+  if (d) t.due = (t.hasTime && t.due) ? atTime(d, t.due.getHours(), t.due.getMinutes()) : d;
+  t.notified = false; saveTodos();
+  return formatWhen(t.due, t.hasTime);
+}
+var LUNAR = { '설': { 2026: '2026-02-17', 2027: '2027-02-07', 2028: '2028-01-27', 2029: '2029-02-13' }, '추석': { 2026: '2026-09-25', 2027: '2027-09-15', 2028: '2028-10-03', 2029: '2029-09-22' } };
+function astMore(a) {
+  var nw = now(), today = dOnly(nw), list, i;
+  function tl(arr) { return arr.slice(0, 6).map(function (t) { return '· ' + t.title + (t.due ? ' (' + formatWhen(t.due, t.hasTime) + ')' : ''); }).join('\n') + (arr.length > 6 ? '\n외 ' + (arr.length - 6) + '개' : ''); }
+  function monday(d) { return addDays(dOnly(d), -((d.getDay() + 6) % 7)); }
+  switch (a.id) {
+    case 'weekno': { var d0 = new Date(Date.UTC(nw.getFullYear(), nw.getMonth(), nw.getDate())), dn = d0.getUTCDay() || 7; d0.setUTCDate(d0.getUTCDate() + 4 - dn); var ys = new Date(Date.UTC(d0.getUTCFullYear(), 0, 1)); return '오늘은 올해 ' + Math.ceil(((d0 - ys) / 86400000 + 1) / 7) + '주차예요.'; }
+    case 'until_weekend': { var dw = nw.getDay(); if (dw === 0 || dw === 6) return '지금 주말이에요! 푹 쉬어요 🌿'; var dd = 6 - dw; return dd === 1 ? '내일이 토요일이에요! 오늘 하루만 힘내요 🎉' : '주말까지 ' + dd + '일 남았어요.'; }
+    case 'until_off': case 'until_lunch': {
+      var hmS = a.id === 'until_off' ? Cfg.wrapTime || '18:00' : Cfg.lunchTime || '12:00', mins = parseHm(hmS, 18), left = mins - minsOfDay(nw), what = a.id === 'until_off' ? '퇴근' : '점심';
+      return left <= 0 ? '벌써 ' + what + ' 시간이 지났어요! 삐요~' : left < 60 ? what + ' ' + left + '분 남았어요! 조금만 힘내요' : what + ' ' + Math.floor(left / 60) + '시간 ' + (left % 60) + '분 남았어요 (' + hmS + ')';
+    }
+    case 'until_holiday': {
+      var y = nw.getFullYear(), x = a.x, nm = x, d = null;
+      if (/^(크리스마스|성탄)/.test(x)) { d = new Date(y, 11, 25); if (d < today) d = new Date(y + 1, 11, 25); }
+      else if (x === '새해' || x === '신정') d = new Date(y + 1, 0, 1);
+      else if (x === '연말' || x === '올해') { d = new Date(y, 11, 31); nm = '올해 마지막 날'; }
+      else { var key = /^설/.test(x) ? '설' : x === '추석' ? '추석' : ''; if (key) { nm = key === '설' ? '설날' : '추석'; var s1 = LUNAR[key][y] && ymdToDate(LUNAR[key][y]); d = s1 && s1 >= today ? s1 : (LUNAR[key][y + 1] && ymdToDate(LUNAR[key][y + 1])); } }
+      if (!d) return '그 날짜는 아직 몰라요. 예) 12월 25일까지 며칠';
+      var n = dayDiff(d, today); return n === 0 ? '오늘이 바로 ' + nm + '이에요! 🎉' : nm + '까지 ' + n + '일 남았어요 (' + dateKo(d) + ')';
+    }
+    case 'next_event': {
+      if (!gasReady()) return '로그인하면 다음 일정을 알려 드릴게요.';
+      var ne = S.events.filter(function (e) { return !e.allDay && e.start > nw; })[0]; if (!ne) return '앞으로 7일 동안 잡힌 일정이 없어요.';
+      var mm = Math.round((ne.start - nw) / 60000);
+      return '다음 일정은 ' + (mm < 60 ? mm + '분 뒤' : formatWhen(ne.start, true)) + " '" + ne.title + "'이에요." + (ne.location ? ' (📍' + ne.location + ')' : '');
+    }
+    case 'week_sched': {
+      if (!gasReady()) return '로그인하면 일정을 알려 드릴게요.';
+      var mon = monday(nw); if (/다음|담주/.test(a.x)) mon = addDays(mon, 7);
+      var st = mon < today ? today : mon, en = addDays(mon, 7);
+      list = S.events.filter(function (e) { return e.start >= st && e.start < en; });
+      if (!list.length) return a.x + '엔 잡힌 일정이 없어요.';
+      return a.x + ' 일정 ' + list.length + '개\n' + list.slice(0, 8).map(function (e) { return '· ' + formatWhen(e.start, !e.allDay) + ' ' + e.title; }).join('\n');
+    }
+    case 'free': {
+      if (!gasReady()) return '로그인하면 빈 시간을 찾아 드릴게요.';
+      var day = a.x === '내일' ? addDays(today, 1) : today, cur = atTime(day, 9, 0), endD = atTime(day, 18, 0), gaps = [];
+      if (day.getTime() === today.getTime() && nw > cur) cur = new Date(Math.ceil(nw.getTime() / 1800000) * 1800000);
+      S.events.filter(function (e) { return !e.allDay && sameDay(e.start, day); }).forEach(function (e) { if (e.start - cur >= 1800000) gaps.push(hm(cur) + '~' + hm(e.start)); if (e.end > cur) cur = e.end; });
+      if (endD - cur >= 1800000) gaps.push(hm(cur) + '~' + hm(endD));
+      return gaps.length ? (a.x || '오늘') + ' 빈 시간이에요 (30분 이상)\n' + gaps.map(function (g) { return '· ' + g; }).join('\n') : (a.x || '오늘') + '은 9~18시 사이에 빈 시간이 없어요 😵';
+    }
+    case 'todos_tom': list = Todos.filter(function (t) { return !t.done && t.due && dayDiff(t.due, today) === 1; }); return list.length ? '내일 할 일 ' + list.length + '개\n' + tl(list) : '내일 할 일은 아직 없어요.';
+    case 'todos_week': { var m2 = monday(nw); if (/다음|담주/.test(a.x)) m2 = addDays(m2, 7); list = Todos.filter(function (t) { return !t.done && t.due && t.due >= m2 && t.due < addDays(m2, 7); }); return list.length ? a.x + ' 할 일 ' + list.length + '개\n' + tl(list) : a.x + ' 할 일은 없어요.'; }
+    case 'todos_late': list = Todos.filter(function (t) { return !t.done && todoGroup(t) === '밀린 일'; }); return list.length ? '밀린 일 ' + list.length + '개예요. 하나씩 해치워요!\n' + tl(list) : '밀린 일이 없어요! 완벽해요 👍';
+    case 'todos_pri': list = Todos.filter(function (t) { return !t.done && t.pri; }); return list.length ? '중요한 일 ' + list.length + '개 ⭐\n' + tl(list) : '중요 표시한 할 일이 없어요.';
+    case 'done_today': list = Todos.filter(function (t) { return t.done && t.doneAt && sameDay(t.doneAt, nw); }); return list.length ? '오늘 ' + list.length + '개 끝냈어요! 👏\n' + tl(list) : '오늘 끝낸 일은 아직 없어요. 하나 끝내 볼까요?';
+    case 'stats': { var from = /주/.test(a.x) ? monday(nw) : /달/.test(a.x) ? new Date(nw.getFullYear(), nw.getMonth(), 1) : today; var n2 = Journal.filter(function (e) { return e.type === 'done' && e.at >= from; }).length; return a.x + ' 끝낸 할 일은 ' + n2 + '개예요.' + (n2 >= 5 ? ' 대단해요! 🏆' : ''); }
+    case 'memo_recent': return Memos.length ? '최근 메모예요.\n' + Memos.slice(0, 5).map(function (m) { return '· ' + (m.img && !m.text ? '📷 캡처' : String(m.text).split('\n')[0].slice(0, 40)); }).join('\n') : '메모가 없어요.';
+    case 'memo_find': {
+      var q = norm(a.a), hits = Memos.filter(function (m) { return norm(m.text).indexOf(q) >= 0; }).map(function (m) { return String(m.text).split('\n')[0].slice(0, 40); });
+      Notes.forEach(function (n) { if (norm(n.text).indexOf(q) >= 0) hits.push('[메모장] ' + noteTitle(n)); }); if (norm(PadText).indexOf(q) >= 0) hits.push('[바탕화면 메모장]');
+      return hits.length ? "'" + a.a + "' 메모 " + hits.length + '개\n' + hits.slice(0, 6).map(function (h) { return '· ' + h; }).join('\n') : "'" + a.a + "' 들어간 메모가 없어요.";
+    }
+    case 'outfit': {
+      var w = wxState(); if (!w.on || !w.ready) return '날씨를 아직 몰라요. 잠시 뒤에 물어봐 주세요.';
+      var tp = +w.temp, tip = tp <= -5 ? '롱패딩에 목도리·장갑까지! 정말 추워요 🧣' : tp <= 4 ? '패딩이나 두꺼운 코트가 좋아요 🧥' : tp <= 9 ? '코트나 가죽 재킷에 니트 어때요?' : tp <= 16 ? '가벼운 재킷이나 가디건이면 딱이에요.' : tp <= 22 ? '긴팔 셔츠나 얇은 니트 정도면 좋아요.' : tp <= 27 ? '반팔에 얇은 겉옷 하나 챙겨요.' : '반팔·반바지! 더위 조심하세요 ☀️';
+      return '지금 ' + tp + '°예요. ' + tip + (w.rain >= 50 ? '\n비 올 확률 ' + w.rain + '% · 우산 챙기세요! ☂️' : '');
+    }
+  }
+  return null;
 }
 function runIntent(a, fromNotebook) {
   var A = ast(), enc = encodeURIComponent, msg;
@@ -615,6 +763,9 @@ function runIntent(a, fromNotebook) {
       else if (a.id === 'lunch') msg = '오늘은 ' + pickOne(c.lunch) + ' 어때요? 삐요!';
       else if (a.id === 'coin') msg = Math.random() < 0.5 ? '앞면이에요! 🪙' : '뒷면이에요! 🪙';
       else if (a.id === 'dice') msg = '데구르르… ' + (1 + Math.floor(Math.random() * 6)) + '! 🎲';
+      else if (a.id === 'drink') msg = pickOne(c.drink) + ' 어때요? ☕';
+      else if (a.id === 'snack') msg = pickOne(c.snack) + ' 하나 어때요? 🍪';
+      else if (a.id === 'rps') msg = '저는 ' + pickOne(['가위 ✌️', '바위 ✊', '보 🖐️']) + ' 냈어요! 이겼어요?';
       else if (a.id === 'pick') { var opts = a.a.split(/\s*(?:,|，|\/|이랑|랑|하고|아니면|또는|or|vs)\s*/).filter(Boolean); msg = opts.length > 1 ? '음… "' + pickOne(opts) + '"(으)로 해요!' : '골라 줄 것들을 쉼표로 적어 주세요. 예) 짜장, 짬뽕 중에 골라줘'; }
       else msg = pickOne(c[a.id]) || '삐요!';
       if (a.id === 'love' || a.id === 'praise') { N.hearts(); chirp('happy'); } else chirp('happy');
@@ -665,6 +816,28 @@ function runIntent(a, fromNotebook) {
       N.open(url); return { message: '찾아볼게요!', hide: true };
     }
     case 'close': return astSay('맥에서는 ' + a.res.name + ' 창에서 ⌘Q 로 꺼 주세요. (프로그램 끄기는 아직 못 해요)', 5);
+    case 'brief': return astSay(astBrief(a.id !== 'brief'), 20);
+    case 'wrapup': chirp('happy'); return astSay(astWrap(), 15);
+    case 'lotto': { var pool = []; for (var li = 1; li <= 45; li++) pool.push(li); var pk = []; while (pk.length < 6) pk.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); pk.sort(function (x, y) { return x - y; }); return astSay('이번 주 오목이 추천 번호! 🍀\n' + pk.join('  ') + '\n(재미로만 봐 주세요)', 10); }
+    case 'rand': { var lo = Math.min(a.n, +a.x || a.n), hi = Math.max(a.n, +a.x || a.n); return astSay(lo + '~' + hi + ' 중에… ' + (lo + Math.floor(Math.random() * (hi - lo + 1))) + '! 🎲', 6); }
+    case 'genpw': { var cs = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*', pw = ''; for (var pi = 0; pi < 16; pi++) pw += cs.charAt(Math.floor(Math.random() * cs.length)); N.clipSet(pw); return astSay('비밀번호를 만들어서 복사해 뒀어요. (저장은 안 해요)\n' + pw, 10); }
+    case 'flash': return astSay('손전등은 휴대폰 오목이에서 켤 수 있어요!', 4);
+    case 'alarm': { if (!/(오전|오후|아침|저녁|밤|낮|새벽)/.test(a.a)) a.a = a.a.replace(/(\d{1,2})\s*시/, function (m0, h) { return (+h >= 4 && +h <= 9 ? '오전 ' : '') + m0; }); var ap = parseWhen(a.a); if (!ap.hasTime) return astSay('몇 시에 알려 드릴까요? 예) 내일 7시 알람', 5); return { message: addTodo(a.a.replace(/(알람|모닝콜)\s*(좀\s*)?(맞춰|설정|해|켜|걸어|등록|맞춰\s*놔)?\s*(줘|주세요)?\s*$/, '') + ' 알려줘'), hide: true }; }
+    case 'memodel': { var lm = Memos[0]; if (!lm) return astSay('지울 메모가 없어요.', 4); removeFrom(Memos, lm); saveMemos(); if (lm.img) N.deleteShot(lm.img); return astSay('마지막 메모를 지웠어요.\n· ' + String(lm.text).slice(0, 30), 5); }
+    case 'noteadd': { var ln = /^[-·•]/.test(a.a.trim()) ? a.a.trim() : '- ' + a.a.trim(); savePad(PadText && PadText.trim() ? PadText.replace(/\s+$/, '') + '\n' + ln : ln); widgetCmd('show'); return astSay('바탕화면 메모장에 적었어요! 휴대폰에서도 보여요.', 5); }
+    case 'notenew': { var nr = noteCmd('new', '', ''); if (nr && nr.id && a.a) noteCmd('save', nr.id, a.a); return { message: '새 메모장을 열었어요', hide: true }; }
+    case 'noteshow': { widgetCmd('show'); Notes.forEach(function (n) { if (!n.open) noteCmd('open', n.id); }); return { message: Notes.length ? '메모장 ' + Notes.length + '개를 띄웠어요' : '바탕화면 메모를 띄웠어요', hide: true }; }
+    case 'todoclean': { var n0 = Todos.length; Todos = Todos.filter(function (x) { return !x.done; }); saveTodos(); return astSay(n0 - Todos.length ? '완료한 할 일 ' + (n0 - Todos.length) + '개를 정리했어요 ✨' : '정리할 완료 항목이 없어요.', 5); }
+    case 'tododone': { var td = astFindTodo(a.a); if (!td) return astSay("'" + a.a + "' 할 일을 못 찾았어요.", 4); if (td.done) return astSay("'" + td.title + "'은(는) 이미 끝낸 일이에요!", 4); var nx = completeTodo(td); saveTodos(); N.hearts(); chirp('done');
+      var lf = Todos.filter(function (x) { return !x.done && x.due && dOnly(x.due) <= dOnly(now()); }).length;
+      return astSay("'" + td.title + "' 완료! 👏" + (nx ? ' 다음은 ' + nx : '') + (lf ? ' 오늘 ' + lf + '개 남았어요.' : ' 오늘 할 일 다 끝냈어요!'), 6); }
+    case 'tododel': { var tx = astFindTodo(a.a); if (!tx) return astSay("'" + a.a + "' 할 일을 못 찾았어요.", 4); removeFrom(Todos, tx); saveTodos(); return astSay("'" + tx.title + "'을(를) 지웠어요.", 4); }
+    case 'todopri': { var tp2 = astFindTodo(a.a); if (!tp2) return astSay("'" + a.a + "' 할 일을 못 찾았어요.", 4); tp2.pri = true; saveTodos(); return astSay("'" + tp2.title + "'에 중요 표시했어요 ⭐", 4); }
+    case 'todosnooze': { var ts2 = astFindTodo(a.a); if (!ts2) return astSay("'" + a.a + "' 할 일을 못 찾았어요.", 4); return astSay("'" + ts2.title + "' → " + astSnoozeTo(ts2, a.x) + '(으)로 미뤘어요.', 5); }
+    case 'calc': { var kc = koCalc(a.a); if (!kc) return astSay('계산을 못 했어요. 예) 48000원 3명이서 나누면', 5); N.clipSet(kc.value); return astSay(kc.label + '\n(결과를 복사해 뒀어요)', 8); }
+    case 'share': { N.clipSet(a.a); var sr = astResolve(a.x === '메일' ? '지메일' : a.x === '문자' || a.x === '메시지' ? '메시지' : a.x); if (sr && !sr.missing) { if (sr.url) N.open(sr.url); else if (sr.target) N.open(sr.target); } return astSay('글을 복사해 뒀어요. ' + a.x + '에 붙여넣기(⌘V) 해 주세요!', 5); }
+    case 'copy': N.clipSet(a.a); return { message: '복사했어요 📋', hide: true };
+    case 'chars': { var cc = a.a.trim(); return astSay(cc.length + '자예요 (공백 빼면 ' + cc.replace(/\s/g, '').length + '자).', 5); }
     case 'open': {
       var r = a.res || astResolve(a.a);
       if (!r) return { message: "'" + a.a + "' 을(를) 못 찾았어요", fail: true };

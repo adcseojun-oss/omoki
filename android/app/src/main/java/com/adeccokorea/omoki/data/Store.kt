@@ -99,11 +99,13 @@ object Store {
     fun toggleTodo(id: String) {
         val t = s.todos.firstOrNull { it.id == id } ?: return
         if (!t.done && t.rep.isNotEmpty()) {
-            // 반복 할 일: 끝내면 다음 날짜로 넘김 (PC 와 같은 방식)
-            val base = Kt.ld(t.due ?: Kt.now()).plusDays(1)
-            val next = Kt.nextRepDate(t.rep, maxOf(base, Kt.today()))
+            // 반복 할 일: 끝내면 다음 날짜로 새 할 일을 만듦 (PC 오목이와 같은 방식)
+            var base = Kt.ld(t.due ?: Kt.now()).plusDays(1)
+            if (!base.isAfter(Kt.today())) base = Kt.today().plusDays(1)
+            val next = Kt.nextRepDate(t.rep, base)
             val nd = if (t.hasTime && t.due != null) { val tm = Kt.ldt(t.due); Kt.ms(next.atTime(tm.hour, tm.minute)) } else Kt.ms(next)
-            updateTodo(id) { it.copy(due = nd, notified = false) }
+            updateTodo(id) { it.copy(done = true, doneAt = System.currentTimeMillis()) }
+            addTodo(Todo(title = t.title, due = nd, hasTime = t.hasTime, pri = t.pri, rep = t.rep, remind = t.remind))
             return
         }
         updateTodo(id) { it.copy(done = !it.done, doneAt = if (!it.done) System.currentTimeMillis() else null) }

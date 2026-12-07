@@ -831,7 +831,9 @@ function Get-Intent([string]$text) {
         } elseif ($act.op -eq 'search' -and $act.id -eq 'search') {
             $r2 = Ast-Resolve $aa
             if ($r2 -and -not $r2.missing) { $act.op = 'open'; $act.res = $r2; $act.label = "열기 · $($r2.name)" }
-        } elseif ($act.op -in @('memo', 'todo', 'event', 'search', 'map', 'translate') -and -not $aa) { $skip = $true }
+        } elseif ($act.op -in @('memo', 'todo', 'event', 'search', 'map', 'translate', 'noteadd', 'copy', 'share', 'chars') -and -not $aa) { $skip = $true }
+        elseif ($act.op -in @('tododone', 'tododel', 'todosnooze', 'todopri') -and -not (Ast-FindTodo $aa)) { $skip = $true }
+        elseif ($act.op -eq 'calc' -and -not (Ko-Calc $aa)) { $skip = $true }
         if ($skip) { continue }
         if ($act.op -eq 'widget' -and $xx -match '꺼|숨겨|닫아|치워') { $act.label = '바탕화면 메모 숨기기' }
         if ($act.op -eq 'focus' -and -not $act.n) { $act.n = [int]$Cfg.focusMin; if (-not $act.n) { $act.n = 25 } }
@@ -888,7 +890,188 @@ function Ast-Info($ac) {
         }
         'battery' { if ($null -eq $PC.bat) { return '배터리 정보를 아직 몰라요. (데스크톱이면 배터리가 없어요)' }; return ('배터리 {0}% 남았어요{1}.' -f $PC.bat, $(if ($PC.plugged) { ' (충전 중)' } else { '' })) }
     }
-    return ''
+    $mx = Ast-More $ac
+    if ($mx) { return $mx }
+    return [string]$ac.label
+}
+function Ast-FindTodo([string]$q) {
+    $nq = ([regex]::Replace($q.ToLower(), '\s', '')) -replace '(을|를|은|는|이|가|도|좀|그거|거|것|일|할일|하기|했어|다)$', ''
+    if (-not $nq) { return $null }
+    $best = $null; $bs = 0
+    foreach ($t in $Todos) {
+        $k = [regex]::Replace(([string]$t.title).ToLower(), '\s', ''); $sc = 0
+        if ($k -eq $nq) { $sc = 5000 } elseif ($k.StartsWith($nq)) { $sc = 3000 - $k.Length } elseif ($k.Contains($nq)) { $sc = 2000 - $k.Length } elseif ($k.Length -ge 2 -and $nq.Contains($k)) { $sc = 1500 - ($nq.Length - $k.Length) }
+        if ($sc -gt 0 -and -not $t.done) { $sc += 500 }
+        if ($sc -gt $bs) { $bs = $sc; $best = $t }
+    }
+    return $best
+}
+function Ko-Numbers([string]$s0) {
+    $rx = '((\d[\d,]*(\.\d+)?)?\s*(억|만|천|백)|(\d[\d,]*(\.\d+)?))(\s*((\d[\d,]*(\.\d+)?)?\s*(억|만|천|백)|(\d[\d,]*(\.\d+)?)))*'
+    return [regex]::Replace($s0, $rx, {
+        param($m)
+        $seg = $m.Value
+        if ($seg -notmatch '[억만천백]') { return $seg }
+        $total = 0.0; $small = 0.0
+        foreach ($t in [regex]::Matches($seg, '(\d[\d,]*(?:\.\d+)?)?\s*(억|만|천|백)|(\d[\d,]*(?:\.\d+)?)')) {
+            $raw = if ($t.Groups[1].Success) { $t.Groups[1].Value } else { $t.Groups[3].Value }
+            $hasN = [bool]$raw; $num = if ($hasN) { [double]::Parse($raw.Replace(',', ''), $Inv) } else { 0.0 }
+            switch ($t.Groups[2].Value) {
+                '억' { $total += ($small + $(if ($hasN) { $num } elseif ($small) { 0 } else { 1 })) * 1e8; $small = 0 }
+                '만' { $total += ($small + $(if ($hasN) { $num } elseif ($small) { 0 } else { 1 })) * 1e4; $small = 0 }
+                '천' { $small += $(if ($hasN) { $num } else { 1 }) * 1000 }
+                '백' { $small += $(if ($hasN) { $num } else { 1 }) * 100 }
+                default { $small += $num }
+            }
+        }
+        return ($total + $small).ToString($Inv)
+    })
+}
+function Ko-Calc([string]$text) {
+    $s = ' ' + (Ko-Numbers $text) + ' '; $script:KoPer = $false; $unit = $(if ($text -match '원') { '원' } else { '' })
+    $s = [regex]::Replace($s, '(\d+(?:\.\d+)?)\s*(명이서|명이|명으로|명|사람)\s*(이\s*)?(나누면|나눠|나누기|엔빵|n빵|빵|씩)?', { param($m) $script:KoPer = $true; ' / ' + $m.Groups[1].Value + ' ' })
+    $s = $s -replace '(엔빵|n빵|1\s*/\s*n)', ' '
+    $s = $s -replace '(\d+(?:\.\d+)?)\s*(%|퍼센트|프로)\s*(할인|빼면|깎으면|싸게)', ' *(1-$1/100) '
+    $s = $s -replace '(\d+(?:\.\d+)?)\s*(%|퍼센트|프로)\s*(인상|올리면|더하면|오르면|추가)', ' *(1+$1/100) '
+    $s = $s -replace '의\s*(\d+(?:\.\d+)?)\s*(%|퍼센트|프로)', ' *$1/100 '
+    $s = $s -replace '부가세\s*(포함|붙이면|더하면|별도|까지)', ' *1.1 ' -replace '부가세\s*(는|가|만)?\s*(얼마|몇)', ' *0.1 '
+    $s = $s -replace '(\d+(?:\.\d+)?)\s*제곱', ' ($1*$1) '
+    $s = [regex]::Replace($s, '루트\s*(\d+(?:\.\d+)?)', { param($m) ' ' + [Math]::Sqrt([double]::Parse($m.Groups[1].Value, $Inv)).ToString($Inv) + ' ' })
+    $s = $s -replace '(더하기|플러스|더해서|더하면)', ' + ' -replace '(빼기|마이너스|빼면|에서\s*빼)', ' - ' -replace '(곱하기|곱해서|곱하면|x|×)', ' * ' -replace '(나누기|나누면|나눠|나눈|÷)', ' / '
+    $s = $s -replace '[^\d\.\+\-\*/\(\)%]', '' -replace '^[\+\*/]+|[\+\-\*/]+$', ''
+    if (-not $s -or $s -notmatch '[\+\-\*/%]') { return $null }
+    $r = Try-Calc ('=' + $s); if (-not $r) { return $null }
+    return @{ label = '= ' + $(if ($script:KoPer) { '1인당 ' } else { '' }) + ($r.label -replace '^=\s*', '') + $unit; value = $r.value }
+}
+function Ast-Brief([bool]$greet) {
+    $now = Get-Date; $today = $now.Date; $tmr = $today.AddDays(1); $ls = @()
+    if ($greet) { $ls += (Ast-Pick (Get-Ast).chat.arrive) }
+    $ls += ('📅 {0}월 {1}일 {2}요일' -f $now.Month, $now.Day, $WeekKo[[int]$now.DayOfWeek])
+    $wl = ''; try { $wl = Get-WeatherLine $false } catch { }; if ($wl) { $ls += ('· ' + $wl) }
+    if (Test-GasReady) {
+        $evs = @($S.events | Where-Object { $_ -and $_.start -lt $tmr -and $_.end -gt $now })
+        $first = @($evs | Where-Object { -not $_.allDay -and $_.start -gt $now }) | Select-Object -First 1
+        $ls += ('· 남은 일정 {0}개{1}' -f $evs.Count, $(if ($first) { ' (다음: ' + $first.start.ToString('HH:mm') + ' ' + $first.title + ')' } else { '' }))
+        if ($S.unread -gt 0) { $ls += ('· 안 읽은 메일 {0}통' -f $S.unread) }
+    }
+    $tds = @($Todos | Where-Object { -not $_.done -and (Get-TodoGroup $_) -in @('오늘', '밀린 일') })
+    $late = @($Todos | Where-Object { -not $_.done -and (Get-TodoGroup $_) -eq '밀린 일' }).Count
+    $ls += ('· 오늘 할 일 {0}개{1}' -f $tds.Count, $(if ($late) { " (밀린 일 $late개)" } else { '' }))
+    $p1 = $tds | Where-Object { $_.pri } | Select-Object -First 1; if ($p1) { $ls += ('· 먼저: ' + $p1.title) }
+    return ($ls -join "`n")
+}
+function Ast-Wrap {
+    $now = Get-Date; $today = $now.Date; $ls = @((Ast-Pick (Get-Ast).chat.bye))
+    $doneT = @($Todos | Where-Object { $_.done -and $_.doneAt -and $_.doneAt.Date -eq $today }).Count
+    $left = @($Todos | Where-Object { -not $_.done -and $_.due -and $_.due.Date -le $today }).Count
+    $ls += ('· 오늘 끝낸 일 {0}개{1}' -f $doneT, $(if ($doneT) { ' 👏' } else { '' }))
+    if ($left) { $ls += "· 남은 할 일 $left개는 내일 다시 알려 드릴게요" }
+    $tm = $today.AddDays(1); $f1 = @($S.events | Where-Object { $_ -and -not $_.allDay -and $_.start -ge $tm -and $_.start -lt $tm.AddDays(1) }) | Select-Object -First 1
+    if ($f1) { $ls += ('· 내일 첫 일정 ' + $f1.start.ToString('HH:mm') + ' ' + $f1.title) }
+    return ($ls -join "`n")
+}
+function Ast-SnoozeTo($t, [string]$to) {
+    $today = (Get-Date).Date; $d = $null
+    $wd = @{ '월' = 1; '화' = 2; '수' = 3; '목' = 4; '금' = 5; '토' = 6; '일' = 0 }
+    if ($to -match '^내일') { $d = $today.AddDays(1) } elseif ($to -match '^모레') { $d = $today.AddDays(2) }
+    elseif ($to -match '다음|담주') { $d = $today.AddDays(7 - ((([int]$today.DayOfWeek) + 6) % 7)) }
+    elseif ($to -match '^주말') { $dd = (6 - [int]$today.DayOfWeek + 7) % 7; if (-not $dd) { $dd = 7 }; $d = $today.AddDays($dd) }
+    elseif ($to -match '^이따') { $t.due = (Get-Date).AddHours(2); $t.hasTime = $true }
+    elseif ($to -match '^저녁') { $t.due = $today.AddHours(18); $t.hasTime = $true }
+    elseif ($to -match '^오후') { $t.due = $today.AddHours(14); $t.hasTime = $true }
+    elseif ($to.Length -gt 0 -and $wd.ContainsKey($to.Substring(0, 1))) { $dd = ($wd[$to.Substring(0, 1)] - [int]$today.DayOfWeek + 7) % 7; if (-not $dd) { $dd = 7 }; $d = $today.AddDays($dd) }
+    else { $d = $today.AddDays(1) }
+    if ($d) { $t.due = $(if ($t.hasTime -and $t.due) { $d.AddHours($t.due.Hour).AddMinutes($t.due.Minute) } else { $d }) }
+    $t.notified = $false; Save-Todos
+    return (Format-When $t.due $t.hasTime)
+}
+$Lunar = @{ '설' = @{ 2026 = '2026-02-17'; 2027 = '2027-02-07'; 2028 = '2028-01-27'; 2029 = '2029-02-13' }; '추석' = @{ 2026 = '2026-09-25'; 2027 = '2027-09-15'; 2028 = '2028-10-03'; 2029 = '2029-09-22' } }
+function Ast-More($ac) {
+    $now = Get-Date; $today = $now.Date
+    $mon = $today.AddDays(-((([int]$today.DayOfWeek) + 6) % 7))
+    $tl = { param($arr) (@($arr | Select-Object -First 6 | ForEach-Object { '· ' + $_.title + $(if ($_.due) { ' (' + (Format-When $_.due $_.hasTime) + ')' } else { '' }) }) -join "`n") + $(if (@($arr).Count -gt 6) { "`n외 $(@($arr).Count - 6)개" } else { '' }) }
+    switch ($ac.id) {
+        'weekno' { return ('오늘은 올해 {0}주차예요.' -f [Globalization.CultureInfo]::InvariantCulture.Calendar.GetWeekOfYear($now, [Globalization.CalendarWeekRule]::FirstFourDayWeek, [DayOfWeek]::Monday)) }
+        'until_weekend' { $dw = [int]$now.DayOfWeek; if ($dw -eq 0 -or $dw -eq 6) { return '지금 주말이에요! 푹 쉬어요 🌿' }; $dd = 6 - $dw; if ($dd -eq 1) { return '내일이 토요일이에요! 오늘 하루만 힘내요 🎉' }; return "주말까지 $dd일 남았어요." }
+        { $_ -in @('until_off', 'until_lunch') } {
+            $hmS = if ($ac.id -eq 'until_off') { $(if ($Cfg.wrapTime) { [string]$Cfg.wrapTime } else { '18:00' }) } else { $(if ($Cfg.lunchTime) { [string]$Cfg.lunchTime } else { '12:00' }) }
+            $what = if ($ac.id -eq 'until_off') { '퇴근' } else { '점심' }
+            $pp = $hmS.Split(':'); $tgt = $today.AddHours([int]$pp[0]).AddMinutes([int]$pp[1]); $left = [int][Math]::Floor(($tgt - $now).TotalMinutes)
+            if ($left -le 0) { return "벌써 $what 시간이 지났어요! 삐요~" }
+            if ($left -lt 60) { return "$what $left분 남았어요! 조금만 힘내요" }
+            return ('{0} {1}시간 {2}분 남았어요 ({3})' -f $what, [Math]::Floor($left / 60), ($left % 60), $hmS)
+        }
+        'until_holiday' {
+            $y = $now.Year; $x = [string]$ac.x; $nm = $x; $d = $null
+            if ($x -match '^(크리스마스|성탄)') { $d = Get-Date -Year $y -Month 12 -Day 25 -Hour 0 -Minute 0 -Second 0; if ($d.Date -lt $today) { $d = $d.AddYears(1) } }
+            elseif ($x -in @('새해', '신정')) { $d = Get-Date -Year ($y + 1) -Month 1 -Day 1 }
+            elseif ($x -in @('연말', '올해')) { $d = Get-Date -Year $y -Month 12 -Day 31; $nm = '올해 마지막 날' }
+            else {
+                $key = if ($x -match '^설') { '설' } elseif ($x -eq '추석') { '추석' } else { '' }
+                if ($key) { $nm = $(if ($key -eq '설') { '설날' } else { '추석' }); if ($Lunar[$key][$y] -and [datetime]$Lunar[$key][$y] -ge $today) { $d = [datetime]$Lunar[$key][$y] } elseif ($Lunar[$key][$y + 1]) { $d = [datetime]$Lunar[$key][$y + 1] } }
+            }
+            if (-not $d) { return '그 날짜는 아직 몰라요. 예) 12월 25일까지 며칠' }
+            $n = [int]($d.Date - $today).TotalDays
+            if ($n -eq 0) { return "오늘이 바로 $nm이에요! 🎉" }
+            return ('{0}까지 {1}일 남았어요 ({2}년 {3}월 {4}일)' -f $nm, $n, $d.Year, $d.Month, $d.Day)
+        }
+        'next_event' {
+            if (-not (Test-GasReady)) { return '로그인하면 다음 일정을 알려 드릴게요.' }
+            $ne = @($S.events | Where-Object { $_ -and -not $_.allDay -and $_.start -gt $now }) | Select-Object -First 1
+            if (-not $ne) { return '앞으로 7일 동안 잡힌 일정이 없어요.' }
+            $mm = [int][Math]::Round(($ne.start - $now).TotalMinutes)
+            return ("다음 일정은 {0} '{1}'이에요.{2}" -f $(if ($mm -lt 60) { "$mm분 뒤" } else { Format-When $ne.start $true }), $ne.title, $(if ($ne.location) { " (📍$($ne.location))" } else { '' }))
+        }
+        'week_sched' {
+            if (-not (Test-GasReady)) { return '로그인하면 일정을 알려 드릴게요.' }
+            $m0 = $mon; if ($ac.x -match '다음|담주') { $m0 = $mon.AddDays(7) }
+            $st = if ($m0 -lt $today) { $today } else { $m0 }
+            $l = @($S.events | Where-Object { $_ -and $_.start -ge $st -and $_.start -lt $m0.AddDays(7) })
+            if ($l.Count -eq 0) { return "$($ac.x)엔 잡힌 일정이 없어요." }
+            return ("{0} 일정 {1}개`n" -f $ac.x, $l.Count) + (@($l | Select-Object -First 8 | ForEach-Object { '· ' + (Format-When $_.start (-not $_.allDay)) + ' ' + $_.title }) -join "`n")
+        }
+        'free' {
+            if (-not (Test-GasReady)) { return '로그인하면 빈 시간을 찾아 드릴게요.' }
+            $day = if ($ac.x -eq '내일') { $today.AddDays(1) } else { $today }
+            $cur = $day.AddHours(9); $endD = $day.AddHours(18); $gaps = @()
+            if ($day -eq $today -and $now -gt $cur) { $cur = $today.AddMinutes([Math]::Ceiling(($now - $today).TotalMinutes / 30) * 30) }
+            foreach ($e in @($S.events | Where-Object { $_ -and -not $_.allDay -and $_.start.Date -eq $day } | Sort-Object start)) {
+                if (($e.start - $cur).TotalMinutes -ge 30) { $gaps += ($cur.ToString('HH:mm') + '~' + $e.start.ToString('HH:mm')) }
+                if ($e.end -gt $cur) { $cur = $e.end }
+            }
+            if (($endD - $cur).TotalMinutes -ge 30) { $gaps += ($cur.ToString('HH:mm') + '~' + $endD.ToString('HH:mm')) }
+            $dn = if ($ac.x) { $ac.x } else { '오늘' }
+            if ($gaps.Count -eq 0) { return "$dn은 9~18시 사이에 빈 시간이 없어요 😵" }
+            return ("$dn 빈 시간이에요 (30분 이상)`n" + (@($gaps | ForEach-Object { '· ' + $_ }) -join "`n"))
+        }
+        'todos_tom' { $l = @($Todos | Where-Object { -not $_.done -and $_.due -and $_.due.Date -eq $today.AddDays(1) }); if ($l.Count) { return ("내일 할 일 $($l.Count)개`n" + (& $tl $l)) }; return '내일 할 일은 아직 없어요.' }
+        'todos_week' { $m0 = $mon; if ($ac.x -match '다음|담주') { $m0 = $mon.AddDays(7) }; $l = @($Todos | Where-Object { -not $_.done -and $_.due -and $_.due -ge $m0 -and $_.due -lt $m0.AddDays(7) }); if ($l.Count) { return ("$($ac.x) 할 일 $($l.Count)개`n" + (& $tl $l)) }; return "$($ac.x) 할 일은 없어요." }
+        'todos_late' { $l = @($Todos | Where-Object { -not $_.done -and (Get-TodoGroup $_) -eq '밀린 일' }); if ($l.Count) { return ("밀린 일 $($l.Count)개예요. 하나씩 해치워요!`n" + (& $tl $l)) }; return '밀린 일이 없어요! 완벽해요 👍' }
+        'todos_pri' { $l = @($Todos | Where-Object { -not $_.done -and $_.pri }); if ($l.Count) { return ("중요한 일 $($l.Count)개 ⭐`n" + (& $tl $l)) }; return '중요 표시한 할 일이 없어요.' }
+        'done_today' { $l = @($Todos | Where-Object { $_.done -and $_.doneAt -and $_.doneAt.Date -eq $today }); if ($l.Count) { return ("오늘 $($l.Count)개 끝냈어요! 👏`n" + (& $tl $l)) }; return '오늘 끝낸 일은 아직 없어요. 하나 끝내 볼까요?' }
+        'stats' {
+            $from = if ($ac.x -match '주') { $mon } elseif ($ac.x -match '달') { $today.AddDays(1 - $today.Day) } else { $today }
+            $n2 = @($Journal | Where-Object { $_.type -eq 'done' -and $_.at -ge $from }).Count
+            return ("{0} 끝낸 할 일은 {1}개예요.{2}" -f $ac.x, $n2, $(if ($n2 -ge 5) { ' 대단해요! 🏆' } else { '' }))
+        }
+        'memo_recent' { if ($Memos.Count -eq 0) { return '메모가 없어요.' }; return ("최근 메모예요.`n" + (@($Memos | Select-Object -First 5 | ForEach-Object { $t0 = ([string]$_.text).Split("`n")[0]; '· ' + $t0.Substring(0, [Math]::Min(40, $t0.Length)) }) -join "`n")) }
+        'memo_find' {
+            $q = [regex]::Replace(([string]$ac.a).ToLower(), '\s', ''); $hits = @()
+            foreach ($m in $Memos) { if ([regex]::Replace(([string]$m.text).ToLower(), '\s', '').Contains($q)) { $t0 = ([string]$m.text).Split("`n")[0]; $hits += $t0.Substring(0, [Math]::Min(40, $t0.Length)) } }
+            foreach ($n in $Notes) { if ([regex]::Replace(([string]$n.text).ToLower(), '\s', '').Contains($q)) { $hits += ('[메모장] ' + (Get-NoteTitle $n)) } }
+            if ([regex]::Replace(([string]$script:PadText).ToLower(), '\s', '').Contains($q)) { $hits += '[바탕화면 메모장]' }
+            if ($hits.Count -eq 0) { return "'$($ac.a)' 들어간 메모가 없어요." }
+            return ("'$($ac.a)' 메모 $($hits.Count)개`n" + (@($hits | Select-Object -First 6 | ForEach-Object { '· ' + $_ }) -join "`n"))
+        }
+        'outfit' {
+            $w = Get-WxState
+            if (-not $w.on -or -not $w.ready) { return '날씨를 아직 몰라요. 잠시 뒤에 물어봐 주세요.' }
+            $tp = [int]$w.temp
+            $tip = if ($tp -le -5) { '롱패딩에 목도리·장갑까지! 정말 추워요 🧣' } elseif ($tp -le 4) { '패딩이나 두꺼운 코트가 좋아요 🧥' } elseif ($tp -le 9) { '코트나 가죽 재킷에 니트 어때요?' } elseif ($tp -le 16) { '가벼운 재킷이나 가디건이면 딱이에요.' } elseif ($tp -le 22) { '긴팔 셔츠나 얇은 니트 정도면 좋아요.' } elseif ($tp -le 27) { '반팔에 얇은 겉옷 하나 챙겨요.' } else { '반팔·반바지! 더위 조심하세요 ☀️' }
+            return ("지금 $tp°예요. $tip" + $(if ($null -ne $w.rain -and [int]$w.rain -ge 50) { "`n비 올 확률 $($w.rain)% · 우산 챙기세요! ☂️" } else { '' }))
+        }
+    }
+    return $null
 }
 function Run-Intent($ac, [bool]$fromNotebook = $false) {
     $ax = Get-Ast
@@ -902,6 +1085,9 @@ function Run-Intent($ac, [bool]$fromNotebook = $false) {
             elseif ($id -eq 'lunch') { $msg = "오늘은 $(Ast-Pick $ch.lunch) 어때요? 삐요!" }
             elseif ($id -eq 'coin') { $msg = $(if ((Get-Random -Maximum 2) -eq 0) { '앞면이에요! 🪙' } else { '뒷면이에요! 🪙' }) }
             elseif ($id -eq 'dice') { $msg = "데구르르… $(Get-Random -Minimum 1 -Maximum 7)! 🎲" }
+            elseif ($id -eq 'drink') { $msg = "$(Ast-Pick $ch.drink) 어때요? ☕" }
+            elseif ($id -eq 'snack') { $msg = "$(Ast-Pick $ch.snack) 하나 어때요? 🍪" }
+            elseif ($id -eq 'rps') { $msg = "저는 $(Ast-Pick @('가위 ✌️', '바위 ✊', '보 🖐️')) 냈어요! 이겼어요?" }
             elseif ($id -eq 'pick') {
                 $opts = @([regex]::Split($ac.a, '\s*(?:,|，|/|이랑|랑|하고|아니면|또는|or|vs)\s*') | Where-Object { $_ })
                 $msg = $(if ($opts.Count -gt 1) { "음… `"$(Ast-Pick $opts)`"(으)로 해요!" } else { '골라 줄 것들을 쉼표로 적어 주세요. 예) 짜장, 짬뽕 중에 골라줘' })
@@ -969,6 +1155,63 @@ function Run-Intent($ac, [bool]$fromNotebook = $false) {
             if ($cnt -gt 0) { return @{ message = "$($ac.res.name) 을(를) 닫았어요"; hide = $true } }
             return @{ message = "$($ac.res.name) 이(가) 켜져 있지 않아요"; fail = $true }
         }
+        'brief' { return (Ast-Say (Ast-Brief ($ac.id -ne 'brief')) 20) }
+        'wrapup' { Play-Chirp 'happy'; return (Ast-Say (Ast-Wrap) 15) }
+        'lotto' { $pk = @(1..45 | Get-Random -Count 6 | Sort-Object); return (Ast-Say ("이번 주 오목이 추천 번호! 🍀`n" + ($pk -join '  ') + "`n(재미로만 봐 주세요)") 10) }
+        'rand' { $x2 = 0; [void][int]::TryParse($ac.x, [ref]$x2); if (-not $x2) { $x2 = $ac.n }; $lo = [Math]::Min($ac.n, $x2); $hi = [Math]::Max($ac.n, $x2); return (Ast-Say ("{0}~{1} 중에… {2}! 🎲" -f $lo, $hi, (Get-Random -Minimum $lo -Maximum ($hi + 1))) 6) }
+        'genpw' {
+            $cs = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*'; $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $bb = New-Object byte[] 16; $rng.GetBytes($bb)
+            $pw = -join ($bb | ForEach-Object { $cs[$_ % $cs.Length] }); [void](Set-Clip $pw)
+            return (Ast-Say ("비밀번호를 만들어서 복사해 뒀어요. (저장은 안 해요)`n" + $pw) 10)
+        }
+        'flash' { return (Ast-Say '손전등은 휴대폰 오목이에서 켤 수 있어요!' 4) }
+        'alarm' {
+            $src = $ac.a
+            if ($src -notmatch '(오전|오후|아침|저녁|밤|낮|새벽)') { $src = [regex]::Replace($src, '(\d{1,2})\s*시', { param($m) $h = [int]$m.Groups[1].Value; $(if ($h -ge 4 -and $h -le 9) { '오전 ' } else { '' }) + $m.Value }, 'None') }
+            $pw2 = Parse-When $src
+            if (-not $pw2.hasTime) { return (Ast-Say '몇 시에 알려 드릴까요? 예) 내일 7시 알람' 5) }
+            $src = [regex]::Replace($src, '(알람|모닝콜)\s*(좀\s*)?(맞춰|설정|해|켜|걸어|등록|맞춰\s*놔)?\s*(줘|주세요)?\s*$', '')
+            return @{ message = (Add-Todo ($src + ' 알려줘')); hide = $true }
+        }
+        'memodel' {
+            if ($Memos.Count -eq 0) { return (Ast-Say '지울 메모가 없어요.' 4) }
+            $lm = $Memos[0]; [void]$Memos.Remove($lm); Save-Memos
+            return (Ast-Say ("마지막 메모를 지웠어요.`n· " + ([string]$lm.text).Substring(0, [Math]::Min(30, ([string]$lm.text).Length))) 5)
+        }
+        'noteadd' {
+            $ln = $ac.a.Trim(); if ($ln -notmatch '^[-·•]') { $ln = '- ' + $ln }
+            $old = [string]$script:PadText
+            Save-Pad $(if ($old.Trim()) { $old.TrimEnd() + "`n" + $ln } else { $ln })
+            Show-Widget
+            return (Ast-Say '바탕화면 메모장에 적었어요! 휴대폰에서도 보여요.' 5)
+        }
+        'notenew' { $nid = New-Note; if ($ac.a) { Save-NoteText $nid $ac.a }; return @{ message = '새 메모장을 열었어요'; hide = $true } }
+        'noteshow' { Show-Widget; foreach ($n in @($Notes)) { [void](Show-Note $n.id) }; return @{ message = $(if ($Notes.Count) { "메모장 $($Notes.Count)개를 띄웠어요" } else { '바탕화면 메모를 띄웠어요' }); hide = $true } }
+        'todoclean' {
+            $dn = @($Todos | Where-Object { $_.done }); foreach ($t in $dn) { [void]$Todos.Remove($t) }; Save-Todos
+            return (Ast-Say $(if ($dn.Count) { "완료한 할 일 $($dn.Count)개를 정리했어요 ✨" } else { '정리할 완료 항목이 없어요.' }) 5)
+        }
+        'tododone' {
+            $td = Ast-FindTodo $ac.a
+            if (-not $td) { return (Ast-Say "'$($ac.a)' 할 일을 못 찾았어요." 4) }
+            if ($td.done) { return (Ast-Say "'$($td.title)'은(는) 이미 끝낸 일이에요!" 4) }
+            $nx = Complete-Todo $td; Save-Todos; try { Spawn-Hearts } catch { }; Play-Chirp 'done'
+            $lf = @($Todos | Where-Object { -not $_.done -and $_.due -and $_.due.Date -le (Get-Date).Date }).Count
+            return (Ast-Say ("'$($td.title)' 완료! 👏" + $(if ($nx) { " 다음은 $nx" } else { '' }) + $(if ($lf) { " 오늘 $lf개 남았어요." } else { ' 오늘 할 일 다 끝냈어요!' })) 6)
+        }
+        'tododel' { $tx = Ast-FindTodo $ac.a; if (-not $tx) { return (Ast-Say "'$($ac.a)' 할 일을 못 찾았어요." 4) }; [void]$Todos.Remove($tx); Save-Todos; return (Ast-Say "'$($tx.title)'을(를) 지웠어요." 4) }
+        'todopri' { $tp = Ast-FindTodo $ac.a; if (-not $tp) { return (Ast-Say "'$($ac.a)' 할 일을 못 찾았어요." 4) }; $tp.pri = $true; Save-Todos; return (Ast-Say "'$($tp.title)'에 중요 표시했어요 ⭐" 4) }
+        'todosnooze' { $ts = Ast-FindTodo $ac.a; if (-not $ts) { return (Ast-Say "'$($ac.a)' 할 일을 못 찾았어요." 4) }; $wn = Ast-SnoozeTo $ts $ac.x; return (Ast-Say "'$($ts.title)' → $wn(으)로 미뤘어요." 5) }
+        'calc' { $kc = Ko-Calc $ac.a; if (-not $kc) { return (Ast-Say '계산을 못 했어요. 예) 48000원 3명이서 나누면' 5) }; [void](Set-Clip $kc.value); return (Ast-Say ($kc.label + "`n(결과를 복사해 뒀어요)") 8) }
+        'share' {
+            [void](Set-Clip $ac.a)
+            $tn = switch ($ac.x) { '메일' { '지메일' } '문자' { '메시지' } '메시지' { '메시지' } default { $ac.x } }
+            $sr = Ast-Resolve $tn
+            if ($sr -and -not $sr.missing) { try { if ($sr.url) { Start-Process $sr.url } elseif ($sr.target) { Open-Target $sr.target } } catch { } }
+            return (Ast-Say "글을 복사해 뒀어요. $($ac.x)에 붙여넣기(Ctrl+V) 해 주세요!" 5)
+        }
+        'copy' { [void](Set-Clip $ac.a); return @{ message = '복사했어요 📋'; hide = $true } }
+        'chars' { $cc = $ac.a.Trim(); return (Ast-Say ("{0}자예요 (공백 빼면 {1}자)." -f $cc.Length, ($cc -replace '\s', '').Length) 5) }
         'open' {
             $rr = if ($ac.res) { $ac.res } else { Ast-Resolve $ac.a }
             if (-not $rr) { return @{ message = "'$($ac.a)' 을(를) 못 찾았어요"; fail = $true } }
