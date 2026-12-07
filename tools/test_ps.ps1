@@ -1,6 +1,6 @@
 # 오목이 윈도우 엔진 일부를 리눅스 pwsh 에서 시험 (말로 시키기 · 말로 계산 · 휴대폰 동기화)
 $ErrorActionPreference = 'Stop'
-$src = Join-Path $PSScriptRoot '..\windows\Omoki.ps1'
+$src = Join-Path $PSScriptRoot '../windows/Omoki.ps1'
 $tokens = $null; $errs = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $src), [ref]$tokens, [ref]$errs)
 # 맨 위 함수 정의만 불러오기
@@ -13,7 +13,7 @@ foreach ($st in $ast.EndBlock.Statements | Where-Object { $_ -is [System.Managem
 }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('omk' + [guid]::NewGuid().ToString('N').Substring(0, 6)); New-Item -ItemType Directory $tmp | Out-Null
 $DataDir = $tmp; $TodoFile = "$tmp/todos.json"; $MemoFile = "$tmp/memos.json"; $JournalFile = "$tmp/journal.json"; $NoteFile = "$tmp/notes.json"; $PadFile = "$tmp/pad.txt"; $DsFile = "$tmp/ds.json"
-$UiDir = Join-Path $PSScriptRoot '..\windows\ui'
+$UiDir = (Resolve-Path (Join-Path $PSScriptRoot "../windows/ui")).Path; $null = Join-Path $PSScriptRoot '../windows/ui'
 $Cfg = @{ gasUrl = 'https://script.google.com/x/exec'; account = 'seojun'; focusMin = 25; syncMin = 3; wrapTime = '18:00'; lunchTime = '12:00' }
 $Todos = New-Object System.Collections.ArrayList; $Memos = New-Object System.Collections.ArrayList; $Notes = New-Object System.Collections.ArrayList
 $Journal = New-Object System.Collections.ArrayList
