@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # arm64 서버가 붐벼서 인텔 서버에서 만들어요 (결과는 애플 칩·인텔 둘 다 됨)
     steps:
       - uses: actions/checkout@v4
 
