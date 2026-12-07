@@ -19,14 +19,15 @@ function setup() {
   Logger.log('권한 확인 완료: ' + Session.getActiveUser().getEmail());
 }
 
-/** 다른 PC로 옮기거나 다시 연결할 때 실행 (예전 연결은 모두 끊김) */
+/** 연결을 처음부터 다시 할 때 실행. 실행 후 10분 동안 기기(윈도우·맥)를 여러 대 연결할 수 있어요. */
 function resetPairing() {
   const props = PropertiesService.getUserProperties();
-  props.deleteProperty('TOKEN'); props.deleteProperty('TOKENS'); props.deleteProperty('PAIR_UNTIL');
-  Logger.log('연결을 초기화했어요. 오목이 설정에서 [연결하기]를 다시 눌러 주세요.');
+  props.deleteProperty('TOKEN'); props.deleteProperty('TOKENS');
+  props.setProperty('PAIR_UNTIL', String(Date.now() + 10 * 60 * 1000));
+  Logger.log('연결을 초기화했어요. 10분 안에 쓰는 기기마다 오목이 설정에서 [연결하기]를 눌러 주세요.');
 }
 
-/** 기기를 하나 더 연결할 때 실행 (예: 윈도우 + 맥). 실행 후 10분 안에 새 기기에서 [연결하기]를 눌러 주세요. */
+/** 예전 연결은 그대로 두고 기기를 더 연결할 때 실행. 실행 후 10분 안에 새 기기에서 [연결하기]를 눌러 주세요. */
 function allowNewDevice() {
   PropertiesService.getUserProperties().setProperty('PAIR_UNTIL', String(Date.now() + 10 * 60 * 1000));
   Logger.log('10분 동안 새 기기를 연결할 수 있어요. 새 기기의 오목이 설정에서 [연결하기]를 눌러 주세요.');
@@ -69,7 +70,6 @@ function handle_(p) {
       const until = Number(props.getProperty('PAIR_UNTIL') || 0);
       if (token.length >= 32 && list.length < 5 && (list.length === 0 || Date.now() < until)) {
         list.push(token); okToken = true;
-        props.deleteProperty('PAIR_UNTIL');
       }
     }
     props.setProperty('TOKENS', JSON.stringify(list));
