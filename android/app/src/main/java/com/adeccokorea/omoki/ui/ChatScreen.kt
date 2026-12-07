@@ -86,7 +86,7 @@ fun ChatScreen(st: AppState, vm: AppVm) {
             }
             items(msgs, key = { it.id }) { m -> MsgItem(m, st, vm, act) }
             item {
-                AnimatedVisibility(vm.thinking, enter = fadeIn()) { Typing() }
+                if (vm.thinking) Typing()
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

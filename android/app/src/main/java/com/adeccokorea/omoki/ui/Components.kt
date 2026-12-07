@@ -60,6 +60,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -104,7 +106,7 @@ fun Bird(size: Dp, mood: String = "", modifier: Modifier = Modifier, sleeping: B
         }
     }
     val bob by animateFloatAsState(if (frame % 2 == 0) 0f else -2f, tween(500), label = "bob")
-    Image(painterResource(res), contentDescription = "오목이", filterQuality = FilterQuality.None,
+    Image(ImageBitmap.imageResource(res), contentDescription = "오목이", filterQuality = FilterQuality.None,
         modifier = modifier.size(size).graphicsLayer { translationY = bob })
 }
 
@@ -194,11 +196,9 @@ fun InputBar(value: String, onChange: (String) -> Unit, onSend: () -> Unit, onMi
         }
         val hasText = value.isNotBlank()
         Box(Modifier.size(40.dp).clip(CircleShape).background(accent).press { if (hasText) onSend() else onMic() }, contentAlignment = Alignment.Center) {
-            AnimatedVisibility(hasText, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "보내기", tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-            AnimatedVisibility(!hasText, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                Icon(Icons.Rounded.Mic, contentDescription = "말로 하기", tint = Color.White, modifier = Modifier.size(20.dp))
+            androidx.compose.animation.Crossfade(hasText, label = "send") { on ->
+                if (on) Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "보내기", tint = Color.White, modifier = Modifier.size(20.dp))
+                else Icon(Icons.Rounded.Mic, contentDescription = "말로 하기", tint = Color.White, modifier = Modifier.size(20.dp))
             }
         }
     }
