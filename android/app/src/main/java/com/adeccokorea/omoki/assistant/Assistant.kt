@@ -191,6 +191,9 @@ class Assistant(private val ctx: Context) {
     // ---------- 직원 출근부: /출근 /퇴근 /오늘 근무 ----------
     private fun hmMin(n: Int) = "${n / 60}:${"%02d".format(n % 60)}"
     private suspend fun punch(a: Match): Reply {
+        return Reply("출퇴근 기록은 PC 오목이에서만 할 수 있어요. PC에서 /출근 · /퇴근 을 써 주세요.")
+    }
+    @Suppress("unused") private suspend fun punchPc(a: Match): Reply {
         if (!Store.s.account.signedIn) return Reply("로그인하면 직원 출근부에 출퇴근을 기록할 수 있어요. (설정 > 로그인)")
         val su = dict.staffUrl; if (su.isEmpty()) return Reply("직원 출근부 주소가 없어요.")
         val enc = { s: String -> URLEncoder.encode(s, "UTF-8") }
