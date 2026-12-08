@@ -140,6 +140,10 @@ P = r'(?:\s*좀)?\s*(?:해)?\s*(?:줘요|주세요|줄래요|줄래|줘봐|봐�
 def I(id, re, op, label, a=0, n=0, x=0, u=0):
     return {'id': id, 're': re.replace('{P}', P), 'op': op, 'label': label, 'a': a, 'n': n, 'x': x, 'u': u}
 INTENTS = [
+    I('punch_force', r'^(그래도|그냥|괜찮아|네|응)\s*,?\s*퇴근\s*(기록|체크|처리|찍어|도장)?\s*(해|할게|해줘|해주세요|찍어줘|처리해줘)?.*$', 'punch', '퇴근 기록 (직원 출근부)'),
+    I('punch_in', r'^/?출근\s*(기록|체크|찍어|찍기|등록|처리|도장)\s*(좀\s*)?(해|하기|할게|해줘|해주세요|줘|찍어|찍어줘)?{P}$|^/출근$', 'punch', '출근 기록 (직원 출근부)'),
+    I('punch_out', r'^/?퇴근\s*(기록|체크|찍어|찍기|등록|처리|도장)\s*(좀\s*)?(해|하기|할게|해줘|해주세요|줘|찍어|찍어줘)?{P}$|^/퇴근$', 'punch', '퇴근 기록 (직원 출근부)'),
+    I('shift_today', r'^(오늘\s*)?(내\s*)?(근무|근무\s*시간|근무\s*형태|출근\s*시간|스케줄)\s*(이|은)?\s*(뭐|뭐야|몇\s*시|언제|알려|확인|어때|어떻게)|^(오늘\s*)?(나\s*)?(조출|후출|당직)(이야|이지|인가|이니|맞아|야)', 'punch', '오늘 근무 확인 (직원 출근부)'),
     I('undo', r'^(방금|아까|마지막(으로)?)?\s*(한\s*)?(거|것|그거|동작|일)?\s*(좀\s*)?(취소|되돌려|되돌리|원래대로|무르|없던\s*걸로)|^(실행\s*취소|되돌리기|undo|ctrl\s*\+?\s*z)$', 'undo', '방금 한 일 되돌리기'),
     I('again', r'^(하나\s*더|한\s*번\s*더|한\s*개\s*더|다시(\s*한\s*번)?|또\s*(해|줘|해줘|알려줘)?|딴\s*거|다른\s*거(\s*(줘|해줘|추천해줘|골라줘))?|하나\s*더\s*(줘|해줘|알려줘|골라줘))$', 'again', '한 번 더'),
     I('p_todo', r'^(할\s*일|투두|todo)\s*[:：]\s*(.+)$', 'todo', '할 일로 추가: {a}', a=2),
@@ -285,6 +289,7 @@ CHAT = {
 }
 HELP = [
     ['/ (빗금)', '입력칸에 / 를 치면 할 수 있는 일 목록이 떠요'],
+    ['/출근 · /퇴근 · 오늘 근무 뭐야', '직원 출근부에 출퇴근 기록'],
     ['방금 거 취소해줘 · 하나 더 · 그거 내일로 미뤄줘', '되돌리기 · 한 번 더 · 앞 대화 이어받기'],
     ['보고서 끝났고 3시 회의 잡아줘', '한 번에 여러 개 말하기'],
     ['출근했어 · 브리핑해줘 · 퇴근할게', '하루 시작·정리'],
@@ -401,6 +406,9 @@ GUESS = [
 # 대화창에 / 를 치면 뜨는 목록: g 묶음, t 이름, d 예시·설명, s 넣을 말(': ' 로 끝나면 이어서 적고, 아니면 바로 실행), p 'pc'·'and' 한쪽만
 def S_(g, t, s, d='', p=''): return {'g': g, 't': t, 's': s, 'd': d, 'p': p}
 SLASH = [
+    S_('근무', '출근 기록', '출근 기록해줘', '직원 출근부에 출근 시각을 적어요'),
+    S_('근무', '퇴근 기록', '퇴근 기록해줘', '직원 출근부에 퇴근 시각을 적어요'),
+    S_('근무', '오늘 근무', '오늘 근무 뭐야', '조출·후출·당직, 출근 기록 확인'),
     S_('하루', '브리핑', '브리핑해줘', '오늘 일정·할 일·메일 한눈에'),
     S_('하루', '출근 인사', '출근했어', '인사 + 오늘 브리핑'),
     S_('하루', '퇴근 정리', '퇴근할게', '오늘 한 일 정리'),
@@ -461,7 +469,7 @@ SLASH = [
     S_('기분 전환', '동전 던지기', '동전 던져줘'),
     S_('도움말', '할 수 있는 일', '뭐 할 수 있어?'),
 ]
-data = {'v': 3, 'norm': NORM, 'ctx': CTX, 'splitfix': SPLITFIX, 'split': SPLIT, 'ask': ASK, 'guess': GUESS, 'slash': SLASH, 'apps': APPS, 'sites': SITES, 'folders': FOLDERS, 'settings': SETTINGS, 'intents': INTENTS, 'chat': CHAT, 'help': HELP}
+data = {'v': 3, 'staffUrl': 'https://script.google.com/a/macros/woowafriends.com/s/AKfycby9twIGar3zoqOY765mU8uRKaOpClumaHHm7J_Go2q-8eguxE_Yl_LrkM1Duu2pFqISkQ/exec', 'norm': NORM, 'ctx': CTX, 'splitfix': SPLITFIX, 'split': SPLIT, 'ask': ASK, 'guess': GUESS, 'slash': SLASH, 'apps': APPS, 'sites': SITES, 'folders': FOLDERS, 'settings': SETTINGS, 'intents': INTENTS, 'chat': CHAT, 'help': HELP}
 for p in ['windows/ui/assistant.json', 'mac/res/ui/assistant.json', 'android/app/src/main/assets/assistant.json']:
     with open(os.path.join(root, p), 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=0)
 print('apps', len(APPS), 'sites', len(SITES), 'settings', len(SETTINGS), 'intents', len(INTENTS))

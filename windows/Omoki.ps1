@@ -1136,6 +1136,13 @@ function Run-Intent($ac, [bool]$fromNotebook = $false, [bool]$inner = $false) {
         'again' { if (-not $AstCtx.last) { return (Ast-Say '무엇을 한 번 더 할까요? 예) 아재개그 해줘' 5) }; return (Run-Intent $AstCtx.last $fromNotebook $true) }
         'suggest' { return (Run-Intent $ac.inner $fromNotebook) }
         'remind' { return @{ message = (Add-Todo ($ac.a + ' 알려줘')); hide = (-not $fromNotebook) } }
+        'punch' {
+            if (-not (Test-GasReady)) { return (Ast-Say '로그인하면 직원 출근부에 출퇴근을 기록할 수 있어요. (수첩 > 설정)' 5) }
+            $su = [string]$ax.staffUrl; if (-not $su) { return (Ast-Say '직원 출근부 주소가 없어요.' 4) }
+            $pq = if ($ac.id -eq 'shift_today') { 'omoki=today' } else { 'omoki=punch&state=' + [Uri]::EscapeDataString($(if ($ac.id -eq 'punch_in') { '출근' } else { '퇴근' })) + $(if ($ac.id -eq 'punch_force') { '&force=1' } else { '' }) + '&dev=' + [Uri]::EscapeDataString('오목이 PC') }
+            [void](Send-GasUrl 'punch' ($su + $(if ($su.Contains('?')) { '&' } else { '?' }) + $pq) @{ id = [string]$ac.id })
+            return (Ast-Say $(if ($ac.id -eq 'shift_today') { '출근부를 보고 올게요…' } else { '출근부에 적는 중…' }) 4)
+        }
         'multi' {
             $outs = @(); $failN = 0
             foreach ($x in $ac.list) { $r = $null; try { $r = Run-Intent $x $fromNotebook $true } catch { $r = @{ message = '실행하지 못했어요'; fail = $true } }; if ($r.fail) { $failN++ }; if ($r.message) { $outs += ('· ' + [string]$r.message) } }
@@ -1950,6 +1957,37 @@ function Send-Gas([string]$kind, [hashtable]$params, $ctx) {
     return $true
 }
 
+function Send-GasUrl([string]$kind, [string]$url, $ctx) {
+    $Bridge.nextId++
+    $id = $Bridge.nextId
+    [void]$Bridge.queue.Add(@{ cmd = 'gas'; id = $id; url = $url })
+    $Bridge.inflight[[string]$id] = @{ kind = $kind; ctx = $ctx; at = (Get-Date) }
+    Ensure-Bridge
+    return $true
+}
+function Hm-Min([int]$n) { return ('{0}:{1:00}' -f [Math]::Floor($n / 60), ($n % 60)) }
+# 직원 출근부 응답 → 오목이 말
+function Punch-Msg([string]$id, $d) {
+    $sh = [string]$d.shift
+    $sn = if ($sh -match '^조') { '조출' } elseif ($sh -match '^후') { '후출' } elseif ($sh -match '^출') { '일반 근무' } else { $sh }
+    $shift = if ($sh) { "오늘 $sn" + $(if ($null -ne $d.start) { " ($(Hm-Min ([int]$d.start))~$(Hm-Min ([int]$d.end))" + $(if ($d.duty) { ', 당직' } else { '' }) + ')' } else { '' }) } else { '오늘은 근무표에 근무가 없어요' }
+    if ($id -eq 'shift_today') {
+        $b = $d.before
+        return $shift + "`n" + $(if ($b) { if ([string]$b.state -eq 'on') { "· $($b.at) 출근 기록돼 있어요" } else { "· $($b.at) 퇴근 기록돼 있어요" } } else { '· 아직 출근 기록 전이에요 (/출근)' })
+    }
+    $bat = if ($d.before) { [string]$d.before.at } else { '' }
+    if ($d.already) { if ([string]$d.state -eq '출근') { return "이미 $($bat)에 출근 기록돼 있어요 👍" } else { return "이미 $($bat)에 퇴근 기록돼 있어요." } }
+    if ($d.early) { $e = [int]$d.early; return ("퇴근 시각($(Hm-Min ([int]$d.end)))까지 " + $(if ($e -ge 60) { "$([Math]::Floor($e / 60))시간 " } else { '' }) + "$($e % 60)분 남았어요.`n그래도 기록하려면 `"그래도 퇴근`"이라고 말해 주세요.") }
+    if (-not $d.done) { return '출근부에 적지 못했어요.' }
+    $at = if ($d.att -and $d.att.at) { [string]$d.att.at } else { Hm-Min ([int]$d.now) }
+    if ([string]$d.state -eq '출근') {
+        $tail = ''
+        if ($null -ne $d.start) { $df = [int]$d.start - [int]$d.now; $tail = $(if ($df -ge 0) { " · 시작까지 $($df)분 여유 있어요" } else { " · 시작 시각보다 $(-$df)분 늦었어요" }) }
+        return "출근 기록했어요 ✅ $at$tail`n$shift"
+    }
+    return "퇴근 기록했어요 👋 $at`n오늘도 수고 많았어요!"
+}
+
 function Start-Sync {
     if ($S.syncing) { return }
     if (-not (Test-GasReady)) { return }
@@ -2005,6 +2043,12 @@ function Check-Bridge {
 
 function Handle-GasResult([string]$kind, $ctx, $r) {
     $err = $null
+    if ($kind -eq 'punch') {
+        if (-not $r.ok) { Play-Chirp 'oops'; Show-Bubble ("출근부에 연결하지 못했어요.`n" + [string]$r.error) 8; Start-Alert 30; return }
+        $pm = Punch-Msg ([string]$ctx.id) $r.data
+        Play-Chirp $(if ($r.data.done) { 'done' } else { 'happy' }); Wake-Up; Show-Bubble $pm 10; Start-Alert 30
+        return
+    }
     if (-not $r.ok) {
         $err = [string]$r.error
         if ($r.code -in @('login', 'relogin', 'stopped')) {

@@ -48,7 +48,7 @@ class Assistant(private val ctx: Context) {
     private data class Intent0(val id: String, val rx: Regex?, val op: String, val label: String, val a: Int, val n: Int, val x: Int, val u: Int)
     private class Dict(val apps: JSONArray, val sites: JSONArray, val folders: JSONArray, val settings: JSONArray, val intents: List<Intent0>, val chat: JSONObject, val help: JSONArray,
                        val normRx: List<Pair<Regex, String>> = emptyList(), val fixRx: List<Pair<Regex, String>> = emptyList(), val ctxRx: Regex? = null, val splitRx: Regex? = null,
-                       val askRx: Regex? = null, val guess: List<Pair<List<String>, String>> = emptyList(), val slash: List<SlashItem> = emptyList())
+                       val askRx: Regex? = null, val guess: List<Pair<List<String>, String>> = emptyList(), val slash: List<SlashItem> = emptyList(), val staffUrl: String = "")
     data class SlashItem(val g: String, val t: String, val s: String, val d: String)
 
     private val dict: Dict by lazy { loadDict() }
@@ -76,7 +76,7 @@ class Assistant(private val ctx: Context) {
         return Dict(o.optJSONArray("apps") ?: JSONArray(), o.optJSONArray("sites") ?: JSONArray(), o.optJSONArray("folders") ?: JSONArray(),
             o.optJSONArray("settings") ?: JSONArray(), its, o.optJSONObject("chat") ?: JSONObject(), o.optJSONArray("help") ?: JSONArray(),
             pairs("norm"), pairs("splitfix"), o.optString("ctx").takeIf { it.isNotEmpty() }?.let { rx(it) }, o.optString("split").takeIf { it.isNotEmpty() }?.let { rx(it, false) },
-            o.optString("ask").takeIf { it.isNotEmpty() }?.let { rx(it) }, guess, slash)
+            o.optString("ask").takeIf { it.isNotEmpty() }?.let { rx(it) }, guess, slash, o.optString("staffUrl"))
     }
 
     fun helpList(): List<Pair<String, String>> = (0 until dict.help.length()).map { val h = dict.help.getJSONArray(it); h.getString(0) to h.getString(1) }
@@ -187,6 +187,38 @@ class Assistant(private val ctx: Context) {
         match(text)?.let { return it }
         if (t != t0) match(t)?.let { return it }
         return null
+    }
+    // ---------- 직원 출근부: /출근 /퇴근 /오늘 근무 ----------
+    private fun hmMin(n: Int) = "${n / 60}:${"%02d".format(n % 60)}"
+    private suspend fun punch(a: Match): Reply {
+        if (!Store.s.account.signedIn) return Reply("로그인하면 직원 출근부에 출퇴근을 기록할 수 있어요. (설정 > 로그인)")
+        val su = dict.staffUrl; if (su.isEmpty()) return Reply("직원 출근부 주소가 없어요.")
+        val enc = { s: String -> URLEncoder.encode(s, "UTF-8") }
+        val q = if (a.id == "shift_today") "omoki=today" else "omoki=punch&state=" + enc(if (a.id == "punch_in") "출근" else "퇴근") + (if (a.id == "punch_force") "&force=1" else "") + "&dev=" + enc("오목이 휴대폰")
+        val r = com.adeccokorea.omoki.data.Api.getJson(su + (if (su.contains('?')) "&" else "?") + q)
+        if (!r.ok) return Reply("출근부에 연결하지 못했어요.\n${r.error}", mood = "oops")
+        val d = r.data
+        val sh = d.optString("shift")
+        val sn = when { sh.startsWith("조") -> "조출"; sh.startsWith("후") -> "후출"; sh.startsWith("출") -> "일반 근무"; else -> sh }
+        val hasT = !d.isNull("start") && d.has("start")
+        val shift = if (sh.isNotEmpty()) "오늘 $sn" + (if (hasT) " (${hmMin(d.optInt("start"))}~${hmMin(d.optInt("end"))}" + (if (d.optBoolean("duty")) ", 당직" else "") + ")" else "") else "오늘은 근무표에 근무가 없어요"
+        val b = d.optJSONObject("before")
+        if (a.id == "shift_today") return Reply(shift + "\n" + (if (b != null) "· ${b.optString("at")} " + (if (b.optString("state") == "on") "출근" else "퇴근") + " 기록돼 있어요" else "· 아직 출근 기록 전이에요"),
+            if (b == null) JSONObject().put("type", "choice").put("options", JSONArray().put(JSONObject().put("label", "출근 기록하기").put("cmd", "출근 기록해줘"))) else null)
+        val state = d.optString("state")
+        if (d.optBoolean("already")) return Reply("이미 ${b?.optString("at") ?: ""}에 ${state} 기록돼 있어요" + if (state == "출근") " 👍" else ".")
+        if (d.optInt("early") > 0) {
+            val e = d.optInt("early")
+            return Reply("퇴근 시각(${hmMin(d.optInt("end"))})까지 " + (if (e >= 60) "${e / 60}시간 " else "") + "${e % 60}분 남았어요. 그래도 기록할까요?",
+                JSONObject().put("type", "choice").put("options", JSONArray().put(JSONObject().put("label", "그래도 퇴근 기록").put("cmd", "그래도 퇴근 기록해줘"))))
+        }
+        if (!d.optBoolean("done")) return Reply("출근부에 적지 못했어요.")
+        val at = d.optJSONObject("att")?.optString("at")?.ifEmpty { null } ?: hmMin(d.optInt("now"))
+        if (state == "출근") {
+            val tail = if (hasT) { val df = d.optInt("start") - d.optInt("now"); if (df >= 0) " · 시작까지 ${df}분 여유 있어요" else " · 시작 시각보다 ${-df}분 늦었어요" } else ""
+            return Reply("출근 기록했어요 ✅ $at$tail\n$shift", mood = "done")
+        }
+        return Reply("퇴근 기록했어요 👋 $at\n오늘도 수고 많았어요!", mood = "happy")
     }
     private fun undo(): Reply {
         val u = snap
@@ -406,6 +438,7 @@ class Assistant(private val ctx: Context) {
                 return Reply(text, mood = if (a.id in listOf("love", "praise")) "love" else "happy")
             }
             "help" -> return Reply("이렇게 말해 보세요!", JSONObject().put("type", "help"))
+            "punch" -> return punch(a)
             "info" -> return info(a)
             "brief" -> return brief(a.id != "brief")
             "wrapup" -> return wrapup()

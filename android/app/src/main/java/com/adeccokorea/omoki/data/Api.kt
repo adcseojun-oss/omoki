@@ -86,6 +86,21 @@ object Api {
         }
     }
 
+    /** 다른 웹앱(직원 출근부 등) GET → JSON. 회사 구글 로그인 쿠키를 같이 써요 */
+    suspend fun getJson(url: String): Res = withContext(Dispatchers.IO) {
+        try {
+            http.newCall(Request.Builder().url(url).get().build()).execute().use { r ->
+                val host = r.request.url.host
+                val text = r.body?.string() ?: ""
+                if (host.startsWith("accounts.google.com") || text.trimStart().startsWith("<")) return@withContext Res(false, "login", "구글 로그인이 풀렸어요. 설정에서 다시 로그인해 주세요.")
+                val i1 = text.indexOf('{'); val i2 = text.lastIndexOf('}')
+                if (i1 < 0 || i2 <= i1) return@withContext Res(false, "bad", "응답이 이상해요. (${r.code})")
+                val o = JSONObject(text.substring(i1, i2 + 1))
+                if (o.optBoolean("ok")) Res(true, data = o) else Res(false, o.optString("code"), o.optString("error", "연결에 실패했어요."))
+            }
+        } catch (e: Exception) { Res(false, "net", "인터넷 연결을 확인해 주세요.") }
+    }
+
     /** 환율 (USD 기준) */
     suspend fun fetchRates(): Map<String, Double>? = withContext(Dispatchers.IO) {
         try {

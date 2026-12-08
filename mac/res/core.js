@@ -809,6 +809,13 @@ function runIntent(a, fromNotebook, inner) {
     case 'again': if (!AstCtx.last) return astSay('무엇을 한 번 더 할까요? 예) 아재개그 해줘', 5); return runIntent(AstCtx.last, fromNotebook, true);
     case 'suggest': return runIntent(a.inner, fromNotebook);
     case 'remind': return { message: addTodo(a.a + ' 알려줘'), hide: !fromNotebook };
+    case 'punch': {
+      if (!gasReady()) return astSay('로그인하면 직원 출근부에 출퇴근을 기록할 수 있어요. (수첩 > 설정)', 5);
+      var su = String(ast().staffUrl || ''); if (!su) return astSay('직원 출근부 주소가 없어요.', 4);
+      var pq = a.id === 'shift_today' ? 'omoki=today' : 'omoki=punch&state=' + enc(a.id === 'punch_in' ? '출근' : '퇴근') + (a.id === 'punch_force' ? '&force=1' : '') + '&dev=' + enc('오목이 맥');
+      sendGasUrl('punch', su + (su.indexOf('?') >= 0 ? '&' : '?') + pq, { id: a.id });
+      return astSay(a.id === 'shift_today' ? '출근부를 보고 올게요…' : '출근부에 적는 중…', 4);
+    }
     case 'multi': {
       var outs = [], failN = 0;
       a.list.forEach(function (x) { var r; try { r = runIntent(x, fromNotebook, true); } catch (e) { r = { message: '실행하지 못했어요', fail: true }; } if (r && r.fail) failN++; if (r && r.message) outs.push('· ' + r.message); });
@@ -1336,6 +1343,32 @@ function sendGas(kind, params, ctx) {
   ensureBridge();
   return true;
 }
+function sendGasUrl(kind, url, ctx) {
+  var id = ++Bridge.nextId;
+  Bridge.inflight[id] = { kind: kind, ctx: ctx, at: Date.now() };
+  if (hasLink()) { N.linkRun(String(id), url); return true; }
+  Bridge.queue.push({ cmd: 'gas', id: id, url: url }); ensureBridge(); return true;
+}
+function hmMin(n) { return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
+// 직원 출근부 응답 → 오목이 말
+function punchMsg(id, d) {
+  var sn = /^조/.test(d.shift) ? '조출' : /^후/.test(d.shift) ? '후출' : /^출/.test(d.shift) ? '일반 근무' : d.shift;
+  var shift = d.shift ? '오늘 ' + sn + (d.start != null ? ' (' + hmMin(d.start) + '~' + hmMin(d.end) + (d.duty ? ', 당직' : '') + ')' : '') : '오늘은 근무표에 근무가 없어요';
+  if (id === 'shift_today') {
+    var b = d.before;
+    return shift + '\n' + (b ? (b.state === 'on' ? '· ' + b.at + ' 출근 기록돼 있어요' : '· ' + b.at + ' 퇴근 기록돼 있어요') : '· 아직 출근 기록 전이에요 (/출근)');
+  }
+  if (d.already) return d.state === '출근' ? '이미 ' + (d.before && d.before.at) + '에 출근 기록돼 있어요 👍' : '이미 ' + (d.before && d.before.at) + '에 퇴근 기록돼 있어요.';
+  if (d.early) return '퇴근 시각(' + hmMin(d.end) + ')까지 ' + (d.early >= 60 ? Math.floor(d.early / 60) + '시간 ' : '') + (d.early % 60) + '분 남았어요.\n그래도 기록하려면 "그래도 퇴근"이라고 말해 주세요.';
+  if (!d.done) return '출근부에 적지 못했어요.';
+  var at = (d.att && d.att.at) || hmMin(d.now);
+  if (d.state === '출근') {
+    var tail = '';
+    if (d.start != null) { var df = d.start - d.now; tail = df >= 0 ? ' · 시작까지 ' + df + '분 여유 있어요' : ' · 시작 시각보다 ' + (-df) + '분 늦었어요'; }
+    return '출근 기록했어요 ✅ ' + at + tail + '\n' + shift;
+  }
+  return '퇴근 기록했어요 👋 ' + at + '\n오늘도 수고 많았어요!';
+}
 function startSync() { if (S.syncing || !gasReady()) return; sendGas('sync', null, null); }
 function ensureBridge() {
   var n = Date.now();
@@ -1406,6 +1439,10 @@ function checkBridge() {
 }
 function handleGas(kind, ctx, r) {
   var err = null;
+  if (kind === 'punch') {
+    if (!r.ok) { chirp('oops'); bubble('출근부에 연결하지 못했어요.\n' + String(r.error || ''), 8); N.alert(30); return; }
+    var pm = punchMsg(ctx.id, r.data); chirp(r.data.done ? 'done' : 'happy'); N.wake(); bubble(pm, 10); N.alert(30); return;
+  }
   if (!r.ok) {
     err = String(r.error || '연결 오류');
     if (r.code === 'login' || r.code === 'relogin' || r.code === 'stopped') {
