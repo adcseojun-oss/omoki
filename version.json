@@ -1,11 +1,11 @@
 {
- "version": "3.13.1",
- "notes": "설치 직후 '지정된 파일을 찾을 수 없습니다' 오류로 오목이가 안 켜지던 문제 고침",
+ "version": "3.13.2",
+ "notes": "설치 직후 오목이가 켜지지 않던 문제 고침",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "b1f5b558faf49a5ad5256142ab7219820eb572348667fa6759c187d39b597d36"
+    "sha256": "ce84edb9c6db6404b6eea517879f2d09b3c08986809b873b90a49b6e3831d684"
    },
    {
     "path": "README.txt",
@@ -169,7 +169,7 @@
    },
    {
     "path": "start.vbs",
-    "sha256": "7bfcad3e036dff261f15f7b54e36873b3fdd6c0a72efd0f243413ae97659cde3"
+    "sha256": "d9d75b882c8ac331443001a625447188f757c040dfc97f5fd0b9daabf056392c"
    },
    {
     "path": "start_debug.bat",
@@ -186,7 +186,7 @@
   ]
  },
  "mac": {
-  "version": "3.13.1",
+  "version": "3.13.2",
   "shell": 11,
   "res": [
    {
@@ -349,7 +349,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "775b7eb1f0c63876a8e68d85bf955a2738b0ef9e1b1d5c46278f506bd1fc04ca"
+    "sha256": "f8237a9fc32a95b709a7ebe37ce43ffe209e90001405f777fc6075d93bce1eb8"
    },
    {
     "path": "dmg/background.png",
