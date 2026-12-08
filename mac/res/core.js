@@ -923,6 +923,7 @@ function quickAction(text) {
   var t = text.trim(); if (!t) return null;
   var c = tryCalc(t) || tryDateCalc(t) || tryConvert(t); if (c) return c;
   if (t.charAt(0) !== '/') { var it = astUnderstand(t); if (it) return it; }
+  else { var si = matchIntent(t); if (si && si.op === 'punch') return si; }
   var name = null, slash = false, m;
   if (t.charAt(0) === '/') { name = t.slice(1).trim(); slash = true; }
   else if ((m = /^(열기|실행)\s+(.+)$/.exec(t))) name = m[2].trim();

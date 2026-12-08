@@ -1313,6 +1313,7 @@ function Get-QuickAction([string]$text) {
     $c = Try-DateCalc $t; if ($c) { return $c }
     $c = Try-Convert $t; if ($c) { return $c }
     if (-not $t.StartsWith('/')) { $ia = $null; try { $ia = Ast-Understand $t } catch { Write-Log "말로 시키기 해석 오류: $_" }; if ($ia) { return $ia } }
+    else { $si = $null; try { $si = Get-Intent $t } catch { }; if ($si -and $si.op -eq 'punch') { return $si } }
     $name = $null; $slash = $false
     if ($t.StartsWith('/')) { $name = $t.Substring(1).Trim(); $slash = $true }
     else {
