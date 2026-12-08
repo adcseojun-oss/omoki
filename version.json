@@ -1,11 +1,11 @@
 {
- "version": "3.13.2",
- "notes": "설치 직후 오목이가 켜지지 않던 문제 고침",
+ "version": "3.14.0",
+ "notes": "/출근 · /퇴근 · 오늘 근무: 직원 출근부에 출퇴근 기록 (PC)",
  "windows": {
   "files": [
    {
     "path": "Omoki.ps1",
-    "sha256": "ce84edb9c6db6404b6eea517879f2d09b3c08986809b873b90a49b6e3831d684"
+    "sha256": "ea6dbcf6e223a492fbd2ffabcd1aaaff2d27d1367c65c5791c39dcf1361ab779"
    },
    {
     "path": "README.txt",
@@ -177,7 +177,7 @@
    },
    {
     "path": "ui/assistant.json",
-    "sha256": "606812e7e59779e6a5f7e638bce0052fa35a44078223b12e86cfb2fa76b3b2dd"
+    "sha256": "aef754c6c1c9076b15a23e7f8a54e4a3620c4f85ebc67ec7dbb6fed5839f92b3"
    },
    {
     "path": "ui/index.html",
@@ -186,12 +186,12 @@
   ]
  },
  "mac": {
-  "version": "3.13.2",
+  "version": "3.14.0",
   "shell": 11,
   "res": [
    {
     "path": "core.js",
-    "sha256": "5deb1d28eec05565e606d54a80f167660ac5188ded67da730be3f11d8aa4b7d8"
+    "sha256": "6e92b21b446bcea57f70bc7467c2e03aa790dd2eb7c70f1db0913c26079410e0"
    },
    {
     "path": "sounds/chirp_alert.wav",
@@ -331,7 +331,7 @@
    },
    {
     "path": "ui/assistant.json",
-    "sha256": "606812e7e59779e6a5f7e638bce0052fa35a44078223b12e86cfb2fa76b3b2dd"
+    "sha256": "aef754c6c1c9076b15a23e7f8a54e4a3620c4f85ebc67ec7dbb6fed5839f92b3"
    },
    {
     "path": "ui/index.html",
@@ -349,7 +349,7 @@
    },
    {
     "path": "VERSION",
-    "sha256": "f8237a9fc32a95b709a7ebe37ce43ffe209e90001405f777fc6075d93bce1eb8"
+    "sha256": "a3c1031631e89bddd65ef22311f8268e239bee1939a1d9a033e834d4540b4ad9"
    },
    {
     "path": "dmg/background.png",
@@ -409,7 +409,7 @@
    },
    {
     "path": "res/core.js",
-    "sha256": "5deb1d28eec05565e606d54a80f167660ac5188ded67da730be3f11d8aa4b7d8"
+    "sha256": "6e92b21b446bcea57f70bc7467c2e03aa790dd2eb7c70f1db0913c26079410e0"
    },
    {
     "path": "res/sounds/chirp_alert.wav",
@@ -549,7 +549,7 @@
    },
    {
     "path": "res/ui/assistant.json",
-    "sha256": "606812e7e59779e6a5f7e638bce0052fa35a44078223b12e86cfb2fa76b3b2dd"
+    "sha256": "aef754c6c1c9076b15a23e7f8a54e4a3620c4f85ebc67ec7dbb6fed5839f92b3"
    },
    {
     "path": "res/ui/index.html",
