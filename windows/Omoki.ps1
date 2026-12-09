@@ -2994,18 +2994,34 @@ public class OmokiWidgetForm : Form {
     System.Collections.Generic.Dictionary<Control, Rectangle> savedB = new System.Collections.Generic.Dictionary<Control, Rectangle>();
     System.Collections.Generic.Dictionary<Control, AnchorStyles> savedA = new System.Collections.Generic.Dictionary<Control, AnchorStyles>();
     public event EventHandler FoldChanged;
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+    // 접기/펴기: 화면 배율 기준을 창과 같게(PerMonitor) 맞추고, 왼쪽 위 모서리는 그 자리 그대로 높이만 바꿔요
     public void ToggleFold() {
-        if (!Folded) {
-            SavedH = Height; savedMin = MinimumSize; savedB.Clear(); savedA.Clear();
-            foreach (Control c in Controls) { if (c is Label) continue; savedB[c] = c.Bounds; savedA[c] = c.Anchor; c.Anchor = AnchorStyles.Top | AnchorStyles.Left; c.Visible = false; }
-            MinimumSize = new Size(MinimumSize.Width, Cap + 2); Height = Cap + 2; Folded = true;
-        } else {
-            Folded = false; MinimumSize = savedMin; Height = SavedH > 0 ? SavedH : 320;
-            foreach (Control c in Controls) {
-                if (savedB.ContainsKey(c)) { Rectangle r = savedB[c]; c.Bounds = new Rectangle(r.X, r.Y, ClientSize.Width - r.X * 2, ClientSize.Height - r.Y - r.X); c.Anchor = savedA[c]; }
-                c.Visible = true;
+        IntPtr old = IntPtr.Zero;
+        try { old = SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch { }
+        try {
+            RC wr; GetWindowRect(Handle, out wr);
+            int x = wr.L, y = wr.T, w = wr.R - wr.L, h = wr.B - wr.T;
+            SuspendLayout();
+            if (!Folded) {
+                SavedH = h; savedMin = MinimumSize; savedB.Clear(); savedA.Clear();
+                foreach (Control c in Controls) { if (c is Label) continue; savedB[c] = c.Bounds; savedA[c] = c.Anchor; c.Anchor = AnchorStyles.Top | AnchorStyles.Left; c.Visible = false; }
+                Folded = true;
+                MinimumSize = new Size(savedMin.Width, Cap + 2);
+                SetWindowPos(Handle, IntPtr.Zero, x, y, w, Cap + 2, 0x0014);
+            } else {
+                Folded = false;
+                int nh = SavedH > Cap + 40 ? SavedH : Math.Max(320, savedMin.Height);
+                SetWindowPos(Handle, IntPtr.Zero, x, y, w, nh, 0x0014);
+                MinimumSize = savedMin;
+                foreach (Control c in Controls) {
+                    if (savedB.ContainsKey(c)) { Rectangle r = savedB[c]; c.Bounds = new Rectangle(r.X, r.Y, ClientSize.Width - r.X * 2, ClientSize.Height - r.Y - r.X); c.Anchor = savedA[c]; }
+                    c.Visible = true;
+                }
             }
-        }
+            ResumeLayout(true);
+        } finally { if (old != IntPtr.Zero) { try { SetThreadDpiAwarenessContext(old); } catch { } } }
         Invalidate();
         if (FoldChanged != null) FoldChanged(this, EventArgs.Empty);
     }

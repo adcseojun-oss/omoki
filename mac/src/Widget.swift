@@ -10,6 +10,7 @@ final class PanelWin: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDele
     var onFold: (Bool) -> Void = { _ in }
     var folded = false
     private var savedH: CGFloat = 0
+    private var hKey = ""
     private let foldBtn = NSButton(title: "▴", target: nil, action: nil)
     var visible: Bool { return win.isVisible }
 
@@ -45,6 +46,15 @@ final class PanelWin: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDele
             win.setFrame(NSRect(x: vf.maxX - size.width - 24 - extra - off, y: vf.maxY - size.height - 24 - off, width: size.width, height: size.height), display: false)
         }
         win.setFrameAutosaveName(autosave)
+        // 접힌 채로 저장된 창이면 펼친 높이로 되돌려 놓기 (위쪽 가장자리는 그대로)
+        hKey = autosave + ".openH"
+        let keptH = CGFloat(UserDefaults.standard.double(forKey: hKey))
+        var f0 = win.frame
+        if f0.height < 120 {
+            let h = keptH >= 200 ? keptH : size.height
+            f0.origin.y -= h - f0.height; f0.size.height = h
+            win.setFrame(f0, display: false)
+        }
         if let u = URL(string: "http://127.0.0.1:\(app.server.port)/?k=\(app.server.key)&host=wv&" + query) { web.load(URLRequest(url: u)) }
         // 제목줄 오른쪽 접기 버튼
         foldBtn.isBordered = false
@@ -64,18 +74,19 @@ final class PanelWin: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDele
     func toggleFold() {
         var f = win.frame
         if !folded {
-            savedH = f.height
             let barH = max(24, f.height - win.contentLayoutRect.height)
+            if f.height > barH + 40 { savedH = f.height; UserDefaults.standard.set(Double(savedH), forKey: hKey) }
             win.minSize = NSSize(width: 220, height: barH)
             f.origin.y += f.height - barH; f.size.height = barH
             web.isHidden = true; folded = true
-            win.setFrame(f, display: true, animate: true)
+            win.setFrame(f, display: true, animate: false)
         } else {
-            let h = savedH > 0 ? savedH : 320
+            let kept = CGFloat(UserDefaults.standard.double(forKey: hKey))
+            let h = savedH >= 200 ? savedH : (kept >= 200 ? kept : 320)
             f.origin.y -= h - f.height; f.size.height = h
             folded = false
-            win.setFrame(f, display: true, animate: true)
             win.minSize = NSSize(width: 220, height: 200)
+            win.setFrame(f, display: true, animate: false)
             web.isHidden = false
         }
         foldBtn.title = folded ? "▾" : "▴"
